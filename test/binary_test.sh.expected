@@ -167,3 +167,9 @@ $ git stack version
 git stack 0.1.0
 built with spinel unknown
 [exit 0]
+
+### a config lock released during the retries is waited out
+$ git stack create feat-a
+created feat-a on top of main
+[exit 0]
+feat-a parent: main
