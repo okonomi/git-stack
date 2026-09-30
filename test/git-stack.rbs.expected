@@ -34,8 +34,15 @@ class Object
   def detect_trunk: () -> String
   def live_trunks: (Array[String]) -> Array[String]
   def trunk_branches: () -> Array[String]
-  def is_trunk?: (String, Array[String]) -> bool
+  def is_trunk?: (String?, Array[String]) -> bool
   def containing_trunk: (String, Array[String]) -> String?
+  def trunk_upstream_enabled?: () -> bool
+  def trunk_upstream_rows: (Array[String]) -> Array[String]
+  def tab_field: (String, Integer) -> String?
+  def trunk_onto_refs: (Array[String]) -> Hash[String, String]
+  def fetch_trunk_remotes: (Array[String]) -> nil
+  def parent_ref: (String, Hash[String, String]) -> String
+  def ref_label: (String?) -> String
   def other_worktree_checkouts: (String) -> Hash[String, String]
   def worktree_line_branch: (String, String) -> String
   def worktree_file: (String, String) -> String
@@ -95,7 +102,7 @@ class Object
   def worktree_at: (String) -> String
   def replay_onto!: (String, String, String, String) -> nil
   def fast_forward!: (String, String, String) -> nil
-  def restack_subtree: (String, Array[String], bool, String, StackTopology, Hash[String, String]) -> String
+  def restack_subtree: (String, Array[String], bool, String, StackTopology, Hash[String, String], Hash[String, String]) -> String
   def report_skipped!: (String, String) -> nil
   def run_stack_rebase: (bool, String, String) -> nil
   def cmd_restack: (Array[String]?) -> nil
@@ -154,9 +161,12 @@ end
 
 class StackSnapshot
   @topology: StackTopology
+  @onto: Hash[String, String]
   @ab: Hash[String, String]
-  def initialize: (StackTopology) -> void
+  def initialize: (StackTopology, Hash[String, String]) -> void
   def topology: () -> StackTopology
+  def parent_ref_of: (String) -> String
+  def upstream_of: (String) -> String
   def ahead_behind_of: (String) -> Array[Integer]
   def scan_ahead_behind: () -> String
 end
