@@ -125,6 +125,7 @@ class Object
   def cmd_anchor: (Array[String]?) -> nil
   def cmd_unanchor: (Array[String]?) -> nil
   def cmd_create: (Array[String]?) -> nil
+  def follow_trunk_upstream_for_github: () -> nil
   def github_register!: (StackTopology, Array[String]) -> nil
   def cmd_mode: (Array[String]?) -> nil
   def cmd_tree: (Array[String]?) -> Array[String]
