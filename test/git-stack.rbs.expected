@@ -2,7 +2,7 @@
 
 class Object
   private def git_config_write: (String) -> bool
-  private def print_tree_row: (String, Integer, String, StackSnapshot) -> nil
+  private def print_tree_row: (String, Integer, String, StackSnapshot, String?) -> nil
   private def print_anchor_row: (String, String, bool, String, StackSnapshot) -> nil
   def color_enabled?: () -> bool
   def paint: (String, String?) -> String?
@@ -58,6 +58,11 @@ class Object
   def push_remote_for: (String) -> String?
   def get_pushed: (String) -> String
   def push_branch: (String, String?) -> String
+  def sync_mode_of: (String?) -> String
+  def set_sync_mode: (String, String?) -> bool
+  def gh_command: () -> String
+  def gh_available?: () -> bool
+  def refuse_github_fork!: (StackTopology, String?, String) -> nil
   def other_worktree_checkouts: (String) -> Hash[String, String]
   def worktree_line_branch: (String, String) -> String
   def worktree_file: (String, String) -> String
@@ -109,6 +114,7 @@ class Object
   def cmd_anchor: (Array[String]?) -> nil
   def cmd_unanchor: (Array[String]?) -> nil
   def cmd_create: (Array[String]?) -> nil
+  def cmd_mode: (Array[String]?) -> nil
   def cmd_tree: (Array[String]?) -> Array[String]
   def cmd_parent: (Array[String]?) -> nil
   def cmd_track: (Array[String]?) -> nil
@@ -147,10 +153,10 @@ class StackTopology
   def initialize: (Set, Array[String]) -> void
   def load: (String) -> nil
   def trunk?: (String?) -> bool
-  def tracked?: (String) -> bool
+  def tracked?: (String?) -> bool
   def index_children: () -> nil
   def parent_of: (String) -> String
-  def children_of: (String) -> Array[String]
+  def children_of: (String?) -> Array[String]
   def tracked_branches: () -> Array[String]
   def order: (String) -> String
   def order_line_branch: (String) -> String?
