@@ -51,6 +51,7 @@ class Object
   def mark_anchor_used: (String) -> bool
   def anchor_memberships: () -> Hash[String, String]
   def release_anchor: (String) -> nil
+  def prune_vanished_anchors: () -> nil
   def live_anchors: () -> Array[String]
   def anchor_used?: (String) -> bool
   def refuse_anchor_parent!: (String?) -> nil
