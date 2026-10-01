@@ -121,3 +121,11 @@ setup("git checkout -q main"); commit("m.txt", "m2")
 setup("git checkout -q feat-b")
 run("sync")
 show("feat-a behind main", "git rev-list --count feat-a..main")
+
+section "sync fetches each remote once"
+submitted_stack
+# Every fetch from origin runs its upload-pack; this one counts them first.
+setup("printf '#!/bin/sh\\necho fetch >> #{$repo}-fetches\\nexec git-upload-pack \"$@\"\\n' > #{$repo}-upload-pack && " \
+      "chmod +x #{$repo}-upload-pack && git config remote.origin.uploadpack #{$repo}-upload-pack")
+run("sync")
+show("fetches from origin", "wc -l < #{$repo}-fetches | tr -d ' '")

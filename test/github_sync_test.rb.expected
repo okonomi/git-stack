@@ -75,3 +75,11 @@ syncing stack rooted at feat-a
 done.
 [exit 0]
 feat-a behind main: 1
+
+### sync fetches each remote once
+$ git stack sync
+fetching origin
+syncing stack rooted at feat-a
+done.
+[exit 0]
+fetches from origin: 1

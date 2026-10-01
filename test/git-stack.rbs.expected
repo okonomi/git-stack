@@ -41,7 +41,8 @@ class Object
   def trunk_upstream_rows: (Array[String]) -> Array[String]
   def tab_field: (String?, Integer) -> String?
   def trunk_onto_refs: (Array[String]) -> Hash[String, String]
-  def fetch_trunk_remotes: (Array[String]) -> nil
+  def fetch_trunk_remotes: (Array[String], bool) -> Hash[String, String]
+  def fetch_once: (String?, Hash[String, String]) -> bool
   def parent_ref: (String?, Hash[String, String]) -> String
   def ref_label: (String?) -> String
   def configured_anchors: () -> Array[String]
@@ -72,7 +73,7 @@ class Object
   def github_stack!: (Array[String]) -> nil
   def gh_last_pr: (String, String) -> String?
   def move_branch!: (String, String, String, String, Hash[String, String]) -> String
-  def github_take_in!: (String, Array[String], StackTopology, String, Hash[String, String], Hash[String, String]) -> String
+  def github_take_in!: (String, Array[String], StackTopology, String, Hash[String, String], Hash[String, String], Hash[String, String]) -> String
   def cmd_merge: (Array[String]?) -> nil
   def other_worktree_checkouts: (String) -> Hash[String, String]
   def worktree_line_branch: (String, String) -> String
