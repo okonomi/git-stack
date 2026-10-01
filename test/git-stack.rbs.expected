@@ -63,6 +63,13 @@ class Object
   def gh_command: () -> String
   def gh_available?: () -> bool
   def refuse_github_fork!: (StackTopology, String?, String) -> nil
+  def gh_api: (String) -> String
+  def gh_open_pr: (String, String) -> String?
+  def pr_fill_title: (String, String) -> String?
+  def pr_fill_body: (String) -> String
+  def github_pr!: (String, String, String, String) -> String?
+  def pr_list: (Array[String]) -> String
+  def github_stack!: (Array[String]) -> nil
   def other_worktree_checkouts: (String) -> Hash[String, String]
   def worktree_line_branch: (String, String) -> String
   def worktree_file: (String, String) -> String
@@ -90,7 +97,7 @@ class Object
   def tree_marker: (String, String) -> String
   def tree_name: (String, String, String) -> String?
   def tab_head: (String) -> String?
-  def tab_tail: (String) -> String?
+  def tab_tail: (String?) -> String?
   def pack_lines: (Array[String]) -> String
   def unpack_lines: (String) -> Array[String]
   def ahead_behind_bases: (String) -> String
@@ -114,6 +121,7 @@ class Object
   def cmd_anchor: (Array[String]?) -> nil
   def cmd_unanchor: (Array[String]?) -> nil
   def cmd_create: (Array[String]?) -> nil
+  def github_register!: (StackTopology, Array[String]) -> nil
   def cmd_mode: (Array[String]?) -> nil
   def cmd_tree: (Array[String]?) -> Array[String]
   def cmd_parent: (Array[String]?) -> nil
@@ -132,6 +140,7 @@ class Object
   def scope_anchor: (String, Array[String]) -> String
   def follow_anchor: (String, String, String, Hash[String, String]) -> nil
   def cmd_submit: (Array[String]?) -> nil
+  def own_range: (StackTopology, Hash[String, String], String) -> String
   def cmd_restack: (Array[String]?) -> nil
   def cmd_sync: (Array[String]?) -> nil
   def cmd_drop: (Array[String]?) -> nil
@@ -155,7 +164,7 @@ class StackTopology
   def trunk?: (String?) -> bool
   def tracked?: (String?) -> bool
   def index_children: () -> nil
-  def parent_of: (String) -> String
+  def parent_of: (String?) -> String
   def children_of: (String?) -> Array[String]
   def tracked_branches: () -> Array[String]
   def order: (String) -> String
