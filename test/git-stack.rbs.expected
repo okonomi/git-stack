@@ -39,7 +39,7 @@ class Object
   def containing_trunk: (String, Array[String]) -> String?
   def trunk_upstream_enabled?: () -> bool
   def trunk_upstream_rows: (Array[String]) -> Array[String]
-  def tab_field: (String, Integer) -> String?
+  def tab_field: (String?, Integer) -> String?
   def trunk_onto_refs: (Array[String]) -> Hash[String, String]
   def fetch_trunk_remotes: (Array[String]) -> nil
   def parent_ref: (String?, Hash[String, String]) -> String
@@ -70,6 +70,10 @@ class Object
   def github_pr!: (String, String, String, String) -> String?
   def pr_list: (Array[String]) -> String
   def github_stack!: (Array[String]) -> nil
+  def gh_last_pr: (String, String) -> String?
+  def move_branch!: (String, String, String, String, Hash[String, String]) -> String
+  def github_take_in!: (String, Array[String], StackTopology, String, Hash[String, String], Hash[String, String]) -> String
+  def cmd_merge: (Array[String]?) -> nil
   def other_worktree_checkouts: (String) -> Hash[String, String]
   def worktree_line_branch: (String, String) -> String
   def worktree_file: (String, String) -> String
@@ -96,7 +100,7 @@ class Object
   def effective_parent: (String, Array[String]) -> String?
   def tree_marker: (String, String) -> String
   def tree_name: (String, String, String) -> String?
-  def tab_head: (String) -> String?
+  def tab_head: (String?) -> String?
   def tab_tail: (String?) -> String?
   def pack_lines: (Array[String]) -> String
   def unpack_lines: (String) -> Array[String]
