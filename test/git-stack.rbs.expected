@@ -1,221 +1,25 @@
-class Object
-  def __enumw_map: (untyped) -> Array[untyped] # spinel: widened to untyped (slow path)
-  def __enumw_select: (untyped) -> Array[untyped] # spinel: widened to untyped (slow path)
-  def __enumw_reject: (untyped) -> Array[untyped] # spinel: widened to untyped (slow path)
-  def __enumw_filter_map: (untyped) -> Array[untyped] # spinel: widened to untyped (slow path)
-  def __enumw_each_with_object: (untyped, untyped) -> void # spinel: widened to untyped (slow path)
-  def __enumw_inject0: (untyped) -> untyped # spinel: widened to untyped (slow path)
-  def __enumw_inject1: (untyped, untyped) -> untyped # spinel: widened to untyped (slow path)
-  def __enumw_with_index: (untyped, Integer) -> void # spinel: widened to untyped (slow path)
-  def __enumw_each_slice: (untyped, untyped) -> void # spinel: widened to untyped (slow path)
-  def __enumw_each_cons: (untyped, untyped) -> void # spinel: widened to untyped (slow path)
-  def __enumw_each_entry: (untyped) -> void # spinel: widened to untyped (slow path)
-  def color_enabled?: () -> bool
-  def paint: (String, String) -> String
-  def bold: (String) -> String
-  def dim: (String) -> String
-  def green: (String) -> String
-  def yellow: (String) -> String
-  def cyan: (String) -> String
-  def red: (String) -> String
-  def die: (String) -> void
-  def info: (String) -> nil
-  def sh: (String) -> String
-  def branch_ref: (String) -> String
-  def git_ok: (String) -> bool
-  def git_out: (String) -> String
-  def git_run: (String) -> bool
-  def git_scan: (String, bool) -> String
-  def checkout!: (String) -> nil
-  def require_repo: () -> nil
-  def current_branch_or_empty: () -> String
-  def stored_refname: (String) -> String
-  def current_branch: () -> String
-  def require_branch: (String) -> String
-  def branch_name_taken?: (String) -> bool
-  def branch_ref_exists?: (String) -> bool
-  def ahead_behind: (String, String) -> Array[Integer]
-  def configured_trunks: () -> Array[String]
-  def set_trunks: (Array[String]) -> Array[String]
-  def detect_trunk_or_empty: () -> String
-  def detect_trunk: () -> String
-  def live_trunks: (Array[String]) -> Array[String]
-  def trunk_branches: () -> Array[String]
-  def is_trunk?: (String, Array[String]) -> bool
-  def containing_trunk: (String, Array[String]) -> String
-  def get_parent: (String) -> String
-  def set_parent: (String, String) -> bool
-  def clear_parent: (String) -> bool
-  def get_base: (String) -> String
-  def set_base: (String, String) -> bool
-  def clear_base: (String) -> bool
-  def record_reparent_base: (String, String) -> nil
-  def record_tip_base: (String, String) -> nil
-  def reparent!: (String, String, String) -> nil
-  def untrack!: (String) -> nil
-  def scan_stack_config: () -> String
-  def existing_branches: () -> Set
-  def branch_names: () -> Array[String]
-  def children_of: (String, Array[String]) -> Array[String]
-  def named_children_of: (String, Array[String]) -> Array[String]
-  def effective_parent: (String, Array[String]) -> String
-  def tree_marker: (String, String) -> String
-  def tree_name: (String, String, String) -> String
-  def tab_head: (String) -> String
-  def tab_tail: (String) -> String
-  def pack_lines: (Array[String]) -> String
-  def unpack_lines: (String) -> Array[String]
-  def ahead_behind_bases: (String) -> String
-  def ahead_behind_refs: (String) -> String
-  def ahead_behind_columns: (String, String) -> Hash[String, Integer]
-  def ahead_behind_readback: (String, Hash[String, Integer]) -> String
-  def ahead_behind_chunk: (String) -> String
-  def ahead_behind_index: (String) -> Hash[String, String]
-  def parent_note: (String, StackTopology) -> String
-  def print_parent_note: (String, Array[String]) -> nil
-  def print_tree_row: (String, Integer, String, StackSnapshot) -> nil
-  def print_order: (String, Integer, bool, String, StackSnapshot) -> nil
-  def arg0: (Array[String]) -> String
-  def has_flag?: (Array[String], String) -> bool
-  def first_operand: (Array[String]) -> String
-  def operand?: (String) -> bool
-  def report_trunks: () -> nil
-  def check_trunk_repeats!: (Array[String]) -> nil
-  def cmd_init: (Array[String]) -> nil
-  def cmd_plant: (Array[String]) -> nil
-  def cmd_fell: (Array[String]) -> nil
-  def cmd_create: (Array[String]) -> nil
-  def cmd_tree: (Array[String]) -> Array[String]
-  def cmd_parent: (Array[String]) -> nil
-  def cmd_track: (Array[String]) -> nil
-  def cmd_untrack: (Array[String]) -> nil
-  def cmd_down: (Array[String]) -> nil
-  def cmd_up: (Array[String]) -> nil
-  def resolve_stack_base: (String, String) -> String
-  def replay_onto!: (String, String, String) -> nil
-  def restack_subtree: (String, Array[String], bool, String, StackTopology) -> nil
-  def run_stack_rebase: (bool, String, String) -> nil
-  def cmd_restack: (Array[String]) -> nil
-  def cmd_sync: (Array[String]) -> nil
-  def cmd_drop: (Array[String]) -> nil
-  def cmd_version: (Array[String]) -> nil
-  def cmd_help: (Array[String]) -> nil
-  def flag_owner: (String) -> String
-  def command_flag?: (String) -> bool
-  def max_operands: (String) -> Integer
-  def validate_args!: (String, Array[String]) -> nil
-  def parse_global_flags: (Array[String]) -> String
-  def main: (Array[String]) -> nil
-  def __enum_any?__2455: (Array[untyped]) -> bool # spinel: widened to untyped (slow path)
-  def __enum_any?__2577: (untyped) -> bool # spinel: widened to untyped (slow path)
-  def __enum_all?__3068: (Array[untyped]) -> bool # spinel: widened to untyped (slow path)
-  def __enum_all?__3090: (untyped) -> bool # spinel: widened to untyped (slow path)
-  def __enum_all?__3137: (untyped) -> bool # spinel: widened to untyped (slow path)
-  def __enum_find__3977: (Array[String]) -> String
-  def __enum_each_with_index__4893: (Array[String]) -> Array[String]
-  def __enum_find__6337: (Array[String]) -> String
-  def __enum_each_with_index__6910: (Array[String]) -> Array[String]
-  def __enum_find__8132: (Array[String]) -> String
-  def __enum_find__8381: (Array[String]) -> String
-end
-
-class OptionParser
-  @banner: String
-  @short_flags: Array[String]
-  @long_flags: Array[String]
-  @handlers: Array[untyped]
-  @expects_value: Array[untyped]
-  def initialize: () -> Array[untyped] # spinel: widened to untyped (slow path)
-  def banner=: (untyped) -> String # spinel: widened to untyped (slow path)
-  def separator: (untyped) -> untyped # spinel: widened to untyped (slow path)
-  def on_tail: (untyped) -> untyped # spinel: widened to untyped (slow path)
-  def on: (String, String) -> Array[untyped] # spinel: widened to untyped (slow path)
-  def parse!: (Array[String]) -> untyped # spinel: widened to untyped (slow path)
-  def to_s: () -> String
-end
-
-class ParseError
-  @message: untyped
-  def initialize: (untyped) -> untyped # spinel: widened to untyped (slow path)
-  def message: () -> untyped # spinel: widened to untyped (slow path)
-  def to_s: () -> untyped # spinel: widened to untyped (slow path)
-end
-
-class Set
-  @data: Array[untyped]
-  def initialize: (untyped) -> Array[untyped] # spinel: widened to untyped (slow path)
-  def initialize_copy: (untyped) -> Array[untyped] # spinel: widened to untyped (slow path)
-  def check_frozen: () -> nil
-  def add: (untyped) -> Set # spinel: widened to untyped (slow path)
-  def <<: (untyped) -> Set # spinel: widened to untyped (slow path)
-  def add?: (untyped) -> Set # spinel: widened to untyped (slow path)
-  def delete: (untyped) -> Set # spinel: widened to untyped (slow path)
-  def delete?: (untyped) -> Set # spinel: widened to untyped (slow path)
-  def include?: (untyped) -> bool # spinel: widened to untyped (slow path)
-  def each: () -> Set
-  def size: () -> Integer
-  def empty?: () -> bool
-  def clear: () -> Set
-  def to_a: () -> Array[untyped] # spinel: widened to untyped (slow path)
-  def map: () -> Array[untyped] # spinel: widened to untyped (slow path)
-  def map!: () -> Set
-  def keep_if: () -> Set
-  def delete_if: () -> Set
-  def select!: () -> Set
-  def reject!: () -> Set
-  def merge: (Array[String]) -> Set
-  def replace: (untyped) -> Set # spinel: widened to untyped (slow path)
-  def reset: () -> Set
-  def subtract: (untyped) -> Set # spinel: widened to untyped (slow path)
-  def &: (untyped) -> Set # spinel: widened to untyped (slow path)
-  def |: (untyped) -> Set # spinel: widened to untyped (slow path)
-  def -: (Set) -> Set
-  def ^: (untyped) -> Set # spinel: widened to untyped (slow path)
-  def ==: (untyped) -> bool # spinel: widened to untyped (slow path)
-  def hash: () -> Integer
-  def subset?: (untyped) -> bool # spinel: widened to untyped (slow path)
-  def superset?: (untyped) -> bool # spinel: widened to untyped (slow path)
-  def proper_subset?: (untyped) -> bool # spinel: widened to untyped (slow path)
-  def proper_superset?: (untyped) -> bool # spinel: widened to untyped (slow path)
-  def <=>: (untyped) -> Integer # spinel: widened to untyped (slow path)
-  def disjoint?: (untyped) -> bool # spinel: widened to untyped (slow path)
-  def intersect?: (untyped) -> bool # spinel: widened to untyped (slow path)
-  def classify: () -> Hash[untyped, untyped] # spinel: widened to untyped (slow path)
-  def divide: () -> Set
-  def flatten: () -> Set
-  def flatten!: () -> Set
-  def inspect: () -> String
-  def __enum_to_a: () -> Array[untyped] # spinel: widened to untyped (slow path)
-  def __to_enum_each: () -> untyped
-  def each#pf: () -> untyped # spinel: widened to untyped (slow path)
-  def self.[]: (Array[untyped]) -> Set # spinel: widened to untyped (slow path)
-  def self.check_enum: (untyped) -> untyped # spinel: widened to untyped (slow path)
-  def self.check_set: (untyped) -> untyped # spinel: widened to untyped (slow path)
-end
-
-class RecursionGuard
-end
+# Generated by spinel --emit-rbs
 
 class StackTopology
   @parents: Hash[String, String]
   @branches: Set
   @trunks: Set
   @children: Hash[String, String]
-  def initialize: (Set, Array[String]) -> nil
+  def initialize: (Set, Array[String]) -> void
   def load: (String) -> nil
-  def trunk?: (String) -> bool
+  def trunk?: (String?) -> bool
   def tracked?: (String) -> bool
   def index_children: () -> nil
   def parent_of: (String) -> String
   def children_of: (String) -> Array[String]
   def tracked_branches: () -> Array[String]
   def order: (String) -> String
-  def order_line_branch: (String) -> String
+  def order_line_branch: (String) -> String?
   def order_line_depth: (String) -> Integer
   def order_branches: (String) -> Array[String]
-  def each_preorder: (String) -> nil
+  def each_preorder: (String) ?{ (String, Integer) -> untyped } -> nil
   def walk_order: (String, Integer, Set, String) -> String
-  def branch?: (String) -> bool
+  def branch?: (String?) -> bool
   def detached_roots: () -> Array[String]
   def live_detached_roots: () -> Array[String]
   def orphan_roots: () -> Array[String]
@@ -224,11 +28,11 @@ class StackTopology
   def untracked_parent?: (String) -> bool
   def parent_missing?: (String) -> bool
   def reconnect_needs_trunk?: (String) -> bool
-  def reconnect_target: (String, String) -> String
+  def reconnect_target: (String, String?) -> String?
   def stack_root: (String) -> String
   def climb_to_root: (String, bool) -> String
-  def would_cycle?: (String, String) -> bool
-  def validate_new_parent!: (String, String, String) -> nil
+  def would_cycle?: (String, String?) -> bool
+  def validate_new_parent!: (String, String?, String) -> nil
   def self.from_scan: (Set, Array[String], String) -> StackTopology
 end
 
@@ -240,9 +44,108 @@ end
 class StackSnapshot
   @topology: StackTopology
   @ab: Hash[String, String]
-  def initialize: (StackTopology) -> nil
+  def initialize: (StackTopology) -> void
   def topology: () -> StackTopology
   def ahead_behind_of: (String) -> Array[Integer]
   def scan_ahead_behind: () -> String
+end
+
+class Object
+  private def print_tree_row: (String, Integer, String, StackSnapshot) -> nil
+  def color_enabled?: () -> bool
+  def paint: (String, String?) -> String?
+  def bold: (String?) -> String?
+  def dim: (String) -> String?
+  def green: (String) -> String?
+  def yellow: (String) -> String?
+  def cyan: (String?) -> String?
+  def red: (String) -> String?
+  def die: (String) -> void
+  def info: (String?) -> nil
+  def sh: (String?) -> String
+  def branch_ref: (String?) -> String
+  def git_ok: (String) -> bool
+  def git_out: (String) -> String
+  def git_run: (String) -> bool
+  def git_scan: (String, bool) -> String
+  def checkout!: (String?) -> nil
+  def require_repo: () -> nil
+  def current_branch_or_empty: () -> String
+  def stored_refname: (String) -> String
+  def current_branch: () -> String
+  def require_branch: (String) -> String
+  def branch_name_taken?: (String) -> bool
+  def branch_ref_exists?: (String?) -> bool
+  def ahead_behind: (String, String) -> Array[Integer]
+  def configured_trunks: () -> Array[String]
+  def set_trunks: (Array[String]) -> Array[String]
+  def detect_trunk_or_empty: () -> String
+  def detect_trunk: () -> String
+  def live_trunks: (Array[String]) -> Array[String]
+  def trunk_branches: () -> Array[String]
+  def is_trunk?: (String, Array[String]) -> bool
+  def containing_trunk: (String, Array[String]) -> String?
+  def get_parent: (String) -> String
+  def set_parent: (String, String?) -> bool
+  def clear_parent: (String) -> bool
+  def get_base: (String) -> String
+  def set_base: (String, String) -> bool
+  def clear_base: (String) -> bool
+  def record_reparent_base: (String, String?) -> nil
+  def record_tip_base: (String, String) -> nil
+  def reparent!: (String, String?, String) -> nil
+  def untrack!: (String) -> nil
+  def scan_stack_config: () -> String
+  def existing_branches: () -> Set
+  def branch_names: () -> Array[String]
+  def children_of: (String, Array[String]) -> Array[String]
+  def named_children_of: (String, Array[String]) -> Array[String]
+  def effective_parent: (String, Array[String]) -> String?
+  def tree_marker: (String, String) -> String
+  def tree_name: (String, String, String) -> String?
+  def tab_head: (String) -> String?
+  def tab_tail: (String) -> String?
+  def pack_lines: (Array[String]) -> String
+  def unpack_lines: (String) -> Array[String]
+  def ahead_behind_bases: (String) -> String
+  def ahead_behind_refs: (String) -> String
+  def ahead_behind_columns: (String, String) -> Hash[String, Integer]
+  def ahead_behind_readback: (String, Hash[String, Integer]) -> String
+  def ahead_behind_chunk: (String) -> String
+  def ahead_behind_index: (String) -> Hash[String, String]
+  def parent_note: (String, StackTopology) -> String?
+  def print_parent_note: (String, Array[String]) -> nil
+  def print_order: (String, Integer, bool, String, StackSnapshot) -> nil
+  def arg0: (Array[String]?) -> String?
+  def has_flag?: (Array[String]?, String) -> bool
+  def first_operand: (Array[String]?) -> String
+  def operand?: (String) -> bool
+  def report_trunks: () -> nil
+  def check_trunk_repeats!: (Array[String]) -> nil
+  def cmd_init: (Array[String]?) -> nil
+  def cmd_plant: (Array[String]?) -> nil
+  def cmd_fell: (Array[String]?) -> nil
+  def cmd_create: (Array[String]?) -> nil
+  def cmd_tree: (Array[String]?) -> Array[String]
+  def cmd_parent: (Array[String]?) -> nil
+  def cmd_track: (Array[String]?) -> nil
+  def cmd_untrack: (Array[String]?) -> nil
+  def cmd_down: (Array[String]?) -> nil
+  def cmd_up: (Array[String]?) -> nil
+  def resolve_stack_base: (String, String) -> String
+  def replay_onto!: (String, String, String) -> nil
+  def restack_subtree: (String, Array[String], bool, String, StackTopology) -> nil
+  def run_stack_rebase: (bool, String, String) -> nil
+  def cmd_restack: (Array[String]?) -> nil
+  def cmd_sync: (Array[String]?) -> nil
+  def cmd_drop: (Array[String]?) -> nil
+  def cmd_version: (Array[String]?) -> nil
+  def cmd_help: (Array[String]?) -> nil
+  def flag_owner: (String) -> String?
+  def command_flag?: (String) -> bool
+  def max_operands: (String?) -> Integer
+  def validate_args!: (String?, Array[String]?) -> nil
+  def parse_global_flags: (Array[String]) -> String
+  def main: (Array[String]?) -> nil
 end
 

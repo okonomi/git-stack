@@ -20,7 +20,7 @@
 # Written in the subset of Ruby that Spinel's AOT compiler accepts, so `spin
 # build` turns it into a native binary; it also runs unchanged under CRuby. Many
 # roundabout-looking shapes below keep Spinel's inferred types concrete --
-# rbs/git-stack.rbs and the emitted-RBS golden in CI hold that line.
+# the emitted-RBS golden in CI holds that line.
 
 # Both ship with Spinel too, spliced into the program at compile time.
 require "optparse"
@@ -304,8 +304,7 @@ end
 # than one.
 #
 # `select` on a concrete receiver (see `configured_trunks`). If this widens,
-# `trunk_branches` hands out two array representations and the cast segfaults,
-# which is why rbs/git-stack.rbs pins it.
+# `trunk_branches` hands out two array representations and the cast segfaults.
 def live_trunks(configured)
   configured.select do |trunk|
     live = branch_ref_exists?(trunk)
@@ -459,10 +458,10 @@ end
 # Live roots only: a phantom would reach `checkout!` and fail in git's words, not
 # ours. `containing_trunk` runs last because it costs a `rev-list` per trunk.
 #
-# `select`/`concat` are safe here only because both receivers are pinned
-# `Array[String]` in rbs/git-stack.rbs. Off a concrete receiver they compile and
-# pass `spin test`, then die in the shipped binary; test/binary_test.sh drives
-# this path on the compiled artifact.
+# `select`/`concat` are safe here only because both receivers are inferred as
+# `Array[String]`. Off a concrete receiver they compile and pass
+# `spin test`, then die in the shipped binary; test/binary_test.sh drives this
+# path on the compiled artifact.
 def children_of(parent, trunks)
   topology = StackRepository.load_topology(trunks)
   children = topology.children_of(parent)
@@ -530,10 +529,8 @@ def tab_tail(line)
 end
 
 # A list packed one entry per line, wherever it has to be a hash value: Spinel
-# widens an array-valued hash to `Hash[String, untyped]`, and no seed line fixes
-# it -- `Hash[String, Array[String]]` in rbs/git-stack.rbs is silently dropped,
-# not refused, so only the emitted golden shows it failed. A plain
-# `Array[String]` ivar infers fine and needs no packing.
+# widens an array-valued hash to `Hash[String, untyped]`. A plain `Array[String]`
+# ivar infers fine and needs no packing.
 #
 # `unpack_lines`' `split` re-introduces the concrete element type that `map`,
 # `reject`, `sort` and `each_slice` downstream need. `pack_lines([])` is "", not
@@ -725,7 +722,7 @@ class StackTopology
   #
   # `.to_s` guards against Spinel widening `@children` again: a widened value
   # splits to `unknown`, and iterating that is a baked-in NoMethodError. A no-op
-  # while rbs/git-stack.rbs pins the field.
+  # while the field stays concrete.
   def children_of(branch)
     row = @children[branch]
     return [] if row.nil?
@@ -1181,8 +1178,8 @@ def cmd_plant(args)
 
   # Appended: config order is precedence, so the primary trunk stays first. Only
   # live names are carried over, or a dead one would look confirmed in the
-  # summary. `live_trunks` re-asks existence rather than taking `refs`, since its
-  # signature is pinned in rbs/git-stack.rbs.
+  # summary. `live_trunks` re-asks existence rather than taking `refs`, which would
+  # put a Set in a signature that is concrete today.
   planted = live_trunks(trunks) + args
   set_trunks(planted)
   info "planted #{green(args.join(", "))}; trunk(s): #{planted.join(", ")}"
@@ -1553,8 +1550,7 @@ end
 
 def cmd_version(_args)
   puts "#{PROG} #{VERSION}"
-  # Only a Spinel-built binary reports "spinel" here; CRuby names its own version.
-  return unless RUBY_DESCRIPTION == "spinel"
+  return unless RUBY_ENGINE == "spinel"
 
   # 12 characters, matching `spinel --version`'s short rev.
   rev = SPINEL_REF.empty? ? "unknown" : SPINEL_REF[0...12]
@@ -1666,8 +1662,9 @@ end
 # Take -h/-v out of `argv`, wherever they appear, and return "help", "version" or
 # "".
 #
-# Spinel's `parse!` leaves an unknown flag in argv instead of raising, so the
-# leftover check reports it with CRuby's message.
+# `parse!` raises on an unknown flag, but passes over a bare `-` and whatever
+# follows `--`. No branch name starts with a dash, so the leftover check refuses
+# those too.
 def parse_global_flags(argv)
   cmd = ""
   parser = OptionParser.new

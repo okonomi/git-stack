@@ -45,7 +45,7 @@ jobs:
       # bf4816ed segfault; the golden, `spin test` and doctor were all green on
       # the build that crashed. The history of each bump -- what widened, what
       # was pinned back, what it bought -- belongs in that bump's commit message.
-      SPINEL_REF: a3be2abdc09c3d5fa7094948baa7ce4d40dbb397
+      SPINEL_REF: 955e161b4b8b7ddd0b366c81505caae6a6588631
       SPINEL_REPO: https://github.com/matz/spinel.git
       SPINEL_PREFIX: ${{ github.workspace }}/.spinel
     steps:
@@ -57,8 +57,8 @@ jobs:
           ruby-version: .ruby-version
 
       # Checked before the expensive build, so a half-finished bump fails in
-      # seconds. Formula/spinel.rb derives its `version` from REVISION, so
-      # matching REVISION covers that string too.
+      # seconds. Formula/spinel.rb checks its archive against REVISION, so
+      # matching REVISION covers its url too.
       - name: Check the pinned revision agrees everywhere
         run: |
           set -euo pipefail
@@ -111,6 +111,11 @@ jobs:
       # here and never fails. The test files are checked too, since `spin test`
       # compiles them with Spinel.
       #
+      # Unresolved calls inside the packages Spinel ships (optparse, set) are
+      # upstream's and cannot be fixed here, so that leg runs apart and only this
+      # repo's lines fail it. Spinel reports calls spliced in from a package at
+      # line 0 of our file.
+      #
       # The guard turns a ref that stops shipping doctor into a failure rather
       # than a skipped "command not found".
       - name: Type-health check (spinel-doctor)
@@ -119,7 +124,16 @@ jobs:
             echo "spinel-doctor not on PATH: the pinned Spinel build no longer ships it (see SPINEL_REF)" >&2
             exit 1
           }
-          spinel-doctor bin/git-stack.rb
+          spinel-doctor --skip unresolved bin/git-stack.rb
+          # Exits non-zero on upstream's findings too, so the summary line shows it ran.
+          report="$(spinel-doctor --only unresolved bin/git-stack.rb || true)"
+          grep -q '^spinel-doctor: \(clean\|[0-9]* finding\)' <<<"$report"
+          ours="$(grep 'unresolved call' <<<"$report" |
+            grep -vE '/lib/spinel/packages/|bin/git-stack\.rb:0:' || true)"
+          if [ -n "$ours" ]; then
+            printf '%s\n' "$ours" >&2
+            exit 1
+          fi
           for f in test/*_test.rb; do
             spinel-doctor "$f"
           done
@@ -132,70 +146,35 @@ jobs:
           spin build
           test/binary_test.sh | diff -u test/binary_test.sh.expected -
 
-      # The committed output of `spinel --emit-rbs` with the same `--rbs rbs/` seed
-      # `spin build` uses, so it shows the types the shipped binary is compiled
-      # with. After an intended type change, refresh it with:
+      # The committed output of `spinel --emit-rbs`, so it shows the types the
+      # shipped binary is compiled with. After an intended type change, refresh it:
       #
-      #   spinel --emit-rbs --rbs rbs/ bin/git-stack.rb --output=test/git-stack.rbs.expected
+      #   spinel --emit-rbs bin/git-stack.rb --output=test/git-stack.rbs.expected
       #
-      # It lives in test/, never under rbs/, where it would seed itself.
-      #
-      # The numeric suffix of Spinel's per-call-site helpers is masked
-      # (`__enum_find__4077` -> `__enum_find__N`): it is a source position, so
-      # adding a comment renumbers rows without a type moving. Names and
-      # signatures are still compared.
+      # There is no hand-written `--rbs` seed, and `spin build` would pick one up
+      # from rbs/: Spinel infers `String?` where a pin says `String`, and pinning
+      # only some signatures widens their callers to untyped.
       - name: Check emitted RBS against golden file
         run: |
-          spinel --emit-rbs --rbs rbs/ bin/git-stack.rb --output=/tmp/emitted.rbs
-          mask() { sed -E 's/^(  def __enum_.*__)[0-9]+:/\1N:/' "$1"; }
-          diff -u <(mask test/git-stack.rbs.expected) <(mask /tmp/emitted.rbs)
+          spinel --emit-rbs bin/git-stack.rb --output=/tmp/emitted.rbs
+          diff -u test/git-stack.rbs.expected /tmp/emitted.rbs
 
       # The golden diff cannot see the untyped count RISE: an intended type change
       # regenerates the golden, and a regenerated file matches itself. So the
       # ceiling is a literal a regeneration does not touch. Lower it in the commit
       # that narrows types; raising it has to be a reviewable line in the diff.
       #
-      # Only the classes this repo writes are counted. Rows in the classes Spinel
-      # injects for a `require` are upstream's and cannot be narrowed here, so
-      # counting them left raising the ceiling as the only remedy for a bump --
-      # the reflex this step exists to stop. They are still compared in the
-      # golden diff above.
-      #
-      # An injected class missing from SPINEL_CLASSES counts as ours and fails, so
-      # a new `require` lands as a considered line rather than a hole. The same
-      # holds for the `__`-prefixed helpers Spinel injects into `class Object`,
-      # which is only safe while no `__` method is ours -- hence the check first.
+      # A block's return type is dropped before counting: `untyped` there says the
+      # method ignores what the block returns, not that a value widened.
       - name: Check the untyped ratchet has not risen
         run: |
           RATCHET=0
-          SPINEL_CLASSES="OptionParser ParseError Set"
-          if grep -nE '^[[:space:]]*def (self\.)?__' bin/git-stack.rb; then
-            echo "bin/git-stack.rb defines a __-prefixed method; the ratchet reads those as Spinel's own." >&2
-            echo "Rename it rather than letting it hide from the count." >&2
-            exit 1
-          fi
-          report="$(awk -v skip="$SPINEL_CLASSES" '
-            BEGIN { n = split(skip, a, " "); for (i = 1; i <= n; i++) injected[a[i]] = 1 }
-            /^class / { cls = $2 }
-            /untyped/ {
-              c = (cls == "" ? "(toplevel)" : cls)
-              if ($1 == "def" && $2 ~ /^(self\.)?__/) { c = c "#__"; injected[c] = 1 }
-              count[c]++
-            }
-            END {
-              for (c in count) {
-                printf "%s\t%s\t%d\n", (c in injected ? "spinel" : "ours"), c, count[c]
-              }
-            }
-          ' test/git-stack.rbs.expected | sort)"
-          printf '%s\n' "$report" | while IFS="$(printf '\t')" read -r side cls n; do
-            printf '  %-7s %-16s %s untyped\n' "$side" "$cls" "$n"
-          done
-          count="$(printf '%s\n' "$report" | awk -F'\t' '$1 == "ours" { n += $3 } END { print n + 0 }')"
-          echo "untyped signatures in this repo's classes: $count (ceiling: $RATCHET)"
+          rows="$(sed 's/ -> untyped }/ }/' test/git-stack.rbs.expected | grep untyped || true)"
+          count="$(grep -c . <<<"$rows" || true)"
+          echo "untyped signatures: $count (ceiling: $RATCHET)"
           if [ "$count" -gt "$RATCHET" ]; then
-            echo "type regression: our classes gained $((count - RATCHET)) untyped signature(s)." >&2
+            printf '%s\n' "$rows"
+            echo "type regression: gained $((count - RATCHET)) untyped signature(s)." >&2
             echo "Find where the widening starts (an ivar or a poly-array receiver) rather than raising RATCHET." >&2
-            echo "If the growth is in a class Spinel injects for a require, add it to SPINEL_CLASSES instead." >&2
             exit 1
           fi

@@ -13,7 +13,7 @@ fi
 
 # Must match SPINEL_REF in .github/workflows/ci.yml, which greps for this exact
 # `${SPINEL_REF:-<sha>}` form -- keep the shape when bumping.
-SPINEL_REF="${SPINEL_REF:-a3be2abdc09c3d5fa7094948baa7ce4d40dbb397}"
+SPINEL_REF="${SPINEL_REF:-955e161b4b8b7ddd0b366c81505caae6a6588631}"
 SPINEL_REPO="${SPINEL_REPO:-https://github.com/matz/spinel.git}"
 
 PREFIX="$HOME/.local"

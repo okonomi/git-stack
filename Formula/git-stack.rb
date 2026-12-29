@@ -37,6 +37,6 @@ class GitStack < Formula
   end
 
   test do
-    assert_match "git stack", shell_output("#{bin}/git-stack version")
+    assert_match(/built with spinel \h{7}/, shell_output("#{bin}/git-stack version"))
   end
 end
