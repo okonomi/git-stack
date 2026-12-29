@@ -450,15 +450,17 @@ def trunk_upstream_enabled?
   value == "true"
 end
 
-# "<trunk>\t<upstream ref>\t<remote>" for every trunk with an upstream, or none
-# unless `stack.trunkUpstream` is on.
+# The rows of `upstream_rows`, or none unless `stack.trunkUpstream` is on.
+def trunk_upstream_rows(trunks)
+  trunk_upstream_enabled? ? upstream_rows(trunks) : []
+end
+
+# "<trunk>\t<upstream ref>\t<remote>" for every trunk with an upstream.
 #
 # `for-each-ref`'s `%(upstream)`, not `<trunk>@{upstream}`: that is a rev, so a
 # tag named after the trunk makes it ambiguous (#96), and `refs/heads/main@{u}`
 # is not accepted either.
-def trunk_upstream_rows(trunks)
-  return [] unless trunk_upstream_enabled?
-
+def upstream_rows(trunks)
   refs = trunks.map { |trunk| " #{branch_ref(trunk)}" }.join("")
   out = git_out("for-each-ref --format='%(refname)%09%(upstream)%09%(upstream:remotename)'#{refs}")
   # The pattern also matches a level down (`main` finds `main/x`), hence the
@@ -2040,6 +2042,60 @@ end
 
 # Register anchors alongside the existing ones; with no arguments, list them.
 # Shaped like `plant`.
+# What `name`'s stacks go onto once it is an anchor, or "" when it is in no stack.
+# Untracked, it can still be the parent of other branches.
+def standby_parent(name, trunks, topology)
+  parent = topology.parent_of(name)
+  return parent unless parent.empty? && !topology.children_of(name).empty?
+
+  containing_trunk(name, trunks)
+end
+
+# Dies unless `name`, stacked on `parent` (or "" when it is in no stack), only
+# marks where stacks start. Anything of its own would leave the graph with it,
+# while its children, moved to the trunk, still carried it.
+def refuse_adoption!(name, parent, trunks)
+  return nil if parent.empty?
+
+  die("'#{name}' is stacked on '#{parent}', not on a trunk; run '#{PROG} untrack' on it first") unless is_trunk?(parent, trunks)
+
+  # Against the upstream too, whether or not restacks use it: a standby branch is
+  # often moved to the remote's trunk while the local one lags behind.
+  known = ["refs/heads/#{parent}"]
+  upstream_rows([parent]).each do |row|
+    up = tab_field(row, 1)
+    known << up if git_ok("rev-parse --verify --quiet #{sh(up)}")
+  end
+  own = git_out("rev-list --count #{branch_ref(name)} --not #{known.map { |ref| sh(ref) }.join(" ")}")
+  return nil if own == "0"
+
+  die("'#{name}' has #{own} commit(s) that '#{parent}' does not, so it cannot be an anchor; " \
+      "update '#{parent}' if it is behind, or move them to a branch of their own")
+  nil
+end
+
+# Turn `anchor`, a branch stacks were grown on before it was registered, from
+# their parent into their anchor. Config only: the next `sync` moves them.
+def adopt_stacks!(anchor, parent, topology)
+  mode = git_out("config --get branch.#{sh(anchor)}.stackSync")
+  members = topology.order_branches(anchor).reject { |name| name == anchor }
+  children = topology.children_of(anchor)
+  children.each do |child|
+    reparent_past!(child, anchor, parent)
+    # Kept on a stack's bottom branch, which each of these now is.
+    next if mode.empty? || !git_out("config --get branch.#{sh(child)}.stackSync").empty?
+
+    set_sync_mode(child, mode)
+  end
+  members.each { |name| set_anchor(name, anchor) }
+  untrack!(anchor)
+  return nil if members.empty?
+
+  mark_anchor_used(anchor)
+  info "moved #{green(children.join(", "))} from '#{anchor}' onto #{cyan(parent)}"
+  nil
+end
+
 def cmd_anchor(args)
   anchors = configured_anchors
   if args.empty?
@@ -2049,17 +2105,23 @@ def cmd_anchor(args)
 
   refs = existing_branches
   trunks = trunk_branches
+  topology = StackRepository.load_topology(trunks)
   args.each do |name|
     die("branch '#{name}' does not exist") unless refs.include?(name)
     die("trunk '#{name}' cannot be an anchor") if is_trunk?(name, trunks)
     die("'#{name}' is already an anchor") if anchors.include?(name)
-    # It would be a graph node and an anchor at once, restacked and skipped.
-    die("'#{name}' is stacked on '#{get_parent(name)}'; run '#{PROG} untrack' on it first") unless get_parent(name).empty?
+    refuse_adoption!(name, standby_parent(name, trunks, topology), trunks)
   end
   die("duplicate anchor in '#{args.join(" ")}'") if args.uniq.length != args.length
 
   added = anchors + args
   set_anchors(added)
+  args.each do |name|
+    # Reloaded, since adopting one anchor moves the branches of the next.
+    topology = StackRepository.load_topology(trunks)
+    parent = standby_parent(name, trunks, topology)
+    adopt_stacks!(name, parent, topology) unless parent.empty?
+  end
   info "anchored #{green(args.join(", "))}; anchor(s): #{added.join(", ")}"
   nil
 end

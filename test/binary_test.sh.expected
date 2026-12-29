@@ -347,3 +347,23 @@ done.
 HEAD: main
 feat-c parent: main
 feat-c above main: 1
+
+### anchor adopts the stacks already grown on a standby branch
+$ git stack anchor x-main
+moved feat-a from 'x-main' onto main
+anchored x-main; anchor(s): x-main
+[exit 0]
+$ git stack sync
+syncing stack rooted at feat-a
+restacking feat-a onto main
+restacking feat-b onto feat-a
+fast-forwarding anchor x-main to main
+done.
+[exit 0]
+$ git stack tree
+  main (trunk)
+  * x-main (anchor)
+      feat-a (1 commit(s))
+        feat-b (1 commit(s))
+[exit 0]
+feat-b anchor: x-main

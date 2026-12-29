@@ -593,9 +593,13 @@ on that anchor only:
 Run anywhere else, `sync` behaves as it always has and heals every orphan in
 the repository.
 
-A trunk cannot be an anchor, an anchor cannot be a parent (`track` and `parent`
-refuse it), and a branch already in a stack must be untracked before it can
-become one. `unanchor` keeps the stacks; they become ordinary stacks on the
+A branch that stacks already grew on can be anchored too, as long as it sits on
+a trunk with no commits of its own. Its stacks move onto the trunk and join the
+anchor; only the metadata changes, and the next `sync` does the rebasing. A
+branch that does have commits of its own is refused.
+
+A trunk cannot be an anchor, and an anchor cannot be a parent (`track` and
+`parent` refuse it). `unanchor` keeps the stacks; they become ordinary stacks on the
 trunk.
 
 ## Tests
