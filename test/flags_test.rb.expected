@@ -23,7 +23,8 @@ COMMANDS
     fell [branch...]      Remove branch(es) from the trunks; the branch itself is kept. (no args: list them)
     anchor [branch...]    Register branch(es) a worktree tool made as anchors to stack on. (no args: list them)
     unanchor [branch...]  Unregister anchor(s); their stacks stay on the trunk.
-    create <name>         Create <name> stacked on the current branch. (aliases: b, branch)
+    create <name> [parent]
+                          Create <name> stacked on [parent] (or the current branch). (aliases: b, branch)
     tree                  Show the stack as a tree. (aliases: ls, list)
     up [child]            Check out the branch stacked on the current one.
     down                  Check out the current branch's parent.
@@ -59,8 +60,8 @@ error: invalid option: --bogus
 [exit 1]
 
 ### commands reject extra arguments and flags they do not take
-$ git stack create feat-b unexpected
-error: 'create' takes at most one argument
+$ git stack create feat-b main unexpected
+error: 'create' takes at most 2 arguments
 [exit 1]
 $ git stack tree bogus
 error: 'tree' takes no arguments

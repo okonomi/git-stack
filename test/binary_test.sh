@@ -466,3 +466,19 @@ run sync
 show "feat-a parent (dropped)" "config --get branch.feat-a.stackParent"
 show "feat-b behind origin/feat-b" "rev-list --count feat-b..origin/feat-b"
 unset GIT_STACK_GH FAKE_GH
+
+# `create <name> [parent]`: `args[1]` and the start ref picked between two
+# sources -- reached only under CRuby in the snapshot tests.
+section "create on a named trunk starts from its upstream"
+new_repo
+git init -q --bare -b main "$repo-origin.git"
+git_q remote add origin "$repo-origin.git"
+commit m.txt m2
+git_q push -q -u origin main
+git_q reset -q --hard HEAD~1
+git_q config stack.trunkUpstream true
+git_q checkout -q --detach
+run create feat-a main
+run create feat-b feat-a
+show "feat-b commits above local main" "rev-list --count main..feat-b"
+run tree

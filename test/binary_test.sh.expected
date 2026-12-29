@@ -288,3 +288,17 @@ done.
 [exit 0]
 feat-a parent (dropped): 
 feat-b behind origin/feat-b: 0
+
+### create on a named trunk starts from its upstream
+$ git stack create feat-a main
+created feat-a on top of origin/main
+[exit 0]
+$ git stack create feat-b feat-a
+created feat-b on top of feat-a
+[exit 0]
+feat-b commits above local main: 1
+$ git stack tree
+  main (trunk, restacks onto origin/main)
+    feat-a 
+    * feat-b 
+[exit 0]
