@@ -55,6 +55,9 @@ class Object
   def live_anchors: () -> Array[String]
   def anchor_used?: (String) -> bool
   def refuse_anchor_parent!: (String?) -> nil
+  def push_remote_for: (String) -> String?
+  def get_pushed: (String) -> String
+  def push_branch: (String, String?) -> String
   def other_worktree_checkouts: (String) -> Hash[String, String]
   def worktree_line_branch: (String, String) -> String
   def worktree_file: (String, String) -> String
@@ -122,6 +125,7 @@ class Object
   def run_stack_rebase: (bool, String, String, bool) -> nil
   def scope_anchor: (String, Array[String]) -> String
   def follow_anchor: (String, String, String, Hash[String, String]) -> nil
+  def cmd_submit: (Array[String]?) -> nil
   def cmd_restack: (Array[String]?) -> nil
   def cmd_sync: (Array[String]?) -> nil
   def cmd_drop: (Array[String]?) -> nil
