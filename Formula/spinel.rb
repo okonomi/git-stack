@@ -1,54 +1,58 @@
 # Homebrew formula for Spinel, pinned for git-stack's build rather than as a
-# general-purpose package. Upstream has no packages or tags, so the stable build
-# pins a commit; `brew install --HEAD okonomi/git-stack/spinel` builds upstream
-# `master` for trying the latest.
+# general-purpose package. `brew install --HEAD okonomi/git-stack/spinel` builds
+# upstream `master` for trying the latest.
 #
 # REVISION must match SPINEL_REF in .github/workflows/ci.yml and the
 # SessionStart hook; CI fails when the three disagree.
 class Spinel < Formula
-  # `version` derives from this rather than repeating the sha: Homebrew detects
-  # upgrades by the version string, not `revision:`, so a bump that missed one
-  # would leave installs reporting up to date.
-  REVISION = "a3be2abdc09c3d5fa7094948baa7ce4d40dbb397".freeze
+  # The commit the release below was cut from. `install` checks it against the
+  # archive, so bumping only one of the two fails.
+  REVISION = "955e161b4b8b7ddd0b366c81505caae6a6588631".freeze
 
   desc "Ahead-of-time Ruby compiler (pinned build for git-stack)"
   homepage "https://github.com/matz/spinel"
-  url "https://github.com/matz/spinel.git", revision: REVISION
-  version "0.0.0-#{REVISION[0, 7]}"
+  # The release's own archive, not GitHub's generated one: only this carries the
+  # vendored prism and rbs sources and the revision `spinel --version` prints.
+  url "https://github.com/matz/spinel/releases/download/2026.12.22.1/spinel-2026.12.22.1.tar.xz"
+  sha256 "25275d5aa3a71d3e6bee31b15479a54b2de46ad42e839c0ff033ce3a70b4d8ac"
   license "MIT"
+
   head do
     url "https://github.com/matz/spinel.git", branch: "master"
 
-    # `make` generates a header with a script that requires the prism gem, and
-    # the ruby on the build PATH is otherwise macOS's 2.6, which lacks it. The
-    # pinned revision predates that step.
-    depends_on "ruby" => :build
+    # `make deps` curls these gems for their C sources, but Homebrew builds
+    # without network. Keep them at master's PRISM_VERSION / RBS_VERSION.
+    resource "prism" do
+      url "https://rubygems.org/gems/prism-1.9.0.gem"
+      sha256 "7b530c6a9f92c24300014919c9dcbc055bf4cdf51ec30aed099b06cd6674ef85"
+    end
+
+    resource "rbs" do
+      url "https://rubygems.org/gems/rbs-4.3.0.gem"
+      sha256 "b8d2b93b10b13599251ffc47545773b10856ca42be83b1339c743e28ed4c9ee0"
+    end
   end
 
-  # `make deps` curls these gems for their C sources, but Homebrew builds without
-  # network, so they are vendored as resources.
-  resource "prism" do
-    url "https://rubygems.org/gems/prism-1.9.0.gem"
-    sha256 "7b530c6a9f92c24300014919c9dcbc055bf4cdf51ec30aed099b06cd6674ef85"
-  end
-
-  resource "rbs" do
-    url "https://rubygems.org/gems/rbs-4.0.1.gem"
-    sha256 "e237fd49787fb265bf0f389f2f0f5788fdcdf1f49bb54b4f7952cea904162a07"
-  end
+  # `make` generates a header with a script that requires the prism gem, and the
+  # ruby on the build PATH is otherwise macOS's 2.6, which lacks it.
+  depends_on "ruby" => :build
 
   def install
-    # Laid out as `make deps` would leave them, so its targets are already
-    # satisfied. A .gem is a tar wrapping data.tar.gz. HEAD builds reuse these
-    # too, so bump the resources if upstream moves off prism 1.9.0 / rbs 4.0.1.
-    { "prism" => buildpath/"vendor/prism",
-      "rbs"   => buildpath/"vendor/rbs" }.each do |name, dest|
-      resource(name).stage do
-        gem = Dir["*.gem"].first
-        system "tar", "-xf", gem, "data.tar.gz"
-        dest.mkpath
-        system "tar", "-xzf", "data.tar.gz", "-C", dest
+    if build.head?
+      # Laid out as `make deps` would leave them, so its targets are already
+      # satisfied. A .gem is a tar wrapping data.tar.gz.
+      { "prism" => buildpath/"vendor/prism",
+        "rbs"   => buildpath/"vendor/rbs" }.each do |name, dest|
+        resource(name).stage do
+          gem = Dir["*.gem"].first
+          system "tar", "-xf", gem, "data.tar.gz"
+          dest.mkpath
+          system "tar", "-xzf", "data.tar.gz", "-C", dest
+        end
       end
+    else
+      rev = (buildpath/".spinel-dist").read.lines.first.to_s.strip
+      odie "archive was cut from #{rev}, not REVISION" if rev.empty? || !REVISION.start_with?(rev)
     end
 
     system "make", "deps" # no-op: vendor/ is already populated

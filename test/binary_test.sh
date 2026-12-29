@@ -14,7 +14,8 @@
 # reaching a second ahead/behind batch, where a widened `each_slice` receiver once
 # segfaulted `tree`.
 #
-# Not covered: `version`, whose output stamps the build's Spinel ref.
+# `version` expects an unstamped build, as `spin build` makes; the Homebrew one
+# prints its Spinel ref there.
 #
 #     spin build
 #     test/binary_test.sh | diff -u test/binary_test.sh.expected -   # check
@@ -311,3 +312,8 @@ show "stack.trunk after fell (run together)" "config --get-all stack.trunk"
 run plant develop
 run fell main release develop
 show "stack.trunk (unset)" "config --get-all stack.trunk"
+
+# The "built with" line is gated on a constant only the compiled binary has, so
+# CRuby's snapshots cannot tell when it goes missing.
+section "version names the compiler on the compiled binary"
+run version
