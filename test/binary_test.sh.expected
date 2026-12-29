@@ -313,3 +313,23 @@ error: this worktree has uncommitted changes, and 'restack' would rebase 'feat-a
 Commit or stash them, then re-run 'git stack restack'. Nothing has been moved.
 [exit 1]
 feat-a behind main: 1
+
+### restack stops at a conflict, and a re-run finishes the stack
+$ git stack restack
+restacking stack rooted at feat-a
+restacking feat-a onto main
+error: conflict while rebasing 'feat-a' onto 'main'; the rebase is stopped there.
+Resolve the files 'git status' lists and 'git add' them, then:
+    git rebase --continue
+    git checkout feat-b && git stack restack
+Or put 'feat-a' back with 'git rebase --abort'.
+[exit 1]
+$ git stack restack
+error: a rebase is in progress; finish it with 'git rebase --continue' or drop it with 'git rebase --abort' first
+[exit 1]
+$ git stack restack
+restacking stack rooted at feat-a
+restacking feat-b onto feat-a
+done.
+[exit 0]
+feat-b behind main: 0

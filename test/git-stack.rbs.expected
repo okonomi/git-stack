@@ -140,9 +140,9 @@ class Object
   def resolve_stack_base: (String, String) -> String
   def worktree_suffix: (String) -> String
   def worktree_at: (String) -> String
-  def replay_onto!: (String, String, String, String) -> nil
+  def replay_onto!: (String, String, String, String, String) -> nil
   def fast_forward!: (String, String, String) -> nil
-  def restack_subtree: (String, Array[String], bool, String, StackTopology, Hash[String, String], Hash[String, String]) -> String
+  def restack_subtree: (String, Array[String], bool, String, StackTopology, Hash[String, String], Hash[String, String], String) -> String
   def refuse_uncommitted!: (Array[String], Array[String], StackTopology, Hash[String, String], Hash[String, String], String, String?) -> nil
   def report_skipped!: (String, String) -> nil
   def run_stack_rebase: (bool, String, String, bool) -> nil

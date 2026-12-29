@@ -9,16 +9,17 @@ feat-b behind feat-a: 0
 feat-b contains a2: 1
 HEAD: feat-b
 
-### restack aborts cleanly on a conflict
+### restack leaves a conflicting rebase in progress
 $ git stack restack
 restacking stack rooted at feat-a
 restacking feat-b onto feat-a
-error: conflict while rebasing 'feat-b' onto 'feat-a'.
-Resolve it manually with:
-    git checkout feat-b && git rebase feat-a
-then re-run 'git stack restack'.
+error: conflict while rebasing 'feat-b' onto 'feat-a'; the rebase is stopped there.
+Resolve the files 'git status' lists and 'git add' them, then:
+    git rebase --continue
+    git stack restack
+Or put 'feat-b' back with 'git rebase --abort'.
 [exit 1]
-rebase in progress: 0
+rebase in progress: 1
 
 ### restack leaves an untracked branch alone
 $ git stack restack

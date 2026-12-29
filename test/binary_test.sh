@@ -497,3 +497,21 @@ git_q checkout -q feat-b
 printf 'dirty\n' > "$repo/b.txt"
 run restack
 show "feat-a behind main" "rev-list --count feat-a..main"
+
+# The stop at a conflict and the re-run after it: the index read between two git
+# calls, and `home` carried through the walk -- reached only under CRuby in the
+# snapshot tests.
+section "restack stops at a conflict, and a re-run finishes the stack"
+new_repo
+gsq create feat-a; commit shared.txt from-a
+gsq create feat-b; commit b.txt b1
+git_q checkout -q main; commit shared.txt from-main
+git_q checkout -q feat-b
+run restack
+run restack
+printf 'resolved\n' > "$repo/shared.txt"
+git_q add shared.txt
+GIT_EDITOR=true git_q rebase --continue
+git_q checkout -q feat-b
+run restack
+show "feat-b behind main" "rev-list --count feat-b..main"

@@ -40,10 +40,11 @@ $ git stack sync
 syncing stack rooted at feat-b
 'feat-b': parent 'feat-a' no longer exists; reparenting onto trunk 'main'
 restacking feat-b onto main
-error: conflict while rebasing 'feat-b' onto 'main'.
-Resolve it manually with:
-    git checkout feat-b && git rebase main
-then re-run 'git stack sync'.
+error: conflict while rebasing 'feat-b' onto 'main'; the rebase is stopped there.
+Resolve the files 'git status' lists and 'git add' them, then:
+    git rebase --continue
+    git stack sync
+Or put 'feat-b' back with 'git rebase --abort'.
 [exit 1]
 
 ### tree shows a branch whose parent was deleted, then sync fixes it
