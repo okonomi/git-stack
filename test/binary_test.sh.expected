@@ -310,7 +310,7 @@ error: failed to create branch 'topic/x'. git says:
 [exit 1]
 $ git stack restack
 error: this worktree has uncommitted changes, and 'restack' would rebase 'feat-a' in it.
-Commit or stash them, then re-run 'git stack restack'. Nothing has been moved.
+Commit or stash them, then re-run 'git stack restack'. No branch has been rebased.
 [exit 1]
 feat-a behind main: 1
 
@@ -333,3 +333,17 @@ restacking feat-b onto feat-a
 done.
 [exit 0]
 feat-b behind main: 0
+
+### sync drops merged branches, and --prune deletes them
+$ git stack sync --prune
+'feat-a': already in 'main'; dropped it from the stack
+'feat-b': already in 'main'; dropped it from the stack
+deleted branch feat-a
+deleted branch feat-b
+syncing stack rooted at feat-c
+restacking feat-c onto main
+done.
+[exit 0]
+HEAD: main
+feat-c parent: main
+feat-c above main: 1

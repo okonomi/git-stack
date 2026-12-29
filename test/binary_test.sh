@@ -515,3 +515,21 @@ GIT_EDITOR=true git_q rebase --continue
 git_q checkout -q feat-b
 run restack
 show "feat-b behind main" "rev-list --count feat-b..main"
+
+# The landed-branch tests, each a scan compared in memory, and the Hashes handed
+# from detection to the reparenting and to the prune -- reached only under CRuby in
+# the snapshot tests.
+section "sync drops merged branches, and --prune deletes them"
+new_repo
+commit f.txt f0
+gsq create feat-a; commit f.txt a1; commit f.txt a2
+gsq create feat-b; commit f.txt b1
+gsq create feat-c; commit c.txt c1
+git_q checkout -q main; commit m.txt m1
+git_q merge -q --squash feat-a; git_q commit -qm squash-a
+git_q checkout -q feat-b -- f.txt; git_q commit -qm squash-b
+git_q checkout -q feat-b
+run sync --prune
+show "HEAD" "branch --show-current"
+show "feat-c parent" "config --get branch.feat-c.stackParent"
+show "feat-c above main" "rev-list --count main..feat-c"

@@ -1,0 +1,196 @@
+
+### sync drops a branch landed by a rebase merge
+$ git stack sync
+'feat-a': already in 'main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-a'
+syncing stack rooted at feat-b
+restacking feat-b onto main
+restacking feat-c onto feat-b
+done.
+[exit 0]
+parents: feat-a: feat-b:main feat-c:feat-b
+feat-c above main: c1 b2 b1
+
+### sync drops a branch landed by a squash merge
+$ git stack sync
+'feat-a': already in 'main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-a'
+syncing stack rooted at feat-b
+restacking feat-b onto main
+restacking feat-c onto feat-b
+done.
+[exit 0]
+parents: feat-a: feat-b:main feat-c:feat-b
+feat-c above main: c1 b2 b1
+
+### sync drops a branch landed by a merge commit
+$ git stack sync
+'feat-a': already in 'main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-a'
+syncing stack rooted at feat-b
+restacking feat-b onto main
+restacking feat-c onto feat-b
+done.
+[exit 0]
+parents: feat-a: feat-b:main feat-c:feat-b
+feat-c above main: c1 b2 b1
+
+### a merged child is not replayed onto a parent already moved to main
+$ git stack sync
+'feat-b': already in 'main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-b'
+syncing stack rooted at feat-a
+restacking feat-c onto feat-a
+done.
+[exit 0]
+parents: feat-a:main feat-b: feat-c:feat-a
+feat-c above main: c1
+
+### a whole stack landed at once is dropped, wherever sync is run from
+$ git stack sync
+'feat-a': already in 'main'; dropped it from the stack
+'feat-b': already in 'main'; dropped it from the stack
+'feat-c': already in 'main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-a' 'feat-b' 'feat-c'
+syncing stack rooted at main
+done.
+[exit 0]
+parents: feat-a: feat-b: feat-c:
+branches: feat-a feat-b feat-c main
+
+### branches squashed one after the other are all dropped
+$ git stack sync
+'feat-a': already in 'main'; dropped it from the stack
+'feat-b': already in 'main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-a' 'feat-b'
+syncing stack rooted at feat-c
+restacking feat-c onto main
+done.
+[exit 0]
+parents: feat-a: feat-b: feat-c:main
+feat-c above main: c1
+
+### a squash the trunk has since changed is missed; skipping its commits recovers
+$ git stack sync
+syncing stack rooted at feat-a
+restacking feat-a onto main
+error: conflict while rebasing 'feat-a' onto 'main'; the rebase is stopped there.
+Resolve the files 'git status' lists and 'git add' them, then:
+    git rebase --continue
+    git checkout feat-c && git stack sync
+Or put 'feat-a' back with 'git rebase --abort'.
+[exit 1]
+$ git stack sync
+syncing stack rooted at feat-a
+restacking feat-c onto feat-a
+done.
+[exit 0]
+feat-c above main: c1
+
+### a middle branch landed alone gives its children to its parent
+$ git stack sync
+'feat-b': already in 'main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-b'
+syncing stack rooted at feat-a
+restacking feat-a onto main
+restacking feat-c onto feat-a
+done.
+[exit 0]
+parents: feat-a:main feat-b: feat-c:feat-a
+feat-c above main: c1 a1
+
+### sync --prune deletes what it dropped, moving off the current branch
+$ git stack sync --prune
+'feat-a': already in 'main'; dropped it from the stack
+'feat-b': already in 'main'; dropped it from the stack
+deleted branch feat-a
+deleted branch feat-b
+syncing stack rooted at feat-c
+restacking feat-c onto main
+done.
+[exit 0]
+HEAD: main
+branches: feat-c main
+
+### sync --prune keeps a branch another worktree holds
+$ git stack sync --prune
+'feat-a': already in 'main'; dropped it from the stack
+warning: kept 'feat-a': worktree '<repo>-wt' has it checked out
+syncing stack rooted at feat-b
+restacking feat-b onto main
+restacking feat-c onto feat-b
+done.
+[exit 0]
+branches: feat-a feat-b feat-c main
+
+### a standby branch moved up to main by hand is not taken for merged
+$ git stack sync
+syncing stack rooted at x-main
+fast-forwarding x-main to main
+restacking feat-a onto x-main
+done.
+[exit 0]
+x-main parent: main
+
+### a branch with no commits yet is not taken for merged with its parent
+$ git stack sync
+'feat-a': already in 'main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-a'
+syncing stack rooted at feat-b
+restacking feat-b onto main
+restacking feat-c onto feat-b
+done.
+[exit 0]
+parents: feat-a: feat-b:main feat-c:feat-b
+feat-b above main: 
+
+### neither is one holding only an empty commit
+$ git stack sync
+syncing stack rooted at feat-a
+restacking feat-a onto main
+done.
+[exit 0]
+parents: feat-a:main feat-b: feat-c:
+
+### a partly landed branch is replayed as before
+$ git stack sync
+syncing stack rooted at feat-a
+restacking feat-a onto main
+restacking feat-b onto feat-a
+restacking feat-c onto feat-b
+done.
+[exit 0]
+parents: feat-a:main feat-b:feat-a feat-c:feat-b
+feat-c above main: c1 b2 b1 a2
+
+### a finished branch with nothing of its own and a gone upstream is pointed out
+$ git stack sync
+note: 'feat-a' has no commits of its own and its upstream is gone; if it is finished, run 'git stack drop feat-a --delete'
+syncing stack rooted at feat-a
+done.
+[exit 0]
+parents: feat-a:main feat-b:feat-a feat-c:
+
+### restack leaves a merged branch in the stack
+$ git stack restack
+restacking stack rooted at feat-a
+restacking feat-a onto main
+done.
+[exit 0]
+parents: feat-a:main feat-b: feat-c:
+
+### drop of a merged branch keeps its children's bases
+$ git stack drop feat-a
+dropped feat-a; reparented children onto main
+restacking feat-b onto main
+restacking feat-c onto feat-b
+[exit 0]
+parents: feat-a: feat-b:main feat-c:feat-b
+feat-b above main: b2 b1
+
+### drop of an unmerged branch still folds its commits into the child
+$ git stack drop feat-a
+dropped feat-a; reparented children onto main
+[exit 0]
+parents: feat-a: feat-b:main feat-c:feat-b
+feat-b above main: b2 b1 a2 a1
