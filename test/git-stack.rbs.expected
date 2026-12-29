@@ -142,10 +142,19 @@ class Object
   def worktree_at: (String) -> String
   def replay_onto!: (String, String, String, String, String) -> nil
   def fast_forward!: (String, String, String) -> nil
+  def own_base: (String, String) -> String
+  def landed_part: (String, String) -> String
+  def landed_branches: (Array[String], Array[String], StackTopology, Hash[String, String]) -> Hash[String, String]
+  def landing_trunk: (String, Array[String], StackTopology) -> String?
+  def reparent_past!: (String, String, String?) -> nil
+  def drop_merged!: (Array[String], Array[String], StackTopology, Hash[String, String]) -> Hash[String, String]
+  def surviving_roots: (Array[String], StackTopology, StackTopology, Hash[String, String]) -> Array[String]
+  def prune_merged!: (Hash[String, String], bool, Hash[String, String]) -> nil
+  def note_finished: (Array[String], Array[String], StackTopology, Hash[String, String]) -> nil
   def restack_subtree: (String, Array[String], bool, String, StackTopology, Hash[String, String], Hash[String, String], String) -> String
   def refuse_uncommitted!: (Array[String], Array[String], StackTopology, Hash[String, String], Hash[String, String], String, String?) -> nil
   def report_skipped!: (String, String) -> nil
-  def run_stack_rebase: (bool, String, String, bool) -> nil
+  def run_stack_rebase: (bool, String, String, bool, bool) -> nil
   def scope_anchor: (String, Array[String]) -> String
   def follow_anchor: (String, String, String, Hash[String, String]) -> nil
   def cmd_submit: (Array[String]?) -> nil

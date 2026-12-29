@@ -33,7 +33,8 @@ COMMANDS
     untrack               Stop tracking the current branch in a stack.
     drop [branch]         Splice [branch] (or the current branch) out of the stack, reconnecting its children to its parent. (--delete also removes the branch)
     restack               Rebase the whole stack so each branch sits on its parent.
-    sync [--all]          Reparent branches whose parent was deleted (e.g. merged via a PR) onto trunk, then restack. In an anchor: its stacks only, then fast-forward the anchor (--all: every orphan).
+    sync [--all] [--prune]
+                          Drop branches already merged into the trunk, reparent branches whose parent was deleted, then restack. In an anchor: its stacks only, then fast-forward the anchor (--all: every orphan). (--prune also deletes the merged branches)
     mode [local|github]   Show or set the current stack's sync-mode (default: stack.defaultSync, else local).
     submit                Push every branch of the current stack, parents first, with --force-with-lease.
     merge                 Ask GitHub to merge the current branch's PR and those below it (github mode); sync takes in the result.

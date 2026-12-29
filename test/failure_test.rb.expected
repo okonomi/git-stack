@@ -15,7 +15,7 @@ branches: main
 ### restack refuses uncommitted changes before moving anything
 $ git stack restack
 error: this worktree has uncommitted changes, and 'restack' would rebase 'feat-a' in it.
-Commit or stash them, then re-run 'git stack restack'. Nothing has been moved.
+Commit or stash them, then re-run 'git stack restack'. No branch has been rebased.
 [exit 1]
 feat-a behind main: 1
 change kept: dirty
@@ -24,7 +24,7 @@ HEAD: feat-b
 ### sync refuses them too, before healing an orphan
 $ git stack sync
 error: this worktree has uncommitted changes, and 'sync' would rebase 'feat-b' in it.
-Commit or stash them, then re-run 'git stack sync'. Nothing has been moved.
+Commit or stash them, then re-run 'git stack sync'. No branch has been rebased.
 [exit 1]
 feat-b parent: feat-a
 
@@ -46,14 +46,14 @@ feat-b behind main: 0
 ### rebase.autoStash does not let uncommitted changes through
 $ git stack restack
 error: this worktree has uncommitted changes, and 'restack' would rebase 'feat-a' in it.
-Commit or stash them, then re-run 'git stack restack'. Nothing has been moved.
+Commit or stash them, then re-run 'git stack restack'. No branch has been rebased.
 [exit 1]
 change kept: dirty
 
 ### drop refuses uncommitted changes before splicing
 $ git stack drop feat-a
 error: this worktree has uncommitted changes, and 'drop' would rebase 'feat-b' in it.
-Commit or stash them, then re-run 'git stack drop'. Nothing has been moved.
+Commit or stash them, then re-run 'git stack drop'. No branch has been rebased.
 [exit 1]
 feat-b parent: feat-a
 

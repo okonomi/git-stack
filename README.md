@@ -230,7 +230,7 @@ alone with a warning. With `stack.defaultSync = github`, an unset
 | `git stack untrack`       | Stop tracking the current branch in a stack.                    |
 | `git stack drop [branch]` | Splice `[branch]` (or the current branch) out of the stack, reconnecting its children to its parent. (`--delete` also removes the branch) |
 | `git stack restack`       | Rebase the whole stack so each branch sits on its parent.       |
-| `git stack sync [--all]`  | Restack the current stack, and reparent every branch whose parent was deleted (e.g. merged via a PR) onto trunk — wherever in the repository it sits. In an [anchor](#anchors), restack all of its stacks, heal only its orphans (`--all`: every orphan), and fast-forward the anchor. |
+| `git stack sync [--all] [--prune]` | Drop the branches already merged into the trunk, restack the current stack, and reparent every branch whose parent was deleted onto trunk — wherever in the repository it sits. `--prune` also deletes the merged branches. In an [anchor](#anchors), restack all of its stacks, heal only its orphans (`--all`: every orphan), and fast-forward the anchor. |
 | `git stack mode [local\|github]` | Show or set the current stack's sync-mode (see [Sync-mode](#sync-mode)). |
 | `git stack submit`        | Push every branch of the current stack, parents first, with `--force-with-lease` (see [Pushing](#pushing)). |
 | `git stack merge`         | Ask GitHub to merge the current branch's pull request and those below it, then return (github mode). |
@@ -272,8 +272,27 @@ The parent may be any branch, a trunk or an anchor. A trunk named this way is
 read as `restack` reads it: with `stack.trunkUpstream` on, the new branch starts
 from `origin/main` as last fetched.
 
-Once a branch merges, `drop` it: this reconnects whatever was stacked on it to
-its parent and restacks — *while the merged branch still exists*, so the
+Once a branch merges, `sync` takes it out of the stack: whatever was stacked on
+it moves to its parent, and only the commits that have not landed are replayed.
+
+```sh
+git checkout main && git pull && git checkout feature-b
+
+git stack sync
+# 'feature-a': already in 'main'; dropped it from the stack
+# the branches are kept; delete them with: git branch -D 'feature-a'
+```
+
+A branch counts as merged when it has commits of its own and the trunk already
+has what they change, whether by a merge commit, a rebase merge or a squash
+merge. git alone answers that; no pull request is looked up. It can miss a
+squash merge when the trunk has since changed the same lines, and then the
+rebase stops at a conflict: `git rebase --skip` each commit that has landed, and
+run `sync` again. The branches themselves are kept unless you pass `--prune`, and `git stack track` puts back
+one that was dropped by mistake.
+
+To take one branch out yourself, `drop` it: this reconnects whatever was stacked
+on it to its parent and restacks — *while the branch still exists*, so the
 reconnection is exact:
 
 ```sh
@@ -286,8 +305,9 @@ git branch -d feature-a         # delete the merged branch when you're ready
 
 `drop` touches the **stack graph only** — it never deletes the branch ref unless
 you pass `--delete`, keeping every destructive act explicit and in your hands.
-It does no merge detection either: invoking `drop` *is* your assertion that the
-branch is done.
+What happens to the branch's own commits depends on whether they have landed: a
+merged branch's are left behind, while an unmerged branch's pass to its children,
+which folds it into them.
 
 The order matters. Reconnecting *before* deleting is what lets `drop` re-anchor a
 child onto its true grandparent. Dropping `feature-b` from

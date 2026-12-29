@@ -2463,6 +2463,188 @@ def fast_forward!(branch, onto, wt)
   nil
 end
 
+# --- merged branches --------------------------------------------------------
+
+# Where `branch`'s own commits begin, or "" when it has none.
+#
+# Counted from the recorded base. Without that, a branch just created on a parent
+# that then lands would be dropped before its first commit.
+def own_base(branch, ref)
+  tip = branch_ref(branch)
+  base = get_base(branch)
+  base = git_out("merge-base #{tip} #{sh(ref)}") if base.empty? || !git_ok("merge-base --is-ancestor #{sh(base)} #{tip}")
+  return "" if base.empty? || git_out("rev-list --count #{sh(base)}..#{tip}") == "0"
+
+  base
+end
+
+# How much of `branch` its trunk, `ref`, already has, by a merge commit, a rebase
+# merge or a squash merge: "all" up to its tip, its "own" commits, or "" when
+# neither, or when it has none. Asked of git alone, so it needs no host and no `gh`.
+def landed_part(branch, ref)
+  behind, ahead = ahead_behind(ref, branch)
+  return "" if behind == 0
+
+  base = own_base(branch, ref)
+  return "" if base.empty?
+
+  tip = branch_ref(branch)
+  if ahead == 0
+    # A standby branch moved up to its trunk by hand looks the same, its base being
+    # older. A merge commit leaves the branch off the trunk's own line; moving up
+    # puts it on that line.
+    line = unpack_lines(git_out("rev-list --first-parent #{sh(base)}..#{sh(ref)}"))
+    return line.include?(git_out("rev-parse #{tip}")) ? "" : "all"
+  end
+  # Commits that cancel out, or change nothing, would pass both tests below.
+  return "" if git_ok("diff --quiet #{sh(base)} #{tip}")
+
+  # Squash merge: merging the branch again would change nothing. Lost once the
+  # trunk edits the same lines, which is what the patch-ids below survive.
+  merged = unpack_lines(git_out("merge-tree --write-tree #{sh(ref)} #{tip}"))
+  return "all" if !merged.empty? && merged[0] == git_out("rev-parse #{sh("#{ref}^{tree}")}")
+
+  # `git cherry` passes over merge commits, so it cannot vouch for a range with one.
+  return "" unless git_out("rev-list --merges --count #{sh(base)}..#{tip}") == "0"
+
+  own = unpack_lines(git_out("cherry #{sh(ref)} #{tip} #{sh(base)}"))
+  !own.empty? && own.all? { |line| line.start_with?("- ") } ? "own" : ""
+end
+
+# The branches in `roots`' subtrees that have landed, as the keys of a Hash.
+#
+# A branch whose child was squash-merged after it, over the same lines, fails
+# every test of its own: the trunk no longer reads as it left it. So one that has
+# landed whole vouches for the stack branches under it that its history contains.
+def landed_branches(roots, trunks, topology, onto)
+  landed = {}
+  roots.each do |root|
+    topology.order_branches(root).each do |branch|
+      next if is_trunk?(branch, trunks) || !topology.branch?(branch)
+
+      ref = parent_ref(landing_trunk(branch, trunks, topology), onto)
+      part = landed_part(branch, ref)
+      next if part.empty?
+
+      landed[branch] = part
+      next unless part == "all"
+
+      below = topology.parent_of(branch)
+      seen = {}
+      while topology.tracked?(below) && topology.branch?(below) && !is_trunk?(below, trunks) && !seen.key?(below)
+        seen[below] = true
+        # In the trunk already, it is a standby branch, not one that landed.
+        if ahead_behind(ref, below)[1] > 0 && !own_base(below, ref).empty? &&
+           git_ok("merge-base --is-ancestor #{branch_ref(below)} #{branch_ref(branch)}")
+          landed[below] = part
+        end
+        below = topology.parent_of(below)
+      end
+    end
+  end
+  landed
+end
+
+# The trunk `branch`'s stack lands in: the one recorded at its bottom, else the
+# one its history rests on.
+def landing_trunk(branch, trunks, topology)
+  bottom = topology.parent_of(topology.stack_root(branch))
+  is_trunk?(bottom, trunks) ? bottom : containing_trunk(branch, trunks)
+end
+
+# Give `child` a new parent because its old one, `merged`, has landed. The base
+# stays: it marks where the child's own commits begin, and moving it to the
+# merge-base would replay the landed ones.
+def reparent_past!(child, merged, parent)
+  die("failed to reparent '#{child}' onto '#{parent}'") unless set_parent(child, parent)
+  record_tip_base(child, "refs/heads/#{merged}") if get_base(child).empty?
+  nil
+end
+
+# Drop every merged branch in `roots`' subtrees from the stack, giving its
+# children to the nearest parent that stays. Config only: the refs are kept.
+# Returns branch -> where its worktree can go if it is deleted.
+def drop_merged!(roots, trunks, topology, onto)
+  landed = landed_branches(roots, trunks, topology, onto)
+  homes = {}
+  # Built apart from `homes`, which prefers the anchor.
+  above = {}
+  roots.each do |root|
+    topology.order_branches(root).each do |branch|
+      next if !landed.key?(branch) || above.key?(branch)
+
+      trunk = landing_trunk(branch, trunks, topology)
+      parent = topology.parent_missing?(branch) ? trunk : topology.parent_of(branch)
+      parent = trunk if parent.empty?
+      parent = above[parent] if above.key?(parent)
+      topology.children_of(branch).each { |child| reparent_past!(child, branch, parent) }
+      anchor = get_anchor(branch)
+      untrack!(branch)
+      above[branch] = parent
+      homes[branch] = anchor.empty? ? parent : anchor
+      info "'#{branch}': already in '#{ref_label(parent_ref(trunk, onto))}'; dropped it from the stack"
+    end
+  end
+  homes
+end
+
+# The roots of what is left of `roots`' subtrees in `before` once `gone` are
+# dropped: each branch whose parent in `after` is not in there with it.
+def surviving_roots(roots, before, after, gone)
+  left = {}
+  roots.each do |root|
+    before.order_branches(root).each { |branch| left[branch] = true unless gone.key?(branch) }
+  end
+  left.keys.reject { |branch| left.key?(after.parent_of(branch)) }
+end
+
+# Delete the refs of the `homes` branches, or with `prune` off say how to.
+def prune_merged!(homes, prune, held)
+  return nil if homes.empty?
+
+  unless prune
+    names = homes.keys.map { |branch| sh(branch) }.join(" ")
+    info "the branches are kept; delete them with: git branch -D #{names}"
+    return nil
+  end
+
+  homes.keys.each do |branch|
+    wt = worktree_of(held, branch)
+    unless wt.empty?
+      info "warning: kept '#{branch}': worktree '#{wt}' has it checked out"
+      next
+    end
+    err = current_branch_or_empty == branch ? git_error("checkout #{sh(homes[branch])}") : ""
+    err = git_error("branch -D #{sh(branch)}") if err.empty?
+    if err.empty?
+      info "deleted branch #{green(branch)}"
+    else
+      info "warning: kept '#{branch}'. #{git_says(err)}"
+    end
+  end
+  nil
+end
+
+# Point out branches that look finished but give git nothing to prove it by: no
+# commit the trunk lacks, and an upstream that is gone. Not dropped, since a
+# remote branch can be deleted for other reasons.
+def note_finished(roots, trunks, topology, onto)
+  rows = unpack_lines(git_out("for-each-ref --format='%(refname)%09%(upstream:track)' refs/heads/"))
+  gone = rows.select { |row| tab_field(row, 1) == "[gone]" }.map { |row| tab_field(row, 0).delete_prefix("refs/heads/") }
+  return nil if gone.empty?
+
+  roots.each do |root|
+    topology.order_branches(root).each do |branch|
+      next if !gone.include?(branch) || is_trunk?(branch, trunks)
+      next unless ahead_behind(parent_ref(landing_trunk(branch, trunks, topology), onto), branch)[1] == 0
+
+      info "note: '#{branch}' has no commits of its own and its upstream is gone; " \
+           "if it is finished, run '#{PROG} drop #{branch} --delete'"
+    end
+  end
+  nil
+end
+
 # Rebase every branch in `root`'s subtree onto its parent, parents first.
 #
 # An untracked branch is left alone, not rebased onto a trunk. With
@@ -2563,7 +2745,7 @@ def refuse_uncommitted!(roots, trunks, topology, held, onto, verb, new_parent)
       next unless worktree_of(held, branch).empty?
 
       die("this worktree has uncommitted changes, and '#{verb}' would rebase '#{branch}' in it.\n" \
-          "Commit or stash them, then re-run '#{PROG} #{verb}'. Nothing has been moved.")
+          "Commit or stash them, then re-run '#{PROG} #{verb}'. No branch has been rebased.")
     end
   end
   nil
@@ -2591,7 +2773,7 @@ end
 # only its own orphans, then moves the anchor up to its trunk. The orphans of
 # other worktrees are left to them, unless `all`: their stacks may be mid-edit
 # there, and healing them rebases branches this worktree never touched.
-def run_stack_rebase(heal_orphans, verb, gerund, all)
+def run_stack_rebase(heal_orphans, verb, gerund, all, prune)
   original = current_branch
   trunks = trunk_branches
   # Planned from one pre-heal snapshot; the heal rewrites config only.
@@ -2617,8 +2799,22 @@ def run_stack_rebase(heal_orphans, verb, gerund, all)
   fetched = fetch_trunk_remotes(upstreams, heal_orphans)
   onto = trunk_onto_refs(upstreams)
 
-  # A github stack is moved to its remote's tips, with a check of its own.
+  # A github stack is moved to its remote's tips, with a check of its own, and
+  # learns from GitHub what has merged.
   replayed = roots.reject { |stack| heal_orphans && sync_mode_of(stack) == "github" }
+  if heal_orphans
+    homes = drop_merged!(replayed, trunks, topology, onto)
+    unless homes.empty?
+      prune_merged!(homes, prune, held)
+      original = current_branch
+      before = topology
+      topology = StackRepository.load_topology(trunks)
+      github = roots.reject { |stack| replayed.include?(stack) }
+      replayed = surviving_roots(replayed, before, topology, homes)
+      roots = replayed + github
+    end
+    note_finished(replayed, trunks, topology, onto)
+  end
   refuse_uncommitted!(replayed, trunks, topology, held, onto, verb, "")
 
   skipped = ""
@@ -2762,11 +2958,11 @@ def own_range(topology, onto, branch)
 end
 
 def cmd_restack(_args)
-  run_stack_rebase(false, "restack", "restacking", false)
+  run_stack_rebase(false, "restack", "restacking", false, false)
 end
 
 def cmd_sync(args)
-  run_stack_rebase(true, "sync", "syncing", has_flag?(args, "--all"))
+  run_stack_rebase(true, "sync", "syncing", has_flag?(args, "--all"), has_flag?(args, "--prune"))
 end
 
 # Splice `branch` out: reconnect its children to its parent, untrack it, and
@@ -2774,8 +2970,7 @@ end
 # still exists, so children reconnect to the real grandparent; delete-then-`sync`
 # could only heal them onto trunk.
 #
-# Rewrites config only; `--delete` also removes the ref. No merge detection:
-# running `drop` is the assertion that the branch is done.
+# Rewrites config only; `--delete` also removes the ref.
 def cmd_drop(args)
   delete = has_flag?(args, "--delete")
   operand = first_operand(args)
@@ -2805,8 +3000,14 @@ def cmd_drop(args)
   held = other_worktree_checkouts(original)
   onto = trunk_onto_refs(trunk_upstream_rows(trunks))
   refuse_uncommitted!(moved, trunks, topology, held, onto, "drop", parent)
+  # Merged, its commits are the trunk's now; unmerged, they pass to the children.
+  merged = !moved.empty? && landed_branches([branch], trunks, topology, onto).key?(branch)
   moved.each do |child|
-    reparent!(child, parent, "failed to reparent '#{child}' onto '#{parent}'")
+    if merged
+      reparent_past!(child, branch, parent)
+    else
+      reparent!(child, parent, "failed to reparent '#{child}' onto '#{parent}'")
+    end
   end
 
   untrack!(branch)
@@ -2870,7 +3071,8 @@ def cmd_help(_args)
         untrack               Stop tracking the current branch in a stack.
         drop [branch]         Splice [branch] (or the current branch) out of the stack, reconnecting its children to its parent. (--delete also removes the branch)
         restack               Rebase the whole stack so each branch sits on its parent.
-        sync [--all]          Reparent branches whose parent was deleted (e.g. merged via a PR) onto trunk, then restack. In an anchor: its stacks only, then fast-forward the anchor (--all: every orphan).
+        sync [--all] [--prune]
+                              Drop branches already merged into the trunk, reparent branches whose parent was deleted, then restack. In an anchor: its stacks only, then fast-forward the anchor (--all: every orphan). (--prune also deletes the merged branches)
         mode [local|github]   Show or set the current stack's sync-mode (default: stack.defaultSync, else local).
         submit                Push every branch of the current stack, parents first, with --force-with-lease.
         merge                 Ask GitHub to merge the current branch's PR and those below it (github mode); sync takes in the result.
@@ -2897,7 +3099,7 @@ end
 # Command-level flags, as "<flag>\t<the one command that accepts it>". Listed, so
 # a typo like `--delet` is still rejected. The owner lives in the row because
 # these flags are lifted out of argv before the command is known.
-COMMAND_FLAGS = ["--delete\tdrop", "--all\tsync"].freeze
+COMMAND_FLAGS = ["--delete\tdrop", "--all\tsync", "--prune\tsync"].freeze
 
 # The command that accepts `flag`, or "".
 def flag_owner(flag)
