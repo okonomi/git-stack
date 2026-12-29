@@ -1,0 +1,86 @@
+
+### create says why git refused the branch, and records nothing
+$ git stack create topic/x
+error: failed to create branch 'topic/x'. git says:
+    fatal: cannot lock ref 'refs/heads/topic/x': 'refs/heads/topic' exists; cannot create 'refs/heads/topic/x'
+[exit 1]
+topic/x config: 
+
+### create makes no branch when its parent cannot be recorded
+$ git stack create feat-a
+error: cannot write git config: could not lock config file .git/config: Permission denied
+[exit 1]
+branches: main
+
+### restack refuses uncommitted changes before moving anything
+$ git stack restack
+error: this worktree has uncommitted changes, and 'restack' would rebase 'feat-a' in it.
+Commit or stash them, then re-run 'git stack restack'. Nothing has been moved.
+[exit 1]
+feat-a behind main: 1
+change kept: dirty
+HEAD: feat-b
+
+### sync refuses them too, before healing an orphan
+$ git stack sync
+error: this worktree has uncommitted changes, and 'sync' would rebase 'feat-b' in it.
+Commit or stash them, then re-run 'git stack sync'. Nothing has been moved.
+[exit 1]
+feat-b parent: feat-a
+
+### uncommitted changes do not matter when nothing moves
+$ git stack restack
+restacking stack rooted at feat-a
+done.
+[exit 0]
+
+### an untracked file does not count as an uncommitted change
+$ git stack restack
+restacking stack rooted at feat-a
+restacking feat-a onto main
+restacking feat-b onto feat-a
+done.
+[exit 0]
+feat-b behind main: 0
+
+### rebase.autoStash does not let uncommitted changes through
+$ git stack restack
+error: this worktree has uncommitted changes, and 'restack' would rebase 'feat-a' in it.
+Commit or stash them, then re-run 'git stack restack'. Nothing has been moved.
+[exit 1]
+change kept: dirty
+
+### drop refuses uncommitted changes before splicing
+$ git stack drop feat-a
+error: this worktree has uncommitted changes, and 'drop' would rebase 'feat-b' in it.
+Commit or stash them, then re-run 'git stack drop'. Nothing has been moved.
+[exit 1]
+feat-b parent: feat-a
+
+### drop with nothing to replay ignores uncommitted changes
+$ git stack drop feat-a
+dropped feat-a; reparented children onto main
+[exit 0]
+feat-b parent: main
+
+### a rebase that never started is not called a conflict
+$ git stack restack
+restacking stack rooted at feat-a
+restacking feat-a onto main
+error: could not rebase 'feat-a' onto 'main'; it is where it was. git says:
+    feat-a is frozen
+    error: The pre-rebase hook refused to rebase.
+Deal with that, then re-run 'git stack restack'.
+[exit 1]
+rebase left behind: no
+
+### a fast-forward stopped by a hidden local change says which file
+$ git stack restack
+restacking stack rooted at standby
+fast-forwarding standby to main
+error: failed to fast-forward 'standby' to 'main'. git says:
+    error: Your local changes to the following files would be overwritten by merge:
+    	file.txt
+    Please commit your changes or stash them before you merge.
+    Aborting
+[exit 1]

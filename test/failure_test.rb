@@ -1,0 +1,104 @@
+# frozen_string_literal: true
+#
+# When git refuses: git-stack says why in git's words, calls only a conflict a
+# conflict, and does not start what it cannot finish.
+# See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
+
+require_relative "support/helper"
+
+# main -> feat-a -> feat-b, with main one commit ahead and feat-b checked out.
+def stack_behind_main
+  new_repo
+  gsq("create feat-a"); commit("a.txt", "a1")
+  gsq("create feat-b"); commit("b.txt", "b1")
+  setup("git checkout -q main")
+  commit("m.txt", "m2")
+  setup("git checkout -q feat-b")
+end
+
+def behind(branch)
+  show("#{branch} behind main", "git rev-list --count #{branch}..main")
+end
+
+section "create says why git refused the branch, and records nothing"
+new_repo
+setup("git branch topic")
+run("create topic/x")
+show("topic/x config", "git config --get-regexp '^branch\\.topic/x\\.'")
+
+section "create makes no branch when its parent cannot be recorded"
+new_repo
+setup("chmod a-w .git")
+run("create feat-a")
+setup("chmod u+w .git")
+show("branches", "git branch --format='%(refname:short)' | tr '\\n' ' '")
+
+section "restack refuses uncommitted changes before moving anything"
+stack_behind_main
+setup("(echo dirty > b.txt)")
+run("restack")
+behind("feat-a")
+show("change kept", "cat b.txt")
+show("HEAD", "git branch --show-current")
+
+section "sync refuses them too, before healing an orphan"
+stack_behind_main
+setup("git branch -D feat-a")
+setup("(echo dirty > b.txt)")
+run("sync")
+show("feat-b parent", "git config --get branch.feat-b.stackParent")
+
+section "uncommitted changes do not matter when nothing moves"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("(echo dirty > a.txt)")
+run("restack")
+
+section "an untracked file does not count as an uncommitted change"
+stack_behind_main
+setup("(echo new > new.txt)")
+run("restack")
+behind("feat-b")
+
+# Autostash would pop the change on feat-a, the first branch replayed, not on feat-b.
+section "rebase.autoStash does not let uncommitted changes through"
+stack_behind_main
+setup("git config rebase.autoStash true")
+setup("(echo dirty > b.txt)")
+run("restack")
+show("change kept", "cat b.txt")
+
+section "drop refuses uncommitted changes before splicing"
+stack_behind_main
+setup("(echo dirty > b.txt)")
+run("drop feat-a")
+show("feat-b parent", "git config --get branch.feat-b.stackParent")
+
+section "drop with nothing to replay ignores uncommitted changes"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+setup("(echo dirty > b.txt)")
+run("drop feat-a")
+show("feat-b parent", "git config --get branch.feat-b.stackParent")
+
+section "a rebase that never started is not called a conflict"
+stack_behind_main
+setup("(printf '#!/bin/sh\\necho \"feat-a is frozen\" >&2\\nexit 1\\n' > .git/hooks/pre-rebase)")
+setup("chmod +x .git/hooks/pre-rebase")
+run("restack")
+show("rebase left behind", "test -d .git/rebase-merge && echo yes || echo no")
+
+# `git status` does not show a skip-worktree change, so only the checkout trips on it.
+section "a fast-forward stopped by a hidden local change says which file"
+new_repo
+setup("git branch standby")
+setup("git config branch.standby.stackParent main")
+gsq("create feat-x")
+setup("git config branch.feat-x.stackParent standby")
+setup("git checkout -q main")
+commit("file.txt", "m2")
+setup("git checkout -q feat-x")
+setup("git update-index --skip-worktree file.txt")
+setup("(echo hidden > file.txt)")
+run("restack")

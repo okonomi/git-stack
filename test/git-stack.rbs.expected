@@ -18,6 +18,8 @@ class Object
   def branch_ref: (String?) -> String
   def git_ok: (String) -> bool
   def git_out: (String) -> String
+  def git_error: (String) -> String
+  def git_says: (String) -> String
   def git_run: (String) -> bool
   def git_scan: (String, bool) -> String
   def checkout!: (String?) -> nil
@@ -141,6 +143,7 @@ class Object
   def replay_onto!: (String, String, String, String) -> nil
   def fast_forward!: (String, String, String) -> nil
   def restack_subtree: (String, Array[String], bool, String, StackTopology, Hash[String, String], Hash[String, String]) -> String
+  def refuse_uncommitted!: (Array[String], Array[String], StackTopology, Hash[String, String], Hash[String, String], String, String?) -> nil
   def report_skipped!: (String, String) -> nil
   def run_stack_rebase: (bool, String, String, bool) -> nil
   def scope_anchor: (String, Array[String]) -> String
