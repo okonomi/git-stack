@@ -709,14 +709,19 @@ end
 # brings TLS, auth and the repository's owner/name (`{owner}/{repo}`), and
 # `--jq` hands back the one value needed, so no JSON is parsed here.
 
-# `gh api <args>`'s trimmed stdout. Dies with gh's last line when it fails: a
+# `gh api <args>`'s trimmed stdout. Dies with gh's own reason when it fails: a
 # half-made GitHub stack is reported, not papered over.
 def gh_api(args)
-  out = `#{sh(gh_command)} api #{args} 2>&1`
+  # stderr apart from the answer, not `2>&1`: gh prints hints there beside a
+  # success, and the answer goes into the next command line. Shown only on
+  # failure, when it holds the reason.
+  out = `err=$(mktemp) || exit 1; #{sh(gh_command)} api #{args} 2>"$err"; rc=$?; [ $rc = 0 ] || cat "$err"; rm -f "$err"; exit $rc`
   return out.strip if $? == 0
 
   lines = unpack_lines(out)
-  die("gh api failed: #{lines.empty? ? args : lines[lines.length - 1].strip}")
+  reasons = lines.select { |line| line.start_with?("gh: ") }
+  reasons = lines if reasons.empty?
+  die("gh api failed: #{reasons.empty? ? args : reasons[reasons.length - 1].strip}")
   ""
 end
 

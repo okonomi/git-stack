@@ -71,6 +71,9 @@ fi
 
 [ "${1:-}" = "api" ] || fail "fake-gh only knows 'api'"
 shift
+# Real gh prints advice like this beside a successful answer. The backticks would
+# leave `hint-ran` behind if a caller ever passed it to a shell.
+echo "hint: use this instead of polling: \`touch $dir/hint-ran\`" >&2
 method=GET
 endpoint=""
 fields=()
