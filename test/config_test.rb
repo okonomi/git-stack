@@ -28,3 +28,13 @@ gsq("create feat-a")
 gsq("untrack")
 # Both keys are gone now, so both unsets fail; neither may wait or die.
 run("untrack")
+
+# A read-only .git, as a sandbox makes it: the lock cannot be created, so there is
+# none to wait for or remove.
+section "an unwritable config is not mistaken for the lock"
+new_repo
+gsq("create feat-a")
+setup("chmod a-w .git")
+run("untrack")
+setup("chmod u+w .git")
+show("feat-a parent", "git config --get branch.feat-a.stackParent")

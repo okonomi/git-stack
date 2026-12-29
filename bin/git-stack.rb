@@ -172,6 +172,10 @@ def git_config_write(args)
     return true if $? == 0
     return false unless err.include?("could not lock config file")
 
+    # Any other reason (a read-only `.git`, as under a sandbox) leaves no lock to
+    # wait for, and naming one would send the user after a file that is not there.
+    die("cannot write git config: #{err.strip.delete_prefix("error: ")}") unless err.include?("File exists")
+
     tries += 1
   end
   lock = "#{git_out("rev-parse --path-format=absolute --git-common-dir")}/config.lock"

@@ -17,3 +17,9 @@ feat-a base == main: yes
 $ git stack untrack
 'feat-a' is no longer tracked in a stack
 [exit 0]
+
+### an unwritable config is not mistaken for the lock
+$ git stack untrack
+error: cannot write git config: could not lock config file .git/config: Permission denied
+[exit 1]
+feat-a parent: main
