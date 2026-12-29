@@ -27,7 +27,7 @@ $ git stack anchor wt-x
 error: 'wt-x' is already an anchor
 [exit 1]
 $ git stack anchor feat-a
-error: 'feat-a' is stacked on 'main'; run 'git stack untrack' on it first
+error: 'feat-a' has 1 commit(s) that 'main' does not, so it cannot be an anchor; update 'main' if it is behind, or move them to a branch of their own
 [exit 1]
 $ git stack anchor wt-y wt-y
 error: duplicate anchor in 'wt-y wt-y'
@@ -180,3 +180,97 @@ $ git stack anchor
 anchor 'wt-x' no longer exists; unregistered it (its stacks stay on the trunk)
 no anchor registered; run 'git stack anchor <branch>'
 [exit 0]
+
+### anchor adopts the stacks already grown on a standby branch
+$ git stack anchor x-main
+moved feat-a, fix-c from 'x-main' onto main
+anchored x-main; anchor(s): x-main
+[exit 0]
+x-main: parent= anchor=
+feat-a: parent=main anchor=x-main
+feat-b: parent=feat-a anchor=x-main
+fix-c: parent=main anchor=x-main
+bases kept: yes
+modes: branch.feat-a.stacksync local
+branch.fix-c.stacksync local
+x-main used: true
+$ git stack tree
+  main (trunk)
+  * x-main (anchor)
+      feat-a (1 commit(s))
+        feat-b (1 commit(s))
+      fix-c (1 commit(s))
+[exit 0]
+$ git stack sync
+syncing stack rooted at feat-a
+restacking feat-a onto main
+restacking feat-b onto feat-a
+syncing stack rooted at fix-c
+restacking fix-c onto main
+fast-forwarding anchor x-main to main
+done.
+[exit 0]
+$ git stack tree
+  main (trunk)
+  * x-main (anchor)
+      feat-a (1 commit(s))
+        feat-b (1 commit(s))
+      fix-c (1 commit(s))
+[exit 0]
+feat-b above main: b1 a1
+
+### a standby branch moved up by hand, its children left behind, is adopted
+$ git stack anchor x-main
+moved feat-a, fix-c from 'x-main' onto main
+anchored x-main; anchor(s): x-main
+[exit 0]
+$ git stack sync
+syncing stack rooted at feat-a
+restacking feat-a onto main
+restacking feat-b onto feat-a
+syncing stack rooted at fix-c
+restacking fix-c onto main
+done.
+[exit 0]
+fix-c above main: c1
+
+### a standby branch at the remote's trunk is not ahead of it
+$ git stack anchor x-main
+moved feat-a, fix-c from 'x-main' onto main
+anchored x-main; anchor(s): x-main
+[exit 0]
+x-main: parent= anchor=
+feat-a: parent=main anchor=x-main
+feat-b: parent=feat-a anchor=x-main
+fix-c: parent=main anchor=x-main
+
+### a branch with commits of its own is not adopted, and nothing changes
+$ git stack anchor y-main x-main
+error: 'x-main' has 1 commit(s) that 'main' does not, so it cannot be an anchor; update 'main' if it is behind, or move them to a branch of their own
+[exit 1]
+x-main: parent=main anchor=
+feat-a: parent=x-main anchor=
+feat-b: parent=feat-a anchor=
+fix-c: parent=x-main anchor=
+anchors: none
+
+### neither is one stacked on another branch
+$ git stack anchor feat-d
+error: 'feat-d' is stacked on 'feat-b', not on a trunk; run 'git stack untrack' on it first
+[exit 1]
+
+### a tracked branch with nothing on it just becomes an anchor
+$ git stack anchor x-main
+anchored x-main; anchor(s): x-main
+[exit 0]
+x-main config: none
+
+### an untracked branch that is still a parent is adopted too
+$ git stack anchor x-main
+moved feat-a, fix-c from 'x-main' onto main
+anchored x-main; anchor(s): x-main
+[exit 0]
+x-main: parent= anchor=
+feat-a: parent=main anchor=x-main
+feat-b: parent=feat-a anchor=x-main
+fix-c: parent=main anchor=x-main

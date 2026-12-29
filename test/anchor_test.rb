@@ -28,7 +28,7 @@ section "anchor refuses a missing branch, a trunk, a repeat and a stacked branch
 new_repo
 setup("git branch wt-x")
 gsq("anchor wt-x")
-gsq("create feat-a")
+gsq("create feat-a"); commit("a.txt", "a1")
 run("anchor nope")
 run("anchor main")
 run("anchor wt-x")
@@ -218,3 +218,85 @@ setup("git checkout -q main")
 setup("git merge -q --no-ff -m merge-a feat-a")
 setup("git branch -D feat-a wt-x")
 run("anchor")
+
+# x-main -> feat-a -> feat-b and x-main -> fix-c, x-main being tracked: how a
+# worktree's standby branch was used before anchors.
+def stacks_on_standby
+  new_repo
+  gsq("create x-main")
+  gsq("create feat-a"); commit("a.txt", "a1")
+  gsq("create feat-b"); commit("b.txt", "b1")
+  setup("git checkout -q x-main")
+  gsq("create fix-c"); commit("c.txt", "c1")
+  setup("git checkout -q x-main")
+end
+
+def recorded
+  %w[x-main feat-a feat-b fix-c].each do |name|
+    show(name, "echo \"parent=$(git config --get branch.#{name}.stackParent) " \
+               "anchor=$(git config --get branch.#{name}.stackAnchor)\"")
+  end
+end
+
+section "anchor adopts the stacks already grown on a standby branch"
+stacks_on_standby
+setup("git config branch.x-main.stackSync local")
+bases = "git config --get-regexp 'branch.(feat-a|feat-b|fix-c).stackBase'"
+before = `cd #{$repo} && #{bases}`
+run("anchor x-main")
+recorded
+puts "bases kept: #{`cd #{$repo} && #{bases}` == before ? "yes" : "no"}"
+show("modes", "git config --get-regexp stacksync")
+show("x-main used", "git config --get branch.x-main.stackAnchorUsed")
+run("tree")
+setup("git checkout -q main"); commit("m.txt", "m1")
+setup("git checkout -q x-main")
+run("sync")
+run("tree")
+show("feat-b above main", "git log --format=%s main..feat-b | tr '\\n' ' '")
+
+section "a standby branch moved up by hand, its children left behind, is adopted"
+stacks_on_standby
+setup("git checkout -q main"); commit("m.txt", "m1")
+setup("git branch -f x-main main && git checkout -q x-main")
+run("anchor x-main")
+run("sync")
+show("fix-c above main", "git log --format=%s main..fix-c | tr '\\n' ' '")
+
+# The local trunk lags; stack.trunkUpstream is off, which must not matter.
+section "a standby branch at the remote's trunk is not ahead of it"
+stacks_on_standby
+setup("git init -q --bare -b main #{$repo}-origin.git")
+setup("git remote add origin #{$repo}-origin.git")
+setup("git checkout -q main"); commit("m.txt", "m1")
+setup("git push -q -u origin main")
+setup("git reset -q --hard HEAD~1")
+setup("git checkout -q x-main && git merge -q --ff-only origin/main")
+run("anchor x-main")
+recorded
+
+section "a branch with commits of its own is not adopted, and nothing changes"
+stacks_on_standby
+commit("x.txt", "x1")
+setup("git branch y-main main")
+run("anchor y-main x-main")
+recorded
+show("anchors", "git config --get-all stack.anchor || echo none")
+
+section "neither is one stacked on another branch"
+stacks_on_standby
+setup("git checkout -q feat-b")
+gsq("create feat-d")
+run("anchor feat-d")
+
+section "a tracked branch with nothing on it just becomes an anchor"
+new_repo
+gsq("create x-main")
+run("anchor x-main")
+show("x-main config", "git config --get-regexp '^branch.x-main' || echo none")
+
+section "an untracked branch that is still a parent is adopted too"
+stacks_on_standby
+gsq("untrack")
+run("anchor x-main")
+recorded

@@ -41,6 +41,7 @@ class Object
   def containing_trunk: (String, Array[String]) -> String?
   def trunk_upstream_enabled?: () -> bool
   def trunk_upstream_rows: (Array[String]) -> Array[String]
+  def upstream_rows: (Array[String]) -> Array[String]
   def tab_field: (String?, Integer) -> String?
   def trunk_onto_refs: (Array[String]) -> Hash[String, String]
   def fetch_trunk_remotes: (Array[String], bool) -> Hash[String, String]
@@ -125,6 +126,9 @@ class Object
   def cmd_init: (Array[String]?) -> nil
   def cmd_plant: (Array[String]?) -> nil
   def cmd_fell: (Array[String]?) -> nil
+  def standby_parent: (String, Array[String], StackTopology) -> String?
+  def refuse_adoption!: (String, String?, Array[String]) -> nil
+  def adopt_stacks!: (String, String, StackTopology) -> nil
   def cmd_anchor: (Array[String]?) -> nil
   def cmd_unanchor: (Array[String]?) -> nil
   def cmd_create: (Array[String]?) -> nil

@@ -533,3 +533,17 @@ run sync --prune
 show "HEAD" "branch --show-current"
 show "feat-c parent" "config --get branch.feat-c.stackParent"
 show "feat-c above main" "rev-list --count main..feat-c"
+
+# The topology's arrays read while the config under them is rewritten -- reached
+# only under CRuby in the snapshot tests.
+section "anchor adopts the stacks already grown on a standby branch"
+new_repo
+gsq create x-main
+gsq create feat-a; commit a.txt a1
+gsq create feat-b; commit b.txt b1
+git_q checkout -q main; commit m.txt m1
+git_q checkout -q x-main
+run anchor x-main
+run sync
+run tree
+show "feat-b anchor" "config --get branch.feat-b.stackAnchor"
