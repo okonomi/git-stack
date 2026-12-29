@@ -60,7 +60,11 @@ origin/main has o1: 0
 ### a failed fetch warns and restacks onto what was fetched last
 $ git stack sync
 fetching origin
-warning: fetching 'origin' failed; using what was fetched last
+warning: fetching 'origin' failed; using what was fetched last. git says:
+    fatal: '<repo>-no-such-remote.git' does not appear to be a git repository
+    fatal: Could not read from remote repository.
+    Please make sure you have the correct access rights
+    and the repository exists.
 syncing stack rooted at feat-a
 restacking feat-a onto origin/main
 done.

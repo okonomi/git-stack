@@ -482,3 +482,18 @@ run create feat-a main
 run create feat-b feat-a
 show "feat-b commits above local main" "rev-list --count main..feat-b"
 run tree
+
+# `git_error`'s stderr read back from a backtick, `git_says`' `reject`/`map` over
+# it, and the uncommitted-change check's walk -- reached only under CRuby in the
+# snapshot tests.
+section "git's reason is shown, and uncommitted changes stop a restack"
+new_repo
+git_q branch topic
+run create topic/x
+gsq create feat-a; commit a.txt a1
+gsq create feat-b; commit b.txt b1
+git_q checkout -q main; commit m.txt m2
+git_q checkout -q feat-b
+printf 'dirty\n' > "$repo/b.txt"
+run restack
+show "feat-a behind main" "rev-list --count feat-a..main"

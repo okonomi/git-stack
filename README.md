@@ -473,6 +473,11 @@ git checkout <branch> && git rebase <parent>
 git stack restack               # continue restacking the rest
 ```
 
+Uncommitted changes to tracked files stop `restack`, `sync` and `drop` before
+anything moves, if a branch would be rebased in the current worktree. This holds
+with `rebase.autoStash` too, which would restore the changes on whichever branch
+is replayed first. When git refuses something else, its own message is shown.
+
 ## Worktrees
 
 Stack metadata lives in git config, which every worktree of a repository

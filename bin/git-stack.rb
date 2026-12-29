@@ -128,6 +128,22 @@ def git_out(subcmd)
   `git #{subcmd} 2>/dev/null`.strip
 end
 
+# `git <subcmd>`'s own words when it fails, or "" on success. Never "" on
+# failure: a caller tells the two apart by it.
+def git_error(subcmd)
+  err = `git #{subcmd} 2>&1 >/dev/null`
+  return "" if $? == 0
+
+  err.strip.empty? ? "git #{subcmd} failed" : err.strip
+end
+
+# `err` from `git_error`, indented under a message of ours. git's hints name git
+# commands that would sidestep the stack, so they are left out.
+def git_says(err)
+  lines = unpack_lines(err).reject { |line| line.start_with?("hint:") }
+  "git says:\n#{lines.map { |line| "    #{line}" }.join("\n")}"
+end
+
 def git_run(subcmd)
   system("git #{subcmd}")
   $? == 0
@@ -485,8 +501,9 @@ def fetch_trunk_remotes(rows, fetch)
   remotes = rows.map { |row| tab_field(row, 2) }
   remotes.reject { |remote| remote.empty? || remote == "." }.uniq.each do |remote|
     info "fetching #{cyan(remote)}"
-    fetched[remote] = git_ok("fetch --quiet #{sh(remote)}") ? "ok" : "failed"
-    info "warning: fetching '#{remote}' failed; using what was fetched last" if fetched[remote] == "failed"
+    err = git_error("fetch --quiet #{sh(remote)}")
+    fetched[remote] = err.empty? ? "ok" : "failed"
+    info "warning: fetching '#{remote}' failed; using what was fetched last. #{git_says(err)}" unless err.empty?
   end
   fetched
 end
@@ -878,9 +895,8 @@ def move_branch!(branch, sha, old, here, held)
   end
   busy = worktree_busy_reason(wt)
   return "its worktree '#{wt}' #{busy}" unless busy.empty?
-  return "" if git_ok("#{worktree_at(wt)}reset --quiet --keep #{sh(sha)}")
-
-  "resetting it in '#{wt}' failed"
+  err = git_error("#{worktree_at(wt)}reset --quiet --keep #{sh(sha)}")
+  err.empty? ? "" : "resetting it in '#{wt}' failed. #{git_says(err)}"
 end
 
 # `sync` for a github stack: take in what GitHub did instead of restacking
@@ -2087,11 +2103,17 @@ def cmd_create(args)
   end
   # `--no-track`: git would make a remote start point the new branch's upstream.
   from = named.empty? ? "" : " --no-track #{sh(start)}"
-  die("failed to create branch '#{name}'") unless git_ok("checkout -b #{sh(name)}#{from}")
-  die("created branch '#{name}' but failed to record its parent") unless set_parent(name, parent)
-  # A new branch has no commits yet, so its stack begins at the tip it was cut
-  # from -- the anchor's, which may lag its trunk.
+
+  # Recorded before the branch exists: a config that cannot be written then stops
+  # the command with nothing made, not with a branch that has no parent. The base
+  # is the tip the branch is cut from -- the anchor's, which may lag its trunk.
+  set_parent(name, parent)
   record_tip_base(name, start)
+  err = git_error("checkout -b #{sh(name)}#{from}")
+  unless err.empty?
+    untrack!(name)
+    die("failed to create branch '#{name}'. #{git_says(err)}")
+  end
   unless anchor.empty?
     set_anchor(name, anchor)
     mark_anchor_used(anchor) if on_anchor
@@ -2387,13 +2409,20 @@ def replay_onto!(branch, onto, verb, wt)
   # it is what git refuses.
   target = wt.empty? ? " #{sh(branch)}" : ""
   if base.empty?
-    ok = git_ok("#{at}rebase #{sh(onto)}#{target}")
+    err = git_error("#{at}rebase #{sh(onto)}#{target}")
   else
-    ok = git_ok("#{at}rebase --onto #{sh(onto)} #{sh(base)}#{target}")
+    err = git_error("#{at}rebase --onto #{sh(onto)} #{sh(base)}#{target}")
   end
-  return nil if ok
+  return nil if err.empty?
 
+  # Read from the index, not from git's message, which is translated. Before the
+  # abort, which clears it.
+  conflicted = !git_out("#{at}diff --name-only --diff-filter=U").empty?
   git_ok("#{at}rebase --abort")
+  unless conflicted
+    die("could not rebase '#{branch}' onto '#{parent}'#{worktree_suffix(wt)}; it is where it was. #{git_says(err)}\n" \
+        "Deal with that, then re-run '#{PROG} #{verb}'.")
+  end
   recover = base.empty? ? "git rebase #{parent}" : "git rebase --onto #{parent} #{base}"
   go = wt.empty? ? "git checkout #{branch}" : "cd #{sh(wt)}"
   die("conflict while rebasing '#{branch}' onto '#{parent}'#{worktree_suffix(wt)}.\n" \
@@ -2409,8 +2438,9 @@ def fast_forward!(branch, onto, wt)
   info "fast-forwarding #{cyan(branch)} to #{cyan(parent)}#{worktree_suffix(wt)}"
   # `checkout` names a branch, `merge` takes a rev (see `branch_ref`).
   merge = "merge --ff-only #{sh(onto)}"
-  ok = wt.empty? ? git_ok("checkout #{sh(branch)}") && git_ok(merge) : git_ok("#{worktree_at(wt)}#{merge}")
-  die("failed to fast-forward '#{branch}' to '#{parent}'#{worktree_suffix(wt)}") unless ok
+  err = wt.empty? ? git_error("checkout #{sh(branch)}") : ""
+  err = git_error("#{worktree_at(wt)}#{merge}") if err.empty?
+  die("failed to fast-forward '#{branch}' to '#{parent}'#{worktree_suffix(wt)}. #{git_says(err)}") unless err.empty?
   nil
 end
 
@@ -2487,6 +2517,38 @@ def restack_subtree(root, trunks, heal_orphans, verb, topology, held, onto)
   skipped
 end
 
+# Dies, before anything has moved, when this worktree has uncommitted changes and
+# replaying `roots` would rebase a branch in it. git would refuse the rebase
+# anyway, but only once earlier branches had moved. `rebase.autoStash` is no way
+# through: it pops the changes on whichever branch is replayed first.
+#
+# A branch another worktree holds is replayed there and has its own check (see
+# `worktree_busy_reason`). `new_parent` is the parent `drop` is about to give the
+# roots, or "".
+def refuse_uncommitted!(roots, trunks, topology, held, onto, verb, new_parent)
+  # Submodules are ignored, as `git rebase` ignores them.
+  return nil if git_out("--no-optional-locks status --porcelain --untracked-files=no --ignore-submodules").empty?
+
+  roots.each do |root|
+    # A Hash for `key?`, not a Set: see `climb_to_root`.
+    moving = {}
+    topology.order_branches(root).each do |branch|
+      parent = topology.parent_of(branch)
+      parent = new_parent if branch == root && !new_parent.empty?
+      parent = containing_trunk(branch, trunks) if verb == "sync" && topology.parent_missing?(branch)
+      next if parent.empty? || !topology.branch?(parent)
+      next unless moving.key?(parent) || ahead_behind(parent_ref(parent, onto), branch)[0] > 0
+
+      moving[branch] = true
+      next unless worktree_of(held, branch).empty?
+
+      die("this worktree has uncommitted changes, and '#{verb}' would rebase '#{branch}' in it.\n" \
+          "Commit or stash them, then re-run '#{PROG} #{verb}'. Nothing has been moved.")
+    end
+  end
+  nil
+end
+
 # Dies listing the branches `restack_subtree` skipped, if any, in place of
 # `done.`: a partial restack must not read as success to a script.
 def report_skipped!(skipped, verb)
@@ -2535,6 +2597,10 @@ def run_stack_rebase(heal_orphans, verb, gerund, all)
   fetched = fetch_trunk_remotes(upstreams, heal_orphans)
   onto = trunk_onto_refs(upstreams)
 
+  # A github stack is moved to its remote's tips, with a check of its own.
+  replayed = roots.reject { |stack| heal_orphans && sync_mode_of(stack) == "github" }
+  refuse_uncommitted!(replayed, trunks, topology, held, onto, verb, "")
+
   skipped = ""
   roots.each do |stack|
     info "#{gerund} stack rooted at #{cyan(stack)}"
@@ -2547,9 +2613,10 @@ def run_stack_rebase(heal_orphans, verb, gerund, all)
     skipped = "#{skipped}#{restack_subtree(stack, trunks, heal_orphans, verb, topology, held, onto)}"
   end
 
-  unless git_ok("checkout #{sh(original)}")
+  err = git_error("checkout #{sh(original)}")
+  unless err.empty?
     die("#{verb} completed, but returning to '#{original}' failed;\n" \
-        "you are now on '#{current_branch_or_empty}'. Check out '#{original}' manually.")
+        "you are now on '#{current_branch_or_empty}'. Check out '#{original}' manually. #{git_says(err)}")
   end
   unless anchor.empty?
     follow_anchor(anchor, parent_ref(containing_trunk(anchor, trunks), onto), original, held)
@@ -2597,7 +2664,7 @@ def follow_anchor(anchor, ref, here, held)
   if wt.empty?
     info "fast-forwarding anchor #{cyan(anchor)} to #{cyan(target)}"
     old = git_out("rev-parse #{branch_ref(anchor)}")
-    ok = git_ok("update-ref #{sh("refs/heads/#{anchor}")} #{sh(git_out("rev-parse #{sh(ref)}"))} #{sh(old)}")
+    err = git_error("update-ref #{sh("refs/heads/#{anchor}")} #{sh(git_out("rev-parse #{sh(ref)}"))} #{sh(old)}")
   else
     busy = worktree_busy_reason(wt)
     unless busy.empty?
@@ -2606,9 +2673,9 @@ def follow_anchor(anchor, ref, here, held)
     end
     shown = anchor == here ? "" : worktree_suffix(wt)
     info "fast-forwarding anchor #{cyan(anchor)} to #{cyan(target)}#{shown}"
-    ok = git_ok("#{worktree_at(wt)}merge --ff-only --quiet #{sh(ref)}")
+    err = git_error("#{worktree_at(wt)}merge --ff-only --quiet #{sh(ref)}")
   end
-  info "warning: failed to fast-forward anchor '#{anchor}' to '#{target}'" unless ok
+  info "warning: failed to fast-forward anchor '#{anchor}' to '#{target}'. #{git_says(err)}" unless err.empty?
   nil
 end
 
@@ -2715,6 +2782,9 @@ def cmd_drop(args)
   parent = topology.reconnect_target(branch, trunk)
 
   moved = topology.children_of(branch)
+  held = other_worktree_checkouts(original)
+  onto = trunk_onto_refs(trunk_upstream_rows(trunks))
+  refuse_uncommitted!(moved, trunks, topology, held, onto, "drop", parent)
   moved.each do |child|
     reparent!(child, parent, "failed to reparent '#{child}' onto '#{parent}'")
   end
@@ -2723,8 +2793,6 @@ def cmd_drop(args)
   info "dropped #{green(branch)}; reparented children onto #{cyan(parent)}"
 
   topology = StackRepository.load_topology(trunks)
-  held = other_worktree_checkouts(original)
-  onto = trunk_onto_refs(trunk_upstream_rows(trunks))
   skipped = ""
   moved.each do |child|
     # "restack", not "drop", on conflict: the splice is already in config.
@@ -2735,7 +2803,8 @@ def cmd_drop(args)
     # The checked-out branch cannot be deleted.
     git_ok("checkout #{sh(parent)}") if current_branch_or_empty == branch
     # Bare: `branch -D` only sees branches (see `branch_ref`).
-    die("dropped '#{branch}' but failed to delete its ref") unless git_ok("branch -D #{sh(branch)}")
+    err = git_error("branch -D #{sh(branch)}")
+    die("dropped '#{branch}' but failed to delete its ref. #{git_says(err)}") unless err.empty?
     info "deleted branch #{green(branch)}"
   end
 

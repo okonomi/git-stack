@@ -28,6 +28,9 @@ $root = `pwd`.strip
 # this environment on to every git commit below.
 ENV["GIT_AUTHOR_DATE"] = "2001-02-03T04:05:06 +0000"
 ENV["GIT_COMMITTER_DATE"] = "2001-02-03T04:05:06 +0000"
+# git's messages reach the transcript untranslated. Not LC_ALL=C, under which Ruby
+# cannot read a non-ASCII branch name.
+ENV["LANGUAGE"] = "en"
 
 $gs = ENV["GIT_STACK"]
 $gs = "ruby #{$root}/bin/git-stack.rb" if $gs.nil? || $gs == ""
@@ -63,7 +66,8 @@ def run(args)
   puts "$ git stack #{args}"
   out = `cd #{$repo} && #{$gs} #{args} 2>&1`
   rc = ($? == 0) ? "0" : "1"
-  print out.gsub($real, "<repo>")
+  # The resolved spelling first: on macOS it contains the other.
+  print out.gsub($real, "<repo>").gsub($repo, "<repo>")
   puts "[exit #{rc}]"
 end
 

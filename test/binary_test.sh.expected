@@ -302,3 +302,14 @@ $ git stack tree
     feat-a 
     * feat-b 
 [exit 0]
+
+### git's reason is shown, and uncommitted changes stop a restack
+$ git stack create topic/x
+error: failed to create branch 'topic/x'. git says:
+    fatal: cannot lock ref 'refs/heads/topic/x': 'refs/heads/topic' exists; cannot create 'refs/heads/topic/x'
+[exit 1]
+$ git stack restack
+error: this worktree has uncommitted changes, and 'restack' would rebase 'feat-a' in it.
+Commit or stash them, then re-run 'git stack restack'. Nothing has been moved.
+[exit 1]
+feat-a behind main: 1
