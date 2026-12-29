@@ -473,13 +473,34 @@ end
 # `sync`'s fetch, of each remote a trunk's upstream lives on. A failed fetch
 # only warns: offline, the last fetched upstream is still a better base than
 # giving up. Remote "." is this repository, with nothing to fetch.
-def fetch_trunk_remotes(rows)
+#
+# Returns the run's fetch record for `fetch_once`, built here rather than passed
+# in as `{}`: an empty literal handed between methods widens to untyped under
+# Spinel. With `fetch` false (`restack`, `drop`) nothing is fetched and the
+# record starts empty.
+def fetch_trunk_remotes(rows, fetch)
+  fetched = {}
+  return fetched unless fetch
+
   remotes = rows.map { |row| tab_field(row, 2) }
   remotes.reject { |remote| remote.empty? || remote == "." }.uniq.each do |remote|
     info "fetching #{cyan(remote)}"
-    info "warning: fetching '#{remote}' failed; using what was fetched last" unless git_ok("fetch --quiet #{sh(remote)}")
+    fetched[remote] = git_ok("fetch --quiet #{sh(remote)}") ? "ok" : "failed"
+    info "warning: fetching '#{remote}' failed; using what was fetched last" if fetched[remote] == "failed"
   end
-  nil
+  fetched
+end
+
+# Fetch `remote` unless this run already did, and say whether that worked.
+# `fetched` is the run's remote -> "ok"/"failed" record: `sync` fetches for the
+# trunks' upstreams and again for each github stack, often the same remote, and
+# a second fetch only repeats the network round trip -- or, offline, the wait.
+def fetch_once(remote, fetched)
+  unless fetched.key?(remote)
+    info "fetching #{cyan(remote)}"
+    fetched[remote] = git_ok("fetch --quiet #{sh(remote)}") ? "ok" : "failed"
+  end
+  fetched[remote] == "ok"
 end
 
 # The full ref `parent` is restacked onto and measured against: the trunk's
@@ -874,9 +895,9 @@ end
 # from a base GitHub's rebase left behind.
 #
 # Returns the skipped branches, packed, for `report_skipped!`.
-def github_take_in!(root, trunks, topology, here, held, onto)
+def github_take_in!(root, trunks, topology, here, held, onto, fetched)
   remote = push_remote_for(root)
-  unless !remote.empty? && git_ok("fetch --quiet #{sh(remote)}")
+  unless !remote.empty? && fetch_once(remote, fetched)
     info "warning: skipping github stack '#{root}': fetching its remote failed"
     return pack_lines(topology.order_branches(root))
   end
@@ -2497,7 +2518,8 @@ def run_stack_rebase(heal_orphans, verb, gerund, all)
   held = other_worktree_checkouts(original)
   # Only `sync` fetches: `restack` has never touched the network.
   upstreams = trunk_upstream_rows(trunks)
-  fetch_trunk_remotes(upstreams) if heal_orphans
+  # remote -> "ok"/"failed", shared by every fetch below (see `fetch_once`).
+  fetched = fetch_trunk_remotes(upstreams, heal_orphans)
   onto = trunk_onto_refs(upstreams)
 
   skipped = ""
@@ -2506,7 +2528,7 @@ def run_stack_rebase(heal_orphans, verb, gerund, all)
     # `restack` still replays a github stack: asked for by name, it is the user's
     # call, and `submit` then pushes the result.
     if heal_orphans && sync_mode_of(stack) == "github"
-      skipped = "#{skipped}#{github_take_in!(stack, trunks, topology, original, held, onto)}"
+      skipped = "#{skipped}#{github_take_in!(stack, trunks, topology, original, held, onto, fetched)}"
       next
     end
     skipped = "#{skipped}#{restack_subtree(stack, trunks, heal_orphans, verb, topology, held, onto)}"
