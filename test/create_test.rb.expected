@@ -1,0 +1,77 @@
+
+### create on a named parent, from another branch
+$ git stack create feat-b feat-a
+created feat-b on top of feat-a
+[exit 0]
+HEAD: feat-b
+feat-b parent: feat-a
+feat-b commits: a1 base
+feat-b base == feat-a: yes
+
+### create on a trunk another worktree holds
+$ git stack create feat-b main
+created feat-b on top of main
+[exit 0]
+HEAD: feat-b
+feat-b parent: main
+feat-b commits: base
+
+### create on a named parent works from a detached HEAD
+$ git stack create feat-a
+error: you are in 'detached HEAD' state; check out a branch first
+[exit 1]
+$ git stack create feat-a main
+created feat-a on top of main
+[exit 0]
+HEAD: feat-a
+feat-a parent: main
+feat-a commits: base
+
+### create on a named anchor stacks on its trunk and joins the anchor
+$ git stack create feat-a wt-x
+created feat-a on top of main (anchor wt-x)
+[exit 0]
+HEAD: feat-a
+feat-a parent: main
+feat-a commits: base
+feat-a anchor: wt-x
+wt-x used: true
+
+### create refuses a parent that is not a branch, and makes nothing
+$ git stack create feat-a nope
+error: branch 'nope' does not exist
+[exit 1]
+$ git stack create feat-a v1
+error: branch 'v1' does not exist
+[exit 1]
+branches: main
+
+### create on a named trunk starts from the local branch by default
+$ git stack create feat-a main
+created feat-a on top of main
+[exit 0]
+HEAD: feat-a
+feat-a parent: main
+feat-a commits: base
+
+### with stack.trunkUpstream, create on a named trunk starts from its upstream
+$ git stack create feat-a main
+created feat-a on top of origin/main
+[exit 0]
+HEAD: feat-a
+feat-a parent: main
+feat-a commits: m2 base
+feat-a base == origin/main: yes
+feat-a upstream: 
+$ git stack tree
+  main (trunk, restacks onto origin/main)
+  * feat-a 
+[exit 0]
+
+### create without a parent needs no trunk
+$ git stack create feat-a
+created feat-a on top of topic
+[exit 0]
+HEAD: feat-a
+feat-a parent: topic
+feat-a commits: base

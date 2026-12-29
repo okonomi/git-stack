@@ -2061,30 +2061,43 @@ end
 
 def cmd_create(args)
   name = arg0(args)
-  die("usage: #{PROG} create <branch-name>") if name.empty?
+  die("usage: #{PROG} create <branch-name> [parent]") if name.empty?
   die("branch '#{name}' already exists") if branch_name_taken?(name)
 
-  here = current_branch
+  # Read only when no parent is named, so that naming one works from a detached HEAD.
+  named = args.length > 1 ? args[1] : ""
+  below = named.empty? ? current_branch : named
+  die("branch '#{below}' does not exist") unless named.empty? || branch_ref_exists?(below)
+
   # On an anchor the stack rests on the anchor's trunk; elsewhere the new branch
   # joins whatever anchor its parent belongs to.
-  on_anchor = configured_anchors.include?(here)
-  parent = on_anchor ? containing_trunk(here, trunk_branches) : here
-  anchor = on_anchor ? here : get_anchor(here)
+  on_anchor = configured_anchors.include?(below)
+  parent = on_anchor ? containing_trunk(below, trunk_branches) : below
+  anchor = on_anchor ? below : get_anchor(below)
   # Only a tracked branch can be in a github stack, so the topology's two scans
   # are skipped for the common `create` on a trunk.
-  refuse_github_fork!(StackRepository.load_topology(trunk_branches), here, "") unless on_anchor || get_parent(here).empty?
-  mode = git_out("config --get branch.#{sh(here)}.stackSync")
-  die("failed to create branch '#{name}'") unless git_ok("checkout -b #{sh(name)}")
+  refuse_github_fork!(StackRepository.load_topology(trunk_branches), below, "") unless on_anchor || get_parent(below).empty?
+  mode = git_out("config --get branch.#{sh(below)}.stackSync")
+
+  # A named trunk is read as `restack` reads it, through its upstream. Without a
+  # name the branch is cut from HEAD, where the user is standing.
+  start = "refs/heads/#{below}"
+  if !named.empty? && is_trunk?(below, trunk_branches)
+    start = parent_ref(below, trunk_onto_refs(trunk_upstream_rows([below])))
+  end
+  # `--no-track`: git would make a remote start point the new branch's upstream.
+  from = named.empty? ? "" : " --no-track #{sh(start)}"
+  die("failed to create branch '#{name}'") unless git_ok("checkout -b #{sh(name)}#{from}")
   die("created branch '#{name}' but failed to record its parent") unless set_parent(name, parent)
   # A new branch has no commits yet, so its stack begins at the tip it was cut
   # from -- the anchor's, which may lag its trunk.
-  record_tip_base(name, "refs/heads/#{here}")
+  record_tip_base(name, start)
   unless anchor.empty?
     set_anchor(name, anchor)
     mark_anchor_used(anchor) if on_anchor
   end
   set_sync_mode(name, mode) unless mode.empty?
-  where = on_anchor ? "#{cyan(parent)} (anchor #{cyan(here)})" : cyan(parent)
+  where = on_anchor ? "#{cyan(parent)} (anchor #{cyan(below)})" : cyan(ref_label(start))
   info "created #{green(name)} on top of #{where}"
 end
 
@@ -2758,7 +2771,8 @@ def cmd_help(_args)
         fell [branch...]      Remove branch(es) from the trunks; the branch itself is kept. (no args: list them)
         anchor [branch...]    Register branch(es) a worktree tool made as anchors to stack on. (no args: list them)
         unanchor [branch...]  Unregister anchor(s); their stacks stay on the trunk.
-        create <name>         Create <name> stacked on the current branch. (aliases: b, branch)
+        create <name> [parent]
+                              Create <name> stacked on [parent] (or the current branch). (aliases: b, branch)
         tree                  Show the stack as a tree. (aliases: ls, list)
         up [child]            Check out the branch stacked on the current one.
         down                  Check out the current branch's parent.
@@ -2821,7 +2835,7 @@ def max_operands(cmd)
   when "init", "plant", "fell" then -1
   when "anchor", "unanchor" then -1
   when "mode" then 1
-  when "create", "b", "branch" then 1
+  when "create", "b", "branch" then 2
   when "tree", "ls", "list" then 0
   when "up", "next" then 1
   when "down", "prev" then 0
@@ -2850,7 +2864,9 @@ def validate_args!(cmd, args)
   operands = args.reject { |a| !operand?(a) }
   return nil if operands.length <= max
 
-  die(max == 0 ? "'#{cmd}' takes no arguments" : "'#{cmd}' takes at most one argument")
+  die("'#{cmd}' takes no arguments") if max == 0
+
+  die("'#{cmd}' takes at most #{max == 1 ? "one argument" : "#{max} arguments"}")
   nil
 end
 

@@ -221,7 +221,7 @@ alone with a warning. With `stack.defaultSync = github`, an unset
 | `git stack fell [branch...]`  | Remove branch(es) from the trunks; the branch itself is kept. With no argument, list the trunks. |
 | `git stack anchor [branch...]` | Register branch(es) as anchors to stack on (see [Anchors](#anchors)). With no argument, list the anchors. |
 | `git stack unanchor [branch...]` | Unregister anchor(s); their stacks stay on the trunk. |
-| `git stack create <name>` | Create `<name>` stacked on the current branch. (aliases: `b`, `branch`) |
+| `git stack create <name> [parent]` | Create `<name>` stacked on `[parent]` (or the current branch). (aliases: `b`, `branch`) |
 | `git stack tree`          | Show the stack as a tree. (aliases: `ls`, `list`)               |
 | `git stack up [child]`    | Check out the branch stacked on the current one.                |
 | `git stack down`          | Check out the current branch's parent.                          |
@@ -260,6 +260,17 @@ git stack down                  # back to feature-a
 git stack restack               # replay feature-b on the new feature-a
 git stack up                    # back up to feature-b
 ```
+
+Name the parent to stack on a branch without checking it out first — from a
+detached HEAD, or when another worktree holds it and git refuses the checkout:
+
+```sh
+git stack create feature-c main # main -> feature-c, wherever you are
+```
+
+The parent may be any branch, a trunk or an anchor. A trunk named this way is
+read as `restack` reads it: with `stack.trunkUpstream` on, the new branch starts
+from `origin/main` as last fetched.
 
 Once a branch merges, `drop` it: this reconnects whatever was stacked on it to
 its parent and restacks — *while the merged branch still exists*, so the

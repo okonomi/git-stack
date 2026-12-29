@@ -1,0 +1,83 @@
+# frozen_string_literal: true
+#
+# create <name> [parent]: stacking on a branch without checking it out first.
+# See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
+
+require_relative "support/helper"
+
+def recorded(branch)
+  show("HEAD", "git branch --show-current")
+  show("#{branch} parent", "git config --get branch.#{branch}.stackParent")
+  show("#{branch} commits", "git log --format=%s #{branch} | tr '\\n' ' '")
+end
+
+section "create on a named parent, from another branch"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git checkout -q main")
+run("create feat-b feat-a")
+recorded("feat-b")
+show("feat-b base == feat-a", 'test "$(git config --get branch.feat-b.stackBase)" = "$(git rev-parse feat-a)" && echo yes || echo no')
+
+# git refuses to check out main here, which is why it is named instead.
+section "create on a trunk another worktree holds"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git worktree add -q #{$repo}-wt main")
+run("create feat-b main")
+recorded("feat-b")
+
+section "create on a named parent works from a detached HEAD"
+new_repo
+setup("git checkout -q --detach")
+run("create feat-a")
+run("create feat-a main")
+recorded("feat-a")
+
+section "create on a named anchor stacks on its trunk and joins the anchor"
+new_repo
+setup("git branch wt-x")
+gsq("anchor wt-x")
+run("create feat-a wt-x")
+recorded("feat-a")
+show("feat-a anchor", "git config --get branch.feat-a.stackAnchor")
+show("wt-x used", "git config --get branch.wt-x.stackAnchorUsed")
+
+section "create refuses a parent that is not a branch, and makes nothing"
+new_repo
+setup("git tag v1")
+run("create feat-a nope")
+run("create feat-a v1")
+show("branches", "git branch --format='%(refname:short)' | tr '\\n' ' '")
+
+# main tracks origin/main, which is one commit ahead.
+def trunk_behind_origin
+  new_repo
+  setup("git init -q --bare -b main #{$repo}-origin.git")
+  setup("git remote add origin #{$repo}-origin.git")
+  commit("m.txt", "m2")
+  setup("git push -q -u origin main")
+  setup("git reset -q --hard HEAD~1")
+end
+
+section "create on a named trunk starts from the local branch by default"
+trunk_behind_origin
+run("create feat-a main")
+recorded("feat-a")
+
+section "with stack.trunkUpstream, create on a named trunk starts from its upstream"
+trunk_behind_origin
+setup("git config stack.trunkUpstream true")
+run("create feat-a main")
+recorded("feat-a")
+show("feat-a base == origin/main", 'test "$(git config --get branch.feat-a.stackBase)" = "$(git rev-parse origin/main)" && echo yes || echo no')
+# origin/main as its upstream would aim a plain `git push` at the trunk.
+show("feat-a upstream", "git config --get branch.feat-a.merge")
+run("tree")
+
+# No trunk to detect: only `create` with a trunk to resolve may ask for one.
+section "create without a parent needs no trunk"
+new_repo
+setup("git branch -m main topic")
+run("create feat-a")
+recorded("feat-a")

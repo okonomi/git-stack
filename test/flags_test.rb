@@ -28,7 +28,7 @@ new_repo
 gsq("create feat-a")
 # one per rule, not one per command: too many for a command that takes one, any
 # for a command that takes none, and a flag whose owner is someone else
-run("create feat-b unexpected")
+run("create feat-b main unexpected")
 run("tree bogus")
 run("restack --delete")
 show("branches", "git branch --format='%(refname:short)' | tr '\\n' ' '")
