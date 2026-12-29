@@ -258,7 +258,13 @@ end
 # `current_branch`'s guard, for a caller already holding HEAD -- reading it can
 # cost more than one `git` call, so it is read once (see `cmd_drop`).
 def require_branch(head)
-  die("you are in 'detached HEAD' state; check out a branch first") if head.empty?
+  return head unless head.empty?
+
+  # A rebase detaches HEAD, so a re-run before the conflict is dealt with lands here.
+  if worktree_path_exists?(".", "rebase-merge") || worktree_path_exists?(".", "rebase-apply")
+    die("a rebase is in progress; finish it with 'git rebase --continue' or drop it with 'git rebase --abort' first")
+  end
+  die("you are in 'detached HEAD' state; check out a branch first")
   head
 end
 
@@ -2398,8 +2404,8 @@ end
 # Replay `branch`'s own commits onto `parent`, or die with the recovery command.
 # `verb` is the command to re-run after resolving a conflict. `wt` is the other
 # worktree holding `branch`, or "". `onto` is the parent's full ref (see
-# `parent_ref`).
-def replay_onto!(branch, onto, verb, wt)
+# `parent_ref`). `home` is the branch the command was run from, or "".
+def replay_onto!(branch, onto, verb, wt, home)
   parent = ref_label(onto)
   info "restacking #{cyan(branch)} onto #{cyan(parent)}#{worktree_suffix(wt)}"
   base = resolve_stack_base(branch, onto)
@@ -2409,25 +2415,38 @@ def replay_onto!(branch, onto, verb, wt)
   # it is what git refuses.
   target = wt.empty? ? " #{sh(branch)}" : ""
   if base.empty?
-    err = git_error("#{at}rebase #{sh(onto)}#{target}")
+    err = git_error("#{at}rebase --quiet #{sh(onto)}#{target}")
   else
-    err = git_error("#{at}rebase --onto #{sh(onto)} #{sh(base)}#{target}")
+    err = git_error("#{at}rebase --quiet --onto #{sh(onto)} #{sh(base)}#{target}")
   end
   return nil if err.empty?
 
-  # Read from the index, not from git's message, which is translated. Before the
+  # Read from the index, not from git's message, which is translated. Before any
   # abort, which clears it.
   conflicted = !git_out("#{at}diff --name-only --diff-filter=U").empty?
+  if conflicted && wt.empty?
+    # Left stopped: the graph is worked out afresh on every run, so once the user
+    # continues the rebase, the same command picks up from there.
+    back = home.empty? || home == branch ? "" : "git checkout #{home} && "
+    die("conflict while rebasing '#{branch}' onto '#{parent}'; the rebase is stopped there.\n" \
+        "Resolve the files 'git status' lists and 'git add' them, then:\n" \
+        "    git rebase --continue\n" \
+        "    #{back}#{PROG} #{verb}\n" \
+        "Or put '#{branch}' back with 'git rebase --abort'.")
+  end
+
   git_ok("#{at}rebase --abort")
+  # The walk, and the abort, leave HEAD on a branch the user did not ask for.
+  git_ok("checkout #{sh(home)}") unless home.empty?
   unless conflicted
     die("could not rebase '#{branch}' onto '#{parent}'#{worktree_suffix(wt)}; it is where it was. #{git_says(err)}\n" \
         "Deal with that, then re-run '#{PROG} #{verb}'.")
   end
+  # Not left stopped in another worktree: whoever works there did not ask for it.
   recover = base.empty? ? "git rebase #{parent}" : "git rebase --onto #{parent} #{base}"
-  go = wt.empty? ? "git checkout #{branch}" : "cd #{sh(wt)}"
   die("conflict while rebasing '#{branch}' onto '#{parent}'#{worktree_suffix(wt)}.\n" \
       "Resolve it manually with:\n" \
-      "    #{go} && #{recover}\n" \
+      "    cd #{sh(wt)} && #{recover}\n" \
       "then re-run '#{PROG} #{verb}'.")
   nil
 end
@@ -2463,8 +2482,9 @@ end
 # caller to report. The rest of the forest is still restacked.
 #
 # `onto` maps a trunk to the upstream its children restack onto (see
-# `trunk_onto_refs`); it is empty unless `stack.trunkUpstream` is on.
-def restack_subtree(root, trunks, heal_orphans, verb, topology, held, onto)
+# `trunk_onto_refs`); it is empty unless `stack.trunkUpstream` is on. `home` is
+# the branch the command was run from, or "".
+def restack_subtree(root, trunks, heal_orphans, verb, topology, held, onto, home)
   skipped = ""
   # A Hash for `key?`, not a Set: see `climb_to_root`.
   blocked = {}
@@ -2507,7 +2527,7 @@ def restack_subtree(root, trunks, heal_orphans, verb, topology, held, onto)
           # parent's work and conflict.
           fast_forward!(branch, ref, wt)
         else
-          replay_onto!(branch, ref, verb, wt)
+          replay_onto!(branch, ref, verb, wt, home)
         end
       end
       # Every path above ends on the parent's tip, skips, or dies.
@@ -2610,7 +2630,7 @@ def run_stack_rebase(heal_orphans, verb, gerund, all)
       skipped = "#{skipped}#{github_take_in!(stack, trunks, topology, original, held, onto, fetched)}"
       next
     end
-    skipped = "#{skipped}#{restack_subtree(stack, trunks, heal_orphans, verb, topology, held, onto)}"
+    skipped = "#{skipped}#{restack_subtree(stack, trunks, heal_orphans, verb, topology, held, onto, original)}"
   end
 
   err = git_error("checkout #{sh(original)}")
@@ -2796,7 +2816,7 @@ def cmd_drop(args)
   skipped = ""
   moved.each do |child|
     # "restack", not "drop", on conflict: the splice is already in config.
-    skipped = "#{skipped}#{restack_subtree(child, trunks, false, "restack", topology, held, onto)}"
+    skipped = "#{skipped}#{restack_subtree(child, trunks, false, "restack", topology, held, onto, original)}"
   end
 
   if delete

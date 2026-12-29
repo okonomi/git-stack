@@ -1,0 +1,102 @@
+
+### restack stops at a conflict, and re-running it finishes the stack
+$ git stack restack
+restacking stack rooted at feat-a
+restacking feat-a onto main
+error: conflict while rebasing 'feat-a' onto 'main'; the rebase is stopped there.
+Resolve the files 'git status' lists and 'git add' them, then:
+    git rebase --continue
+    git checkout feat-c && git stack restack
+Or put 'feat-a' back with 'git rebase --abort'.
+[exit 1]
+rebase in progress: yes
+HEAD: 
+unmerged: shared.txt
+$ git stack restack
+error: a rebase is in progress; finish it with 'git rebase --continue' or drop it with 'git rebase --abort' first
+[exit 1]
+rebase in progress: no
+HEAD: feat-a
+$ git stack restack
+restacking stack rooted at feat-a
+restacking feat-b onto feat-a
+restacking feat-c onto feat-b
+done.
+[exit 0]
+rebase in progress: no
+HEAD: feat-c
+feat-c commits: c1 b1 a2 from-a from-main base
+bases are the parents' tips: yes
+
+### started from the branch that conflicts, there is nothing to check out
+$ git stack restack
+restacking stack rooted at feat-a
+restacking feat-a onto main
+error: conflict while rebasing 'feat-a' onto 'main'; the rebase is stopped there.
+Resolve the files 'git status' lists and 'git add' them, then:
+    git rebase --continue
+    git stack restack
+Or put 'feat-a' back with 'git rebase --abort'.
+[exit 1]
+
+### git rebase --abort puts the branch back
+feat-a before: a2 from-a base
+rebase in progress: no
+HEAD: feat-a
+feat-a after: a2 from-a base
+
+### sync stops too, after its heal is recorded
+$ git stack sync
+syncing stack rooted at feat-b
+'feat-b': parent 'feat-a' no longer exists; reparenting onto trunk 'main'
+restacking feat-b onto main
+error: conflict while rebasing 'feat-b' onto 'main'; the rebase is stopped there.
+Resolve the files 'git status' lists and 'git add' them, then:
+    git rebase --continue
+    git checkout feat-c && git stack sync
+Or put 'feat-b' back with 'git rebase --abort'.
+[exit 1]
+$ git stack sync
+syncing stack rooted at feat-b
+restacking feat-c onto feat-b
+done.
+[exit 0]
+feat-b parent: main
+feat-c commits: c1 from-b from-main squash-a base
+
+### the parent moving on before the re-run is still replayed cleanly
+$ git stack restack
+restacking stack rooted at feat-a
+restacking feat-a onto main
+restacking feat-b onto feat-a
+restacking feat-c onto feat-b
+done.
+[exit 0]
+feat-c commits: c1 b1 a2 from-a m3 from-main base
+bases are the parents' tips: yes
+
+### drop stops at a conflict and sends the user to restack
+$ git stack drop feat-b
+dropped feat-b; reparented children onto feat-a
+restacking feat-c onto feat-a
+error: conflict while rebasing 'feat-c' onto 'feat-a'; the rebase is stopped there.
+Resolve the files 'git status' lists and 'git add' them, then:
+    git rebase --continue
+    git checkout feat-a && git stack restack
+Or put 'feat-c' back with 'git rebase --abort'.
+[exit 1]
+rebase in progress: yes
+HEAD: 
+
+### a rebase that stops without a conflict is still aborted
+$ git stack restack
+restacking stack rooted at feat-a
+restacking feat-a onto main
+error: could not rebase 'feat-a' onto 'main'; it is where it was. git says:
+    no signature
+    error: 'prepare-commit-msg' hook failed
+    Could not apply a773f8e... # from-a
+Deal with that, then re-run 'git stack restack'.
+[exit 1]
+rebase in progress: no
+HEAD: feat-c

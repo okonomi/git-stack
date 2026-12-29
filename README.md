@@ -464,14 +464,22 @@ GitHub sees it (`origin/main`), which is usually what a github stack wants.
 
 ## Restack conflicts
 
-If a rebase hits a conflict, `git stack restack` aborts cleanly and leaves
-your working tree untouched, telling you how to resolve it by hand:
+If a rebase hits a conflict, `restack`, `sync` and `drop` stop with the rebase in
+progress, as `git rebase` itself does. Resolve it and run the command again:
 
 ```sh
-git checkout <branch> && git rebase <parent>
-# resolve conflicts, git rebase --continue
-git stack restack               # continue restacking the rest
+# fix the files `git status` lists, then git add them
+git rebase --continue
+git checkout <branch you were on> && git stack restack   # restacks the rest
 ```
+
+There is no separate "continue" command: every run works out what is left from
+the branches as they are, so branches already restacked are not touched again.
+`git rebase --abort` puts the conflicting branch back where it was; the branches
+below it stay restacked.
+
+A conflict in a branch that another worktree holds is aborted there instead,
+since someone may be working in it, and the message gives the command to run.
 
 Uncommitted changes to tracked files stop `restack`, `sync` and `drop` before
 anything moves, if a branch would be rebased in the current worktree. This holds

@@ -18,7 +18,7 @@ show("feat-b behind feat-a", "git rev-list --count feat-b..feat-a")
 puts "feat-b contains a2: #{`cd #{$repo} && git log --oneline feat-b | grep -c ' a2$' || true`.strip}"
 show("HEAD", "git branch --show-current")
 
-section "restack aborts cleanly on a conflict"
+section "restack leaves a conflicting rebase in progress"
 new_repo
 gsq("create feat-a")
 setup("echo from-a > shared.txt && git add shared.txt && git commit -qm a-shared")
