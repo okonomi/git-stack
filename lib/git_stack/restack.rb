@@ -12,36 +12,17 @@ module GitStack
     nil
   end
 
-  # The shared body of `restack` and `sync`, returning to the starting branch.
-  #
-  # `restack` replays only the current stack; anything more would rebase branches
-  # the user never named. `sync` also takes every orphaned stack, because `tree`
-  # prints "run sync" beside an orphan wherever it is run (#55). An untracked but
-  # live parent is not broken, so it never widens the scope.
-  #
-  # Run from an anchor or a stack on one, `sync` takes that anchor's stacks and
-  # only its own orphans, then moves the anchor up to its trunk. The orphans of
-  # other worktrees are left to them, unless `all`: their stacks may be mid-edit
-  # there, and healing them rebases branches this worktree never touched.
+  # The shared body of `restack` and `sync`, returning to the starting branch. What
+  # each covers is in `StackScope`; `sync` also drops merged branches, heals orphans
+  # and moves the anchor it runs under up to its trunk.
   def self.run_stack_rebase(heal_orphans, verb, gerund, all, prune)
     original = current_branch
     trunks = trunk_branches
     # Planned from one pre-heal snapshot; the heal rewrites config only.
     topology = StackRepository.load_topology(trunks)
-    anchor = heal_orphans ? scope_anchor(original, live_anchors) : ""
-    outside = 0
-    if anchor.empty?
-      root = topology.stack_root(original)
-      roots = heal_orphans ? topology.rebase_roots(root) : [root]
-    else
-      # Assigned here, not beside `anchor` with a `{}` fallback: that literal widens
-      # `anchor_stacks` to untyped under Spinel.
-      members = anchor_memberships
-      orphans = topology.orphan_roots
-      mine = orphans.select { |name| all || members[name] == anchor }
-      outside = orphans.length - mine.length
-      roots = topology.with_roots(anchor_stacks(topology, members, anchor, trunks), mine)
-    end
+    scope = heal_orphans ? StackScope.for_sync(topology, original, trunks, all) : StackScope.current_stack(topology, original)
+    # Replaced below when merged branches are dropped; `scope` stays as it was.
+    roots = scope.roots
     held = other_worktree_checkouts(original)
     # Only `sync` fetches: `restack` has never touched the network.
     upstreams = trunk_upstream_rows(trunks)
@@ -81,19 +62,33 @@ module GitStack
       skipped = "#{skipped}#{restacker.restack(stack)}"
     end
 
-    err = git_error("checkout #{sh(original)}")
-    unless err.empty?
-      die("#{verb} completed, but returning to '#{original}' failed;\n" \
-          "you are now on '#{current_branch_or_empty}'. Check out '#{original}' manually. #{git_says(err)}")
-    end
-    unless anchor.empty?
-      follow_anchor(anchor, parent_ref(containing_trunk(anchor, trunks), onto), original, held)
-      if outside > 0
-        info "note: left #{outside} orphaned stack(s) outside anchor '#{anchor}' alone; run '#{PROG} sync --all' to heal them too"
-      end
-    end
+    return_home!(original, verb)
+    advance_anchor(scope, trunks, onto, original, held)
     report_skipped!(skipped, verb)
     info green("done.")
+    nil
+  end
+
+  # Check `home` out again: the walk leaves HEAD on whichever branch it replayed last.
+  def self.return_home!(home, verb)
+    err = git_error("checkout #{sh(home)}")
+    return nil if err.empty?
+
+    die("#{verb} completed, but returning to '#{home}' failed;\n" \
+        "you are now on '#{current_branch_or_empty}'. Check out '#{home}' manually. #{git_says(err)}")
+    nil
+  end
+
+  # Move the anchor `scope` runs under, if any, up to its trunk, and say how
+  # many orphans were left out.
+  def self.advance_anchor(scope, trunks, onto, home, held)
+    anchor = scope.anchor
+    return nil if anchor.empty?
+
+    follow_anchor(anchor, parent_ref(containing_trunk(anchor, trunks), onto), home, held)
+    if scope.outside > 0
+      info "note: left #{scope.outside} orphaned stack(s) outside anchor '#{anchor}' alone; run '#{PROG} sync --all' to heal them too"
+    end
     nil
   end
 
