@@ -148,13 +148,9 @@ module GitStack
   def self.fast_forward!: (String, String, String) -> nil
   def self.own_base: (String, String) -> String
   def self.landed_part: (String, String) -> String
-  def self.landed_branches: (Array[String], Array[String], GitStack::StackTopology, Hash[String, String]) -> Hash[String, String]
-  def self.landing_trunk: (String, Array[String], GitStack::StackTopology) -> String?
   def self.reparent_past!: (String, String, String?) -> nil
-  def self.drop_merged!: (Array[String], Array[String], GitStack::StackTopology, Hash[String, String]) -> Hash[String, String]
   def self.surviving_roots: (Array[String], GitStack::StackTopology, GitStack::StackTopology, Hash[String, String]) -> Array[String]
   def self.prune_merged!: (Hash[String, String], bool, Hash[String, String]) -> nil
-  def self.note_finished: (Array[String], Array[String], GitStack::StackTopology, Hash[String, String]) -> nil
   def self.report_skipped!: (String, String) -> nil
   def self.run_stack_rebase: (bool, String, String, bool, bool) -> nil
   def self.return_home!: (String, String) -> nil
@@ -249,6 +245,17 @@ class GitStack::StackSnapshot
   def upstream_of: (String) -> String
   def ahead_behind_of: (String) -> Array[Integer]
   def scan_ahead_behind: () -> String
+end
+
+class GitStack::MergedBranches
+  @trunks: Array[String]
+  @topology: GitStack::StackTopology
+  @onto: Hash[String, String]
+  def initialize: (Array[String], GitStack::StackTopology, Hash[String, String]) -> void
+  def landed: (Array[String]) -> Hash[String, String]
+  def landing_trunk: (String) -> String?
+  def drop!: (Array[String]) -> Hash[String, String]
+  def note_finished: (Array[String]) -> nil
 end
 
 class GitStack::StackRestacker

@@ -47,47 +47,6 @@ module GitStack
     !own.empty? && own.all? { |line| line.start_with?("- ") } ? "own" : ""
   end
 
-  # The branches in `roots`' subtrees that have landed, as the keys of a Hash.
-  #
-  # A branch whose child was squash-merged after it, over the same lines, fails
-  # every test of its own: the trunk no longer reads as it left it. So one that has
-  # landed whole vouches for the stack branches under it that its history contains.
-  def self.landed_branches(roots, trunks, topology, onto)
-    landed = {}
-    roots.each do |root|
-      topology.order_branches(root).each do |branch|
-        next if is_trunk?(branch, trunks) || !topology.branch?(branch)
-
-        ref = parent_ref(landing_trunk(branch, trunks, topology), onto)
-        part = landed_part(branch, ref)
-        next if part.empty?
-
-        landed[branch] = part
-        next unless part == "all"
-
-        below = topology.parent_of(branch)
-        seen = {}
-        while topology.tracked?(below) && topology.branch?(below) && !is_trunk?(below, trunks) && !seen.key?(below)
-          seen[below] = true
-          # In the trunk already, it is a standby branch, not one that landed.
-          if ahead_behind(ref, below)[1] > 0 && !own_base(below, ref).empty? &&
-             git_ok("merge-base --is-ancestor #{branch_ref(below)} #{branch_ref(branch)}")
-            landed[below] = part
-          end
-          below = topology.parent_of(below)
-        end
-      end
-    end
-    landed
-  end
-
-  # The trunk `branch`'s stack lands in: the one recorded at its bottom, else the
-  # one its history rests on.
-  def self.landing_trunk(branch, trunks, topology)
-    bottom = topology.parent_of(topology.stack_root(branch))
-    is_trunk?(bottom, trunks) ? bottom : containing_trunk(branch, trunks)
-  end
-
   # Give `child` a new parent because its old one, `merged`, has landed. The base
   # stays: it marks where the child's own commits begin, and moving it to the
   # merge-base would replay the landed ones.
@@ -95,33 +54,6 @@ module GitStack
     die("failed to reparent '#{child}' onto '#{parent}'") unless set_parent(child, parent)
     record_tip_base(child, "refs/heads/#{merged}") if get_base(child).empty?
     nil
-  end
-
-  # Drop every merged branch in `roots`' subtrees from the stack, giving its
-  # children to the nearest parent that stays. Config only: the refs are kept.
-  # Returns branch -> where its worktree can go if it is deleted.
-  def self.drop_merged!(roots, trunks, topology, onto)
-    landed = landed_branches(roots, trunks, topology, onto)
-    homes = {}
-    # Built apart from `homes`, which prefers the anchor.
-    above = {}
-    roots.each do |root|
-      topology.order_branches(root).each do |branch|
-        next if !landed.key?(branch) || above.key?(branch)
-
-        trunk = landing_trunk(branch, trunks, topology)
-        parent = topology.parent_missing?(branch) ? trunk : topology.parent_of(branch)
-        parent = trunk if parent.empty?
-        parent = above[parent] if above.key?(parent)
-        topology.children_of(branch).each { |child| reparent_past!(child, branch, parent) }
-        anchor = get_anchor(branch)
-        untrack!(branch)
-        above[branch] = parent
-        homes[branch] = anchor.empty? ? parent : anchor
-        info "'#{branch}': already in '#{ref_label(parent_ref(trunk, onto))}'; dropped it from the stack"
-      end
-    end
-    homes
   end
 
   # The roots of what is left of `roots`' subtrees in `before` once `gone` are
@@ -156,26 +88,6 @@ module GitStack
         info "deleted branch #{green(branch)}"
       else
         info "warning: kept '#{branch}'. #{git_says(err)}"
-      end
-    end
-    nil
-  end
-
-  # Point out branches that look finished but give git nothing to prove it by: no
-  # commit the trunk lacks, and an upstream that is gone. Not dropped, since a
-  # remote branch can be deleted for other reasons.
-  def self.note_finished(roots, trunks, topology, onto)
-    rows = unpack_lines(git_out("for-each-ref --format='%(refname)%09%(upstream:track)' refs/heads/"))
-    gone = rows.select { |row| tab_field(row, 1) == "[gone]" }.map { |row| tab_field(row, 0).delete_prefix("refs/heads/") }
-    return nil if gone.empty?
-
-    roots.each do |root|
-      topology.order_branches(root).each do |branch|
-        next if !gone.include?(branch) || is_trunk?(branch, trunks)
-        next unless ahead_behind(parent_ref(landing_trunk(branch, trunks, topology), onto), branch)[1] == 0
-
-        info "note: '#{branch}' has no commits of its own and its upstream is gone; " \
-             "if it is finished, run '#{PROG} drop #{branch} --delete'"
       end
     end
     nil

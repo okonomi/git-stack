@@ -34,7 +34,7 @@ module GitStack
     # learns from GitHub what has merged.
     replayed = roots.reject { |stack| heal_orphans && sync_mode_of(stack) == "github" }
     if heal_orphans
-      homes = drop_merged!(replayed, trunks, topology, onto)
+      homes = MergedBranches.new(trunks, topology, onto).drop!(replayed)
       unless homes.empty?
         prune_merged!(homes, prune, held)
         original = current_branch
@@ -44,7 +44,7 @@ module GitStack
         replayed = surviving_roots(replayed, before, topology, homes)
         roots = replayed + github
       end
-      note_finished(replayed, trunks, topology, onto)
+      MergedBranches.new(trunks, topology, onto).note_finished(replayed)
     end
     # Only now: dropping merged branches may have replaced `topology` and `original`.
     restacker = StackRestacker.new(trunks, topology, held, onto, original, heal_orphans, verb)
