@@ -34,7 +34,7 @@ module GitStack
     # learns from GitHub what has merged.
     replayed = roots.reject { |stack| heal_orphans && sync_mode_of(stack) == "github" }
     if heal_orphans
-      homes = drop_merged!(replayed, trunks, topology, onto)
+      homes = MergedBranches.new(trunks, topology, onto).drop!(replayed)
       unless homes.empty?
         prune_merged!(homes, prune, held)
         original = current_branch
@@ -44,7 +44,7 @@ module GitStack
         replayed = surviving_roots(replayed, before, topology, homes)
         roots = replayed + github
       end
-      note_finished(replayed, trunks, topology, onto)
+      MergedBranches.new(trunks, topology, onto).note_finished(replayed)
     end
     # Only now: dropping merged branches may have replaced `topology` and `original`.
     restacker = StackRestacker.new(trunks, topology, held, onto, original, heal_orphans, verb)
@@ -90,16 +90,6 @@ module GitStack
       info "note: left #{scope.outside} orphaned stack(s) outside anchor '#{anchor}' alone; run '#{PROG} sync --all' to heal them too"
     end
     nil
-  end
-
-  # The anchor whose scope `sync` runs in from `branch`: the anchor itself, or the
-  # one `branch`'s stack records. "" outside any. `anchors` is `live_anchors`, so
-  # a stack still naming an unregistered anchor is not scoped by it.
-  def self.scope_anchor(branch, anchors)
-    return branch if anchors.include?(branch)
-
-    anchor = get_anchor(branch)
-    anchors.include?(anchor) ? anchor : ""
   end
 
   # Fast-forward `anchor` to `ref`, the trunk ref its stacks were restacked onto,

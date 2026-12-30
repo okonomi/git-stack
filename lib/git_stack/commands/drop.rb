@@ -37,7 +37,7 @@ module GitStack
     onto = trunk_onto_refs(trunk_upstream_rows(trunks))
     StackRestacker.new(trunks, topology, held, onto, original, false, "drop").refuse_uncommitted!(moved, parent)
     # Merged, its commits are the trunk's now; unmerged, they pass to the children.
-    merged = !moved.empty? && landed_branches([branch], trunks, topology, onto).key?(branch)
+    merged = !moved.empty? && MergedBranches.new(trunks, topology, onto).landed([branch]).key?(branch)
     moved.each do |child|
       if merged
         reparent_past!(child, branch, parent)
