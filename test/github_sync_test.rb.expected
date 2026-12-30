@@ -83,3 +83,92 @@ syncing stack rooted at feat-a
 done.
 [exit 0]
 fetches from origin: 1
+
+### sync takes in two merges at once, giving what is left to the trunk
+$ git stack sync
+fetching origin
+syncing stack rooted at feat-a
+'feat-a': #1 merged; dropped it from the stack (the branch is kept; 'git branch -D feat-a' removes it)
+'feat-b': #2 merged; dropped it from the stack (the branch is kept; 'git branch -D feat-b' removes it)
+done.
+[exit 0]
+feat-b parent (dropped): none
+feat-c parent: main
+
+### sync skips a github stack whose remote cannot be fetched, and fails
+$ git stack sync
+fetching origin
+warning: fetching 'origin' failed; using what was fetched last. git says:
+    fatal: '<repo>-gone.git' does not appear to be a git repository
+    fatal: Could not read from remote repository.
+    Please make sure you have the correct access rights
+    and the repository exists.
+syncing stack rooted at feat-a
+warning: skipping github stack 'feat-a': fetching its remote failed
+error: sync skipped 2 branch(es): feat-a, feat-b
+Deal with the branches warned about above, then re-run 'git stack sync'.
+[exit 1]
+
+### sync leaves a branch that is not on the remote, and goes on with the rest
+$ git stack sync
+fetching origin
+syncing stack rooted at feat-a
+warning: 'origin/feat-b' does not exist; leaving 'feat-b' as it is
+done.
+[exit 0]
+GET repos/{owner}/{repo}
+GET repos/{owner}/{repo}/pulls head=octo:feat-a state=all
+GET repos/{owner}/{repo}/pulls head=octo:feat-b state=all
+GET repos/{owner}/{repo}/pulls head=octo:feat-c state=all
+
+### sync takes in a remote tip that contains the local commits
+$ git stack sync
+fetching origin
+syncing stack rooted at feat-a
+'feat-b': took in origin/feat-b as GitHub left it
+done.
+[exit 0]
+feat-b == origin/feat-b: yes
+
+### sync skips a branch whose worktree is busy, and the branches above it
+$ git stack sync
+fetching origin
+syncing stack rooted at feat-a
+'feat-a': #1 merged; dropped it from the stack (the branch is kept; 'git branch -D feat-a' removes it)
+warning: skipping 'feat-b': its worktree '<repo>-wt' has uncommitted changes
+warning: skipping 'feat-c': its parent 'feat-b' was skipped
+error: sync skipped 2 branch(es): feat-b, feat-c
+Deal with the branches warned about above, then re-run 'git stack sync'.
+[exit 1]
+feat-b behind origin/feat-b: 2
+worktree change kept: dirty
+
+### sync moves the current branch's files along with it
+$ git stack sync
+fetching origin
+syncing stack rooted at feat-a
+'feat-b': took in origin/feat-b as GitHub left it
+done.
+[exit 0]
+n.txt: n1
+uncommitted after the move: 0
+
+### sync does not overwrite an untracked file in the way of the remote tip
+n.txt: mine
+feat-b behind origin/feat-b: 1
+
+### sync records a base below the parent when the remote tip is not on it
+$ git stack sync
+fetching origin
+syncing stack rooted at feat-a
+done.
+[exit 0]
+feat-a base == merge-base: yes
+
+### sync gives a github stack whose parent is gone to the trunk
+$ git stack sync
+fetching origin
+syncing stack rooted at feat-a
+done.
+[exit 0]
+feat-a parent: main

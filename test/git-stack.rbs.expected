@@ -73,8 +73,6 @@ module GitStack
   def self.pr_list: (Array[String]) -> String
   def self.github_stack!: (Array[String]) -> nil
   def self.gh_last_pr: (String, String) -> String?
-  def self.move_branch!: (String, String, String, String, Hash[String, String]) -> String
-  def self.github_take_in!: (String, Array[String], GitStack::StackTopology, String, Hash[String, String], Hash[String, String], Hash[String, String]) -> String
   def self.follow_trunk_upstream_for_github: () -> nil
   def self.github_register!: (GitStack::StackTopology, Array[String]) -> nil
   def self.cmd_merge: (Array[String]?) -> nil
@@ -174,6 +172,29 @@ module GitStack
   def self.validate_args!: (String?, Array[String]?) -> nil
   def self.parse_global_flags: (Array[String]) -> String
   def self.main: (Array[String]?) -> nil
+end
+
+class GitStack::GithubIntake
+  @root: String
+  @trunks: Array[String]
+  @topology: GitStack::StackTopology
+  @held: Hash[String, String]
+  @onto: Hash[String, String]
+  @home: String
+  @remote: String
+  @owner: String
+  @skipped: String
+  @blocked: Hash[String, String]
+  @moved_to: Hash[String, String]
+  def initialize: (String, Array[String], GitStack::StackTopology, Hash[String, String], Hash[String, String], String) -> void
+  def take_in!: (Hash[String, String]) -> String
+  def take_in_branch!: (String) -> nil
+  def parent_now: (String) -> String?
+  def skip!: (String, String) -> nil
+  def leave_stack!: (String, String?, String?) -> nil
+  def follow_remote!: (String, String) -> String
+  def move_ref!: (String, String, String) -> String
+  def record_tip: (String, String?, String) -> nil
 end
 
 class GitStack::StackTopology
