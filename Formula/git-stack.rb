@@ -29,7 +29,7 @@ class GitStack < Formula
     # "unknown" rather than something wrong.
     version = Utils.safe_popen_read("spinel", "--version")
     rev = version.split.map { |t| t.delete("()") }.find { |t| t.match?(/\A[0-9a-f]{7,40}\z/) }
-    inreplace "bin/git-stack.rb", /^SPINEL_REF = ".*"$/, %Q(SPINEL_REF = "#{rev}") if rev
+    inreplace "bin/git-stack.rb", /^  SPINEL_REF = ".*"$/, %Q(  SPINEL_REF = "#{rev}") if rev
 
     # Named `git-stack` so git also runs it as `git stack`.
     system "spin", "build"

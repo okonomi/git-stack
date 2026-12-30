@@ -16,9 +16,10 @@ parent of each branch and does that replay for you.
 
 ## Install
 
-`git-stack` is a single self-contained Ruby script (`bin/git-stack.rb`). It
-shells out to `git` for everything (via `system()` and backticks), so it needs
-nothing beyond `git` and a Ruby interpreter.
+`git-stack` is a small Ruby program: `bin/git-stack.rb` is the entry point and
+loads the rest from `lib/git_stack/`. It shells out to `git` for everything (via
+`system()` and backticks), so it needs nothing beyond `git` and a Ruby
+interpreter.
 
 ### Homebrew
 
@@ -32,7 +33,7 @@ git stack help
 ```
 
 There are no tagged releases yet, so the formula builds from the tip of `main`.
-It compiles the script into a standalone native binary with Spinel (see below),
+It compiles the program into a standalone native binary with Spinel (see below),
 so the installed `git-stack` needs no Ruby runtime — only `git` at run time.
 Because Spinel isn't packaged, the tap ships it as a sibling formula
 (`Formula/spinel.rb`) that `git-stack` pulls in as a build dependency and
@@ -41,22 +42,25 @@ longer.
 
 ### Ruby script
 
-Put it anywhere on your `PATH` with a name starting with `git-` and git will
-pick it up as the `git stack` subcommand:
+Link it from anywhere on your `PATH` with a name starting with `git-` and git
+will pick it up as the `git stack` subcommand:
 
 ```sh
-install -m 0755 bin/git-stack.rb /usr/local/bin/git-stack
+ln -sf "$PWD/bin/git-stack.rb" /usr/local/bin/git-stack
 git stack help
 ```
+
+Keep the checkout: the link runs the script from there. A copy of
+`bin/git-stack.rb` alone does not work, because it needs `lib/git_stack/`.
 
 (You can also run `ruby bin/git-stack.rb ...` directly from a checkout.)
 
 ### Native binary (Spinel)
 
-The script is written in the subset of Ruby that
+The program is written in the subset of Ruby that
 [Spinel](https://github.com/matz/spinel), Matz's ahead-of-time Ruby compiler,
 accepts. This repo is a Spinel project (`spin.toml`), so its `spin` tool
-compiles the script straight to a standalone native executable — no Ruby
+compiles it straight to a standalone native executable — no Ruby
 runtime needed at run time:
 
 ```sh
