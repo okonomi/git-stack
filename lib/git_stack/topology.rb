@@ -333,7 +333,7 @@ module GitStack
   # node, in the scan built to keep `tree` off per-node subprocesses. The rows that
   # once needed one are dropped by `load` (#73).
   class StackSnapshot
-    # `onto` as in `restack_subtree`, so `tree` measures a trunk child against the
+    # `onto` as in `StackRestacker`, so `tree` measures a trunk child against the
     # same ref `restack` would replay it onto.
     def initialize(topology, onto)
       @topology = topology

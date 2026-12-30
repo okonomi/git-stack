@@ -35,7 +35,7 @@ module GitStack
     moved = topology.children_of(branch)
     held = other_worktree_checkouts(original)
     onto = trunk_onto_refs(trunk_upstream_rows(trunks))
-    refuse_uncommitted!(moved, trunks, topology, held, onto, "drop", parent)
+    StackRestacker.new(trunks, topology, held, onto, original, false, "drop").refuse_uncommitted!(moved, parent)
     # Merged, its commits are the trunk's now; unmerged, they pass to the children.
     merged = !moved.empty? && landed_branches([branch], trunks, topology, onto).key?(branch)
     moved.each do |child|
@@ -50,10 +50,11 @@ module GitStack
     info "dropped #{green(branch)}; reparented children onto #{cyan(parent)}"
 
     topology = StackRepository.load_topology(trunks)
+    # "restack", not "drop", on conflict: the splice is already in config.
+    restacker = StackRestacker.new(trunks, topology, held, onto, original, false, "restack")
     skipped = ""
     moved.each do |child|
-      # "restack", not "drop", on conflict: the splice is already in config.
-      skipped = "#{skipped}#{restack_subtree(child, trunks, false, "restack", topology, held, onto, original)}"
+      skipped = "#{skipped}#{restacker.restack(child)}"
     end
 
     if delete

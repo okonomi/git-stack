@@ -50,7 +50,7 @@ module GitStack
 
   # Set the parent and re-anchor the base together: a base left over from the old
   # parent replays the wrong range. `err` keeps each command's own wording.
-  # `restack_subtree` does not come through here; it anchors on the tip after
+  # `StackRestacker#restack` does not come through here; it anchors on the tip after
   # rebasing.
   #
   # Parent first, everywhere: config has no multi-key transaction, and a run cut
