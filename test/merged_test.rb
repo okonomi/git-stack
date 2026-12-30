@@ -209,3 +209,146 @@ setup("git checkout -q feat-b")
 run("drop feat-a")
 parents
 commits("feat-b")
+
+# feat-b landed with feat-a's first commit in it; a2 came later and is nowhere else.
+section "a branch that moved on after its child was cut is not vouched for by it"
+new_repo
+commit("f.txt", "f0")
+gsq("create feat-a"); commit("f.txt", "a1")
+gsq("create feat-b"); commit("f.txt", "b1")
+setup("git checkout -q feat-a"); commit("a.txt", "a2")
+land("squash", "feat-b")
+setup("git checkout -q feat-a")
+run("sync")
+parents
+commits("feat-a")
+
+section "a branch with no commits yet is not vouched for by a child that landed"
+new_repo
+commit("f.txt", "f0")
+gsq("create feat-a"); commit("f.txt", "a1")
+gsq("create feat-b")
+gsq("create feat-c"); commit("f.txt", "c1")
+land("squash", "feat-c")
+setup("git checkout -q feat-b")
+run("sync")
+parents
+
+section "nor is a standby branch moved up to main"
+new_repo
+gsq("create x-main")
+setup("git checkout -q main"); commit("m.txt", "m1")
+setup("git branch -f x-main main")
+setup("git checkout -q x-main")
+gsq("create feat-a"); commit("a.txt", "a1")
+land("squash", "feat-a")
+setup("git checkout -q x-main")
+run("sync")
+show("x-main parent", "git config --get branch.x-main.stackParent")
+parents
+
+# main and develop start level, so only the recorded parent tells them apart.
+section "a stack is looked for in the trunk it is recorded on"
+new_repo
+setup("git branch develop")
+gsq("init main develop")
+setup("git checkout -q develop")
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git checkout -q develop"); commit("d.txt", "d1")
+setup("git merge -q --squash feat-a"); setup("git commit -qm squash-feat-a")
+setup("git checkout -q feat-a")
+run("sync")
+parents
+
+section "an orphan is looked for in the trunk its history rests on, and its children go there"
+new_repo
+setup("git checkout -q -b develop"); commit("d.txt", "d1")
+gsq("init main develop")
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+setup("git config branch.feat-a.stackParent gone")
+setup("git checkout -q develop"); commit("d.txt", "d2")
+setup("git merge -q --squash feat-a"); setup("git commit -qm squash-feat-a")
+setup("git checkout -q feat-b")
+run("sync")
+parents
+
+section "sync --prune in an anchor leaves the pruned branch for the anchor"
+new_repo
+setup("git branch wt-x")
+gsq("anchor wt-x")
+setup("git checkout -q wt-x")
+gsq("create feat-a"); commit("a.txt", "a1")
+land("squash", "feat-a")
+setup("git checkout -q feat-a")
+run("sync --prune")
+show("HEAD", "git branch --show-current")
+
+# `<repo>-origin.git` as origin, main pushed, and stack.trunkUpstream on.
+def upstream_repo
+  new_repo
+  setup("git init -q --bare -b main #{$repo}-origin.git")
+  setup("git remote add origin #{$repo}-origin.git")
+  setup("git push -q -u origin main")
+  setup("git config stack.trunkUpstream true")
+end
+
+section "with stack.trunkUpstream, a branch landed on the remote alone is dropped"
+upstream_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+land("squash", "feat-a")
+setup("git push -q origin main && git reset -q --hard HEAD~2")
+setup("git checkout -q feat-b")
+run("sync")
+parents
+
+section "and a finished branch is measured against the remote's trunk"
+upstream_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git push -q -u origin feat-a && git push -q origin feat-a:main && git push -q origin --delete feat-a")
+run("sync")
+parents
+
+section "a gone upstream alone does not make a branch finished, nor a trunk"
+new_repo
+setup("git init -q --bare -b other #{$repo}-origin.git")
+setup("git remote add origin #{$repo}-origin.git")
+setup("git push -q -u origin main")
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git push -q -u origin feat-a")
+setup("git push -q origin --delete main feat-a && git fetch -q --prune")
+run("sync")
+setup("git checkout -q main")
+run("sync")
+
+section "a branch dropped by a sync is not also pointed out as finished"
+new_repo
+setup("git init -q --bare -b main #{$repo}-origin.git")
+setup("git remote add origin #{$repo}-origin.git")
+gsq("create feat-a")
+gsq("create feat-b"); commit("b.txt", "b1")
+setup("git push -q -u origin feat-b && git push -q origin --delete feat-b")
+land("merge", "feat-b")
+setup("git checkout -q feat-a")
+run("sync")
+parents
+
+section "a branch that was never pushed is not finished for want of commits"
+new_repo
+setup("git init -q --bare -b main #{$repo}-origin.git")
+setup("git remote add origin #{$repo}-origin.git")
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git push -q -u origin feat-a && git push -q origin --delete feat-a")
+gsq("create feat-b main")
+run("sync")
+
+# main's own m1 is on origin/main as another commit, as a landed branch's would be.
+section "a trunk is not itself taken for merged into its upstream"
+upstream_repo
+commit("m.txt", "m1")
+setup("git checkout -q -b tmp HEAD~1"); commit("o.txt", "o1")
+setup("git cherry-pick main"); setup("git push -q origin tmp:main")
+setup("git checkout -q main && git branch -qD tmp")
+run("sync --prune")
+show("branches", "git branch --format='%(refname:short)' | tr '\\n' ' '")

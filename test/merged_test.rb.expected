@@ -194,3 +194,121 @@ dropped feat-a; reparented children onto main
 [exit 0]
 parents: feat-a: feat-b:main feat-c:feat-b
 feat-b above main: b2 b1 a2 a1
+
+### a branch that moved on after its child was cut is not vouched for by it
+$ git stack sync
+'feat-b': already in 'main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-b'
+syncing stack rooted at feat-a
+restacking feat-a onto main
+error: conflict while rebasing 'feat-a' onto 'main'; the rebase is stopped there.
+Resolve the files 'git status' lists and 'git add' them, then:
+    git rebase --continue
+    git stack sync
+Or put 'feat-a' back with 'git rebase --abort'.
+[exit 1]
+parents: feat-a:main feat-b: feat-c:
+feat-a above main: a2 a1
+
+### a branch with no commits yet is not vouched for by a child that landed
+$ git stack sync
+'feat-a': already in 'main'; dropped it from the stack
+'feat-c': already in 'main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-a' 'feat-c'
+syncing stack rooted at feat-b
+restacking feat-b onto main
+done.
+[exit 0]
+parents: feat-a: feat-b:main feat-c:
+
+### nor is a standby branch moved up to main
+$ git stack sync
+'feat-a': already in 'main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-a'
+syncing stack rooted at x-main
+fast-forwarding x-main to main
+done.
+[exit 0]
+x-main parent: main
+parents: feat-a: feat-b: feat-c:
+
+### a stack is looked for in the trunk it is recorded on
+$ git stack sync
+'feat-a': already in 'develop'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-a'
+done.
+[exit 0]
+parents: feat-a: feat-b: feat-c:
+
+### an orphan is looked for in the trunk its history rests on, and its children go there
+$ git stack sync
+'feat-a': already in 'develop'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-a'
+syncing stack rooted at feat-b
+restacking feat-b onto develop
+done.
+[exit 0]
+parents: feat-a: feat-b:develop feat-c:
+
+### sync --prune in an anchor leaves the pruned branch for the anchor
+$ git stack sync --prune
+'feat-a': already in 'main'; dropped it from the stack
+deleted branch feat-a
+fast-forwarding anchor wt-x to main
+done.
+[exit 0]
+HEAD: wt-x
+
+### with stack.trunkUpstream, a branch landed on the remote alone is dropped
+$ git stack sync
+fetching origin
+'feat-a': already in 'origin/main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-a'
+syncing stack rooted at feat-b
+restacking feat-b onto origin/main
+done.
+[exit 0]
+parents: feat-a: feat-b:main feat-c:
+
+### and a finished branch is measured against the remote's trunk
+$ git stack sync
+fetching origin
+note: 'feat-a' has no commits of its own and its upstream is gone; if it is finished, run 'git stack drop feat-a --delete'
+syncing stack rooted at feat-a
+done.
+[exit 0]
+parents: feat-a:main feat-b: feat-c:
+
+### a gone upstream alone does not make a branch finished, nor a trunk
+$ git stack sync
+syncing stack rooted at feat-a
+done.
+[exit 0]
+$ git stack sync
+syncing stack rooted at main
+done.
+[exit 0]
+
+### a branch dropped by a sync is not also pointed out as finished
+$ git stack sync
+'feat-b': already in 'main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-b'
+syncing stack rooted at feat-a
+fast-forwarding feat-a to main
+done.
+[exit 0]
+parents: feat-a:main feat-b: feat-c:
+
+### a branch that was never pushed is not finished for want of commits
+$ git stack sync
+syncing stack rooted at feat-b
+done.
+[exit 0]
+
+### a trunk is not itself taken for merged into its upstream
+$ git stack sync --prune
+fetching origin
+syncing stack rooted at main
+done.
+[exit 0]
+branches: main
