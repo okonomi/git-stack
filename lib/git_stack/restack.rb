@@ -92,16 +92,6 @@ module GitStack
     nil
   end
 
-  # The anchor whose scope `sync` runs in from `branch`: the anchor itself, or the
-  # one `branch`'s stack records. "" outside any. `anchors` is `live_anchors`, so
-  # a stack still naming an unregistered anchor is not scoped by it.
-  def self.scope_anchor(branch, anchors)
-    return branch if anchors.include?(branch)
-
-    anchor = get_anchor(branch)
-    anchors.include?(anchor) ? anchor : ""
-  end
-
   # Fast-forward `anchor` to `ref`, the trunk ref its stacks were restacked onto,
   # so a stack created on it next starts from there.
   #

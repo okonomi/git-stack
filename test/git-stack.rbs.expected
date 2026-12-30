@@ -151,11 +151,11 @@ module GitStack
   def self.reparent_past!: (String, String, String?) -> nil
   def self.surviving_roots: (Array[String], GitStack::StackTopology, GitStack::StackTopology, Hash[String, String]) -> Array[String]
   def self.prune_merged!: (Hash[String, String], bool, Hash[String, String]) -> nil
+  def self.scope_anchor: (String, Array[String]) -> String
   def self.report_skipped!: (String, String) -> nil
   def self.run_stack_rebase: (bool, String, String, bool, bool) -> nil
   def self.return_home!: (String, String) -> nil
   def self.advance_anchor: (GitStack::StackScope, Array[String], Hash[String, String], String, Hash[String, String]) -> nil
-  def self.scope_anchor: (String, Array[String]) -> String
   def self.follow_anchor: (String, String, String, Hash[String, String]) -> nil
   def self.cmd_restack: (Array[String]?) -> nil
   def self.cmd_sync: (Array[String]?) -> nil
