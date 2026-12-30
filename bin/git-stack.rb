@@ -19,8 +19,8 @@
 #
 # Written in the subset of Ruby that Spinel's AOT compiler accepts, so `spin
 # build` turns it into a native binary; it also runs unchanged under CRuby. Many
-# roundabout-looking shapes below keep Spinel's inferred types concrete --
-# the emitted-RBS golden in CI holds that line.
+# roundabout-looking shapes here and in lib/git_stack/ keep Spinel's inferred
+# types concrete -- the emitted-RBS golden in CI holds that line.
 
 # Both ship with Spinel too, spliced into the program at compile time.
 require "optparse"

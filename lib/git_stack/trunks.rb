@@ -6,8 +6,8 @@ module GitStack
 
   # Every configured trunk, in config order.
   #
-  # `map`/`reject` rather than an `each`/`<<` accumulator, here and wherever this
-  # file filters a `split`: a fresh `[]` fed from a block widens to
+  # `map`/`reject` rather than an `each`/`<<` accumulator, here and wherever
+  # git-stack filters a `split`: a fresh `[]` fed from a block widens to
   # `Array[untyped]`. Spinel resolves these array methods only on a concrete
   # receiver, so a chain must start at something typed (a `split`, `keys`, or a
   # pinned parameter).
@@ -123,8 +123,6 @@ module GitStack
     end
     best
   end
-
-  # --- trunk upstreams --------------------------------------------------------
 
   # With `stack.trunkUpstream`, a branch whose parent is a trunk is restacked onto
   # and measured against the trunk's upstream (`origin/main`), which `git fetch`

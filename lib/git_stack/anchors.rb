@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 module GitStack
-  # --- anchors ----------------------------------------------------------------
-
   # An anchor is the branch a worktree tool makes for a worktree: it sits on a
   # trunk and carries no commits, and stacks grow on top of it. It is never a node
   # of the graph -- a stack created on it records the trunk as parent -- so it is

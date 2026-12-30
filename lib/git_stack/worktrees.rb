@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 module GitStack
-  # --- worktrees --------------------------------------------------------------
-
   # git refuses to check out, or to rebase by name, a branch another worktree
   # holds. Such a branch is rewritten from inside its worktree (`git -C <path>`),
   # which needs no checkout at all.

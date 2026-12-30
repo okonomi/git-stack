@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 module GitStack
-  # --- subcommands ------------------------------------------------------------
-
   def self.arg0(args)
     args.empty? ? "" : args[0]
   end

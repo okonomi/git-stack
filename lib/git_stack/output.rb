@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 module GitStack
-  # --- output helpers ---------------------------------------------------------
-
   # Callers name the intent (`green(name)`, `bold("USAGE")`); only `paint` spells an
   # escape code, its reset, or the colour-off case.
 

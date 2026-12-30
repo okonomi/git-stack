@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 module GitStack
-  # --- shell / git helpers ----------------------------------------------------
-
   # Quote a single argument for a shell command.
   def self.sh(arg)
     "'" + arg.to_s.gsub("'") { "'\\''" } + "'"

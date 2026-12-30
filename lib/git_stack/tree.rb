@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 module GitStack
-  # --- tree rendering ---------------------------------------------------------
-
   def self.tree_marker(branch, cur)
     branch == cur ? "*" : " "
   end

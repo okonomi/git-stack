@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 module GitStack
-  # --- push -------------------------------------------------------------------
-
   # The remote `branch` is pushed to, in the order git itself picks one for a
   # plain `git push`, then `origin`, then a repository's only remote; "" when none
   # fits. Resolved here rather than left to `git push`, because the lease and the

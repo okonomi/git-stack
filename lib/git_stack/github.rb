@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 module GitStack
-  # --- GitHub -----------------------------------------------------------------
-
   # github mode talks to GitHub through `gh api`, never over HTTP itself: gh
   # brings TLS, auth and the repository's owner/name (`{owner}/{repo}`), and
   # `--jq` hands back the one value needed, so no JSON is parsed here.

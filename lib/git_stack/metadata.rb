@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 module GitStack
-  # --- stack metadata ---------------------------------------------------------
-
   def self.get_parent(branch)
     git_out("config --get branch.#{sh(branch)}.stackParent")
   end

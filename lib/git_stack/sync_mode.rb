@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 module GitStack
-  # --- sync-mode --------------------------------------------------------------
-
   # A stack's sync-mode says whether git-stack also keeps it in step with a
   # GitHub stack of pull requests (`github`) or leaves the remote to the user
   # (`local`, the default). Recorded on every branch of the stack, as `stackAnchor`

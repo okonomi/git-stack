@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 module GitStack
-  # --- merged branches --------------------------------------------------------
-
   # Where `branch`'s own commits begin, or "" when it has none.
   #
   # Counted from the recorded base. Without that, a branch just created on a parent
