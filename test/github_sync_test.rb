@@ -129,3 +129,89 @@ setup("printf '#!/bin/sh\\necho fetch >> #{$repo}-fetches\\nexec git-upload-pack
       "chmod +x #{$repo}-upload-pack && git config remote.origin.uploadpack #{$repo}-upload-pack")
 run("sync")
 show("fetches from origin", "wc -l < #{$repo}-fetches | tr -d ' '")
+
+section "sync takes in two merges at once, giving what is left to the trunk"
+submitted_stack
+gsq("create feat-c"); commit("c.txt", "c1")
+gsq("submit")
+fake("merge 1")
+fake("merge 2")
+run("sync")
+show("feat-b parent (dropped)", "git config --get branch.feat-b.stackParent || echo none")
+show("feat-c parent", "git config --get branch.feat-c.stackParent")
+
+section "sync skips a github stack whose remote cannot be fetched, and fails"
+submitted_stack
+setup("git config remote.origin.url #{$repo}-gone.git")
+run("sync")
+
+section "sync leaves a branch that is not on the remote, and goes on with the rest"
+submitted_stack
+gsq("create feat-c"); commit("c.txt", "c1")
+gsq("submit")
+setup("git push -q origin --delete feat-b")
+setup("git fetch -q --prune origin")
+setup("rm -f \"$FAKE_GH/log\"")
+run("sync")
+gh_calls
+
+section "sync takes in a remote tip that contains the local commits"
+submitted_stack
+setup("git clone -q #{origin} #{other}")
+setup("(cd #{other} && git config user.email gh@example.com && git config user.name GitHub && " \
+      "git checkout -q feat-b && echo c > c.txt && git add c.txt && git commit -qm c1 && " \
+      "echo d > d.txt && git add d.txt && git commit -qm d1 && git push -q origin feat-b)")
+# Local feat-b moves one of the two commits up by hand, so it is no longer what
+# git-stack pushed, but the remote tip still contains it.
+setup("git fetch -q origin && git reset -q --hard origin/feat-b~1")
+run("sync")
+show("feat-b == origin/feat-b", 'test "$(git rev-parse feat-b)" = "$(git rev-parse origin/feat-b)" && echo yes || echo no')
+
+section "sync skips a branch whose worktree is busy, and the branches above it"
+submitted_stack
+gsq("create feat-c"); commit("c.txt", "c1")
+gsq("submit")
+github_merges_bottom
+setup("git checkout -q feat-c")
+setup("git worktree add -q #{$repo}-wt feat-b")
+setup("(echo dirty >> #{$repo}-wt/file.txt)")
+run("sync")
+show("feat-b behind origin/feat-b", "git rev-list --count feat-b..origin/feat-b")
+show("worktree change kept", "tail -1 #{$repo}-wt/file.txt")
+
+section "sync moves the current branch's files along with it"
+submitted_stack
+# A new file, so that moving the ref alone would leave the worktree behind.
+setup("git clone -q #{origin} #{other}")
+setup("(cd #{other} && git config user.email gh@example.com && git config user.name GitHub && " \
+      "git checkout -q feat-b && echo n1 > n.txt && git add n.txt && git commit -qm n1 && git push -q origin feat-b)")
+run("sync")
+show("n.txt", "cat n.txt")
+show("uncommitted after the move", "git status --porcelain | wc -l | tr -d ' '")
+
+section "sync does not overwrite an untracked file in the way of the remote tip"
+submitted_stack
+setup("git clone -q #{origin} #{other}")
+setup("(cd #{other} && git config user.email gh@example.com && git config user.name GitHub && " \
+      "git checkout -q feat-b && echo theirs > n.txt && git add n.txt && git commit -qm n1 && git push -q origin feat-b)")
+setup("(echo mine > n.txt)")
+# Not `run`: the reason it prints is git's own wording, with a SHA in it.
+gsq("sync")
+show("n.txt", "cat n.txt")
+show("feat-b behind origin/feat-b", "git rev-list --count feat-b..origin/feat-b")
+
+section "sync records a base below the parent when the remote tip is not on it"
+submitted_stack
+setup("git clone -q #{origin} #{other}")
+setup("(cd #{other} && git config user.email gh@example.com && git config user.name GitHub && " \
+      "echo m > m.txt && git add m.txt && git commit -qm m2 && git push -q origin main)")
+# Not what it should record, or an untouched base would pass.
+setup("git config branch.feat-a.stackBase $(git rev-parse feat-a)")
+run("sync")
+show("feat-a base == merge-base", 'test "$(git config --get branch.feat-a.stackBase)" = "$(git merge-base feat-a origin/main)" && echo yes || echo no')
+
+section "sync gives a github stack whose parent is gone to the trunk"
+submitted_stack
+setup("git config branch.feat-a.stackParent gone")
+run("sync")
+show("feat-a parent", "git config --get branch.feat-a.stackParent")
