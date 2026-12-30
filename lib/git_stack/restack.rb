@@ -56,7 +56,7 @@ module GitStack
       # `restack` still replays a github stack: asked for by name, it is the user's
       # call, and `submit` then pushes the result.
       if heal_orphans && sync_mode_of(stack) == "github"
-        skipped = "#{skipped}#{github_take_in!(stack, trunks, topology, original, held, onto, fetched)}"
+        skipped = "#{skipped}#{GithubIntake.new(stack, trunks, topology, held, onto, original).take_in!(fetched)}"
         next
       end
       skipped = "#{skipped}#{restacker.restack(stack)}"
