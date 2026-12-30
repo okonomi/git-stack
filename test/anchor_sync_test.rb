@@ -91,6 +91,14 @@ show("top-q parent (left alone)", "git config --get branch.top-q.stackParent")
 run("sync --all")
 show("top-q parent", "git config --get branch.top-q.stackParent")
 
+section "restack on an anchored stack takes that stack alone, and leaves the anchor"
+anchored_repo
+setup("git checkout -q feat-a")
+run("restack")
+show("feat-a behind main", "git rev-list --count feat-a..main")
+show("fix-c behind main (not named)", "git rev-list --count fix-c..main")
+show("wt-x behind main", "git rev-list --count wt-x..main")
+
 section "sync outside any anchor still heals every orphan"
 new_repo
 setup("git branch wt-x")

@@ -83,6 +83,16 @@ done.
 [exit 0]
 top-q parent: main
 
+### restack on an anchored stack takes that stack alone, and leaves the anchor
+$ git stack restack
+restacking stack rooted at feat-a
+restacking feat-a onto main
+done.
+[exit 0]
+feat-a behind main: 0
+fix-c behind main (not named): 1
+wt-x behind main: 1
+
 ### sync outside any anchor still heals every orphan
 $ git stack sync
 syncing stack rooted at main
