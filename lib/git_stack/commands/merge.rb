@@ -31,7 +31,7 @@ module GitStack
       # The branches from the stack's root up to `branch`. Dies unless `branch` is in a
       # github stack.
       def github_path_to(branch)
-        topology = StackRepository.load_topology(GitStack.trunk_branches)
+        topology = Repository.load_topology(GitStack.trunk_branches)
         die("'#{branch}' is not in a stack; check out a branch of a github stack to merge") unless topology.tracked?(branch)
         root = topology.stack_root(branch)
         unless GitStack.sync_mode_of(root) == "github"

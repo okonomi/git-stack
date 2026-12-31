@@ -3,7 +3,7 @@
 module GitStack
   # Which stacks a `sync` set out to update: their roots, the anchor it runs under
   # ("" for none), and how many orphaned stacks it leaves to others.
-  class StackScope
+  class Scope
     # The stack `branch` is in, and every orphaned stack, because `tree` prints "run
     # sync" beside an orphan wherever it is run (#55). An untracked but live parent is
     # not broken, so it never widens the scope.

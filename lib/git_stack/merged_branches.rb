@@ -5,7 +5,7 @@ module GitStack
   # stack. What makes one branch count as landed is in `landed_part`.
   #
   # Answers for the `topology` it was given: after a rewrite, load that again and
-  # build a new one. `trunk_refs` is as in `StackRestacker`.
+  # build a new one. `trunk_refs` is as in `Restacker`.
   class MergedBranches
     def initialize(trunks, topology, trunk_refs)
       @trunks = trunks

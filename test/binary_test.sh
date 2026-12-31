@@ -9,7 +9,7 @@
 # test/*_test.rb rather than replacing it.
 #
 # The multi-sibling fixture reaches the `.sort` calls in
-# `StackTopology#children_of` / `#walk_order`, which Spinel dispatches only on a
+# `Topology#children_of` / `#walk_order`, which Spinel dispatches only on a
 # concrete `Array[String]`. The chunked-scan fixture further down is the only one
 # reaching a second ahead/behind batch, where a widened `each_slice` receiver once
 # segfaulted `tree`.

@@ -11,7 +11,7 @@ module GitStack
   #   @parents   branch -> recorded parent           (config scan, trunks dropped)
   #   @branches  the set of existing local branches
   #   @children  parent -> "<child>\n<child>\n..."    (packed, see pack_lines)
-  class StackTopology
+  class Topology
     def self.from_scan(branches, trunks, scan)
       topology = new(branches, trunks)
       topology.load(scan)
@@ -308,82 +308,6 @@ module GitStack
       GitStack.die("a branch cannot be its own parent") if candidate == branch
       GitStack.die("'#{candidate}' is downstream of '#{branch}'; #{verb} would create a cycle") if would_cycle?(branch, candidate)
       nil
-    end
-  end
-
-  # Reads config and refs, and builds the topology or the rendering snapshot from
-  # them.
-  class StackRepository
-    def self.load_topology(trunks)
-      # Config before refs, as it always was, so a ref/config change racing the
-      # command behaves as it always has.
-      scan = GitStack.scan_stack_config
-      branches = GitStack.existing_branches
-      StackTopology.from_scan(branches, trunks, scan)
-    end
-
-    def self.load_snapshot(trunks)
-      StackSnapshot.new(load_topology(trunks), TrunkRefs.load(trunks))
-    end
-  end
-
-  # The topology plus ahead/behind counts, for rendering.
-  #
-  # Holds no trunk: resolving one per node would cost a `rev-list` per trunk per
-  # node, in the scan built to keep `tree` off per-node subprocesses. The rows that
-  # once needed one are dropped by `load` (#73).
-  class StackSnapshot
-    # `trunk_refs` as in `StackRestacker`, so `tree` measures a trunk child against
-    # the same ref `restack` would replay it onto.
-    def initialize(topology, trunk_refs)
-      @topology = topology
-      @trunk_refs = trunk_refs
-      @ab = GitStack.ahead_behind_index(scan_ahead_behind)
-      nil
-    end
-
-    def topology
-      @topology
-    end
-
-    # The full ref `branch` is measured against (see `TrunkRefs#ref_of`).
-    def parent_ref_of(branch)
-      @trunk_refs.ref_of(@topology.parent_of(branch))
-    end
-
-    # The upstream `trunk`'s children restack onto, or "" for the local branch.
-    def upstream_of(trunk)
-      @trunk_refs.upstream_of(trunk)
-    end
-
-    # [behind, ahead]; [-1, -1] tells the renderer to ask per branch instead (git
-    # without the batched atom).
-    def ahead_behind_of(branch)
-      packed = @ab[branch]
-      return [-1, -1] if packed.nil?
-
-      fields = packed.split("\t")
-      return [-1, -1] if fields.length != 2
-
-      [fields[0].to_i, fields[1].to_i]
-    end
-
-    def scan_ahead_behind
-      pairs = ""
-      @topology.tracked_branches.each do |name|
-        next unless @topology.branch?(name)
-
-        parent = @topology.parent_of(name)
-        next unless @topology.branch?(parent)
-
-        pairs = "#{pairs}#{name}\t#{@trunk_refs.ref_of(parent)}\n"
-      end
-
-      result = ""
-      GitStack.unpack_lines(pairs).each_slice(AHEAD_BEHIND_CHUNK) do |chunk|
-        result = "#{result}#{GitStack.ahead_behind_chunk(GitStack.pack_lines(chunk))}"
-      end
-      result
     end
   end
 end

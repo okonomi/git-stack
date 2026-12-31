@@ -5,7 +5,7 @@ module GitStack
   # (ADR 0001 D5), since GitHub rebases the stack itself when its bottom merges,
   # and a local restack on top would only fight it.
   #
-  # `worktrees`, `trunk_refs` and `home` are as in `StackRestacker`.
+  # `worktrees`, `trunk_refs` and `home` are as in `Restacker`.
   class GithubIntake
     def initialize(root, trunks, topology, worktrees, trunk_refs, home)
       @root = root

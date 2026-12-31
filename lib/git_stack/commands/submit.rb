@@ -17,7 +17,7 @@ module GitStack
         if GitStack.is_trunk?(branch, trunks) || GitStack.configured_anchors.include?(branch)
           die("'#{branch}' is not in a stack; check out a branch of the stack to submit")
         end
-        @topology = StackRepository.load_topology(trunks)
+        @topology = Repository.load_topology(trunks)
         die("'#{branch}' is not in a stack; check out a branch of the stack to submit") unless @topology.tracked?(branch)
 
         root = @topology.stack_root(branch)

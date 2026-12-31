@@ -13,7 +13,7 @@ module GitStack
   #
   # `verb` is the command messages name, passed rather than derived from
   # `heal_orphans`: `drop` heals nothing but must send the user to `restack`.
-  class StackRestacker
+  class Restacker
     def initialize(trunks, topology, worktrees, trunk_refs, home, heal_orphans, verb)
       @trunks = trunks
       @topology = topology

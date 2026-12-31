@@ -56,7 +56,7 @@ module GitStack
       end
 
       def anchor_roots
-        GitStack.anchor_stacks(StackRepository.load_topology(@trunks), GitStack.anchor_memberships, @branch, @trunks)
+        GitStack.anchor_stacks(Repository.load_topology(@trunks), GitStack.anchor_memberships, @branch, @trunks)
       end
 
       # The branches the menu offers: the recorded children, plus, for a trunk, the
@@ -73,7 +73,7 @@ module GitStack
       # `spin test`, then die in the shipped binary; test/binary_test.sh drives this
       # path on the compiled artifact.
       def menu_children
-        topology = StackRepository.load_topology(@trunks)
+        topology = Repository.load_topology(@trunks)
         children = topology.children_of(@branch)
         return children unless GitStack.is_trunk?(@branch, @trunks)
 
@@ -86,7 +86,7 @@ module GitStack
       # `containing_trunk` gate prevents, and refusing a row `tree` drew would bring
       # #85 back.
       def named_children
-        topology = StackRepository.load_topology(@trunks)
+        topology = Repository.load_topology(@trunks)
         children = topology.children_of(@branch)
         return children unless GitStack.is_trunk?(@branch, @trunks)
 
