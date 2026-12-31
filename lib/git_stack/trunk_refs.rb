@@ -5,7 +5,7 @@ module GitStack
   # `stack.trunkUpstream` (see `trunk_upstream_enabled?`), else the local branch.
   class TrunkRefs
     def self.load(trunks)
-      from_rows(GitStack.trunk_upstream_rows(trunks))
+      from_rows(GitStack.trunk_upstream_rows(trunks.names))
     end
 
     # From `trunk_upstream_rows`, for `Commands::Sync`, which fetches between the

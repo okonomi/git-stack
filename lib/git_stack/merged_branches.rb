@@ -7,8 +7,7 @@ module GitStack
   # Answers for the `topology` it was given: after a rewrite, load that again and
   # build a new one. `trunk_refs` is as in `Restacker`.
   class MergedBranches
-    def initialize(trunks, topology, trunk_refs)
-      @trunks = trunks
+    def initialize(topology, trunk_refs)
       @topology = topology
       @trunk_refs = trunk_refs
     end
@@ -22,7 +21,7 @@ module GitStack
       merged = {}
       roots.each do |root|
         @topology.order_branches(root).each do |branch|
-          next if GitStack.is_trunk?(branch, @trunks) || !@topology.branch?(branch)
+          next if @topology.trunk?(branch) || !@topology.branch?(branch)
 
           ref = @trunk_refs.ref_of(landing_trunk(branch))
           part = GitStack.landed_part(branch, ref)
@@ -33,7 +32,7 @@ module GitStack
 
           below = @topology.parent_of(branch)
           seen = {}
-          while @topology.tracked?(below) && @topology.branch?(below) && !GitStack.is_trunk?(below, @trunks) && !seen.key?(below)
+          while @topology.tracked?(below) && @topology.branch?(below) && !@topology.trunk?(below) && !seen.key?(below)
             seen[below] = true
             # In the trunk already, it is a standby branch, not one that landed.
             if GitStack.ahead_behind(ref, below)[1] > 0 && !GitStack.own_base(below, ref).empty? &&
@@ -51,7 +50,7 @@ module GitStack
     # one its history rests on.
     def landing_trunk(branch)
       bottom = @topology.parent_of(@topology.stack_root(branch))
-      GitStack.is_trunk?(bottom, @trunks) ? bottom : GitStack.containing_trunk(branch, @trunks)
+      @topology.trunk?(bottom) ? bottom : @topology.trunks.containing(branch)
     end
 
     # Drop every merged branch in `roots`' subtrees from the stack, giving its
@@ -91,7 +90,7 @@ module GitStack
 
       roots.each do |root|
         @topology.order_branches(root).each do |branch|
-          next if !gone.include?(branch) || GitStack.is_trunk?(branch, @trunks)
+          next if !gone.include?(branch) || @topology.trunk?(branch)
           next unless GitStack.ahead_behind(@trunk_refs.ref_of(landing_trunk(branch)), branch)[1] == 0
 
           GitStack.info "note: '#{branch}' has no commits of its own and its upstream is gone; " \

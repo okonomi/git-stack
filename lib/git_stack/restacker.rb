@@ -14,8 +14,7 @@ module GitStack
   # `verb` is the command messages name, passed rather than derived from
   # `heal_orphans`: `drop` heals nothing but must send the user to `restack`.
   class Restacker
-    def initialize(trunks, topology, worktrees, trunk_refs, home, heal_orphans, verb)
-      @trunks = trunks
+    def initialize(topology, worktrees, trunk_refs, home, heal_orphans, verb)
       @topology = topology
       @worktrees = worktrees
       @trunk_refs = trunk_refs
@@ -44,7 +43,7 @@ module GitStack
         parent = @topology.parent_of(branch)
 
         if @heal_orphans && @topology.parent_missing?(branch)
-          trunk = GitStack.containing_trunk(branch, @trunks)
+          trunk = @topology.trunks.containing(branch)
           GitStack.info "'#{branch}': parent '#{parent}' no longer exists; reparenting onto trunk '#{trunk}'"
           GitStack.die("failed to reparent '#{branch}'") unless GitStack.set_parent(branch, trunk)
           parent = trunk
@@ -107,7 +106,7 @@ module GitStack
         @topology.order_branches(root).each do |branch|
           parent = @topology.parent_of(branch)
           parent = new_parent if branch == root && !new_parent.empty?
-          parent = GitStack.containing_trunk(branch, @trunks) if @heal_orphans && @topology.parent_missing?(branch)
+          parent = @topology.trunks.containing(branch) if @heal_orphans && @topology.parent_missing?(branch)
           next if parent.empty? || !@topology.branch?(parent)
           next unless moving.key?(parent) || GitStack.ahead_behind(@trunk_refs.ref_of(parent), branch)[0] > 0
 

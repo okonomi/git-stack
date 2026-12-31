@@ -6,12 +6,12 @@ module GitStack
     class Down < Command
       def run
         branch = GitStack.current_branch
-        trunks = GitStack.trunk_branches
+        trunks = Trunks.load
         parent = GitStack.effective_parent(branch, trunks)
         # A stack's root steps down to its anchor rather than the trunk: the trunk is
         # usually checked out in another worktree, and the anchor is where the next
         # stack is created.
-        parent = anchor_or(parent, branch) if parent != branch && GitStack.is_trunk?(parent, trunks)
+        parent = anchor_or(parent, branch) if parent != branch && trunks.member?(parent)
         # Every trunk, and a branch hand-configured as its own parent.
         die("already at the bottom of the stack") if parent == branch
         die("parent branch '#{parent}' no longer exists") unless GitStack.branch_ref_exists?(parent)

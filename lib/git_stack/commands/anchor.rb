@@ -24,7 +24,7 @@ module GitStack
           # Adopting one anchor rewrites parents, so the topology is loaded again. None
           # that passed `check_names!` can sit on another, so it reads the same here.
           topology = Repository.load_topology(trunks)
-          parent = standby_parent(name, trunks, topology)
+          parent = standby_parent(name, topology)
           adopt_stacks!(name, parent, topology) unless parent.empty?
         end
         info "anchored #{green(@names.join(", "))}; anchor(s): #{added.join(", ")}"
@@ -37,13 +37,13 @@ module GitStack
       # the trunks it read.
       def check_names!(anchors)
         refs = GitStack.existing_branches
-        trunks = GitStack.trunk_branches
+        trunks = Trunks.load
         topology = Repository.load_topology(trunks)
         @names.each do |name|
           die("branch '#{name}' does not exist") unless refs.include?(name)
-          die("trunk '#{name}' cannot be an anchor") if GitStack.is_trunk?(name, trunks)
+          die("trunk '#{name}' cannot be an anchor") if trunks.member?(name)
           die("'#{name}' is already an anchor") if anchors.include?(name)
-          refuse_adoption!(name, standby_parent(name, trunks, topology), trunks)
+          refuse_adoption!(name, standby_parent(name, topology), trunks)
         end
         die("duplicate anchor in '#{@names.join(" ")}'") if @names.uniq.length != @names.length
         trunks
@@ -51,11 +51,11 @@ module GitStack
 
       # What `name`'s stacks go onto once it is an anchor, or "" when it is in no stack.
       # Untracked, it can still be the parent of other branches.
-      def standby_parent(name, trunks, topology)
+      def standby_parent(name, topology)
         parent = topology.parent_of(name)
         return parent unless parent.empty? && !topology.children_of(name).empty?
 
-        GitStack.containing_trunk(name, trunks)
+        topology.trunks.containing(name)
       end
 
       # Dies unless `name`, stacked on `parent` (or "" when it is in no stack), only
@@ -64,7 +64,7 @@ module GitStack
       def refuse_adoption!(name, parent, trunks)
         return nil if parent.empty?
 
-        die("'#{name}' is stacked on '#{parent}', not on a trunk; run '#{PROG} untrack' on it first") unless GitStack.is_trunk?(parent, trunks)
+        die("'#{name}' is stacked on '#{parent}', not on a trunk; run '#{PROG} untrack' on it first") unless trunks.member?(parent)
 
         # Against the upstream too, whether or not restacks use it: a standby branch is
         # often moved to the remote's trunk while the local one lags behind.

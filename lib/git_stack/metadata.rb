@@ -96,23 +96,23 @@ module GitStack
   # The roots of the stacks created on `anchor`, sorted: what `up` offers from it,
   # and what `sync` takes in its scope. Live branches only, since `up` checks one
   # out. `members` is `anchor_memberships`.
-  def self.anchor_stacks(topology, members, anchor, trunks)
+  def self.anchor_stacks(topology, members, anchor)
     topology.tracked_branches.select do |name|
-      members[name] == anchor && topology.branch?(name) && is_trunk?(topology.parent_of(name), trunks)
+      members[name] == anchor && topology.branch?(name) && topology.trunk?(topology.parent_of(name))
     end.sort
   end
 
   # The parent `parent`/`down` answer with: a trunk is its own (the bottom), a
   # recorded parent wins, and otherwise the trunk the branch's history rests on.
   # The only place that resolves a trunk for a parentless branch; a snapshot cannot
-  # afford `containing_trunk` per node (#73).
+  # afford `Trunks#containing` per node (#73).
   #
   # One hop only. "Where does this stack start" is `Topology#climb_to_root`'s
   # question (#80).
   def self.effective_parent(branch, trunks)
-    return branch if is_trunk?(branch, trunks)
+    return branch if trunks.member?(branch)
 
     parent = get_parent(branch)
-    parent.empty? ? containing_trunk(branch, trunks) : parent
+    parent.empty? ? trunks.containing(branch) : parent
   end
 end

@@ -5,13 +5,13 @@ module GitStack
     # Draw every stack under the trunk it rests on.
     class Tree < Command
       def run
-        trunks = GitStack.trunk_branches
+        trunks = Trunks.load
         @cur = GitStack.current_branch_or_empty
         @snapshot = Repository.load_snapshot(trunks)
         place_roots(trunks)
         place_anchors(trunks)
 
-        trunks.each do |trunk|
+        trunks.names.each do |trunk|
           print_trunk_row(trunk)
           stacks = @snapshot.topology.children_of(trunk)
           print_anchors(trunk, stacks)
@@ -23,7 +23,7 @@ module GitStack
 
       private
 
-      # Detached roots are drawn under the trunk `containing_trunk` assigns them --
+      # Detached roots are drawn under the trunk `Trunks#containing` assigns them --
       # the answer `up`'s menu uses, so a trunk never shows a choice its menu refuses
       # (#91). Resolved once per root, before `run` goes through the trunks; asking
       # there would cost trunks^2 x roots `rev-list`s.
@@ -35,7 +35,7 @@ module GitStack
       # has to draw it somewhere.
       def place_roots(trunks)
         @roots = @snapshot.topology.detached_roots
-        @root_homes = @roots.map { |root| GitStack.containing_trunk(root, trunks) }
+        @root_homes = @roots.map { |root| trunks.containing(root) }
         nil
       end
 
@@ -43,7 +43,7 @@ module GitStack
       # are, with the stacks that record them one level further in.
       def place_anchors(trunks)
         @anchors = GitStack.live_anchors
-        @anchor_homes = @anchors.map { |anchor| GitStack.containing_trunk(anchor, trunks) }
+        @anchor_homes = @anchors.map { |anchor| trunks.containing(anchor) }
         @members = GitStack.anchor_memberships
         nil
       end

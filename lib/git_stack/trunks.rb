@@ -1,8 +1,74 @@
 # frozen_string_literal: true
 
 module GitStack
+  # The trunks, in config order, as of when they were loaded. `plant` and `fell`
+  # edit the configured list, dead names included, so they use `configured_trunks`.
+  #
   # Trunks are peers. The first configured one is the primary: the fallback when a
-  # branch's own trunk cannot be told (see `containing_trunk`).
+  # branch's own trunk cannot be told (see `containing`).
+  class Trunks
+    # Every trunk, auto-detecting and caching one on first use.
+    #
+    # Configured names are re-checked here, for every command, because a trunk
+    # renamed or deleted after `init` leaves a ghost: `sync` and `drop` would record
+    # it as a parent, skip the rebase, and report success. Survivors are re-cached so
+    # the notice prints once, and an empty list re-detects as an unset key does.
+    def self.load
+      configured = GitStack.configured_trunks
+      list = GitStack.live_trunks(configured)
+      unless list.empty?
+        GitStack.set_trunks(list) if list.length != configured.length
+        return new(list)
+      end
+
+      trunk = GitStack.detect_trunk
+      GitStack.set_trunks([trunk])
+      # A re-detect replaced a configured trunk, so say which one took over.
+      GitStack.info "trunk set to #{trunk}" unless configured.empty?
+      new([trunk])
+    end
+
+    def initialize(names)
+      @names = names
+      nil
+    end
+
+    def names
+      @names
+    end
+
+    # Not `include?`: Spinel then types it by every `include?` in the program, and it
+    # widens to untyped.
+    def member?(branch)
+      @names.include?(branch)
+    end
+
+    # The trunk `branch` rests on, from ancestry rather than config -- for a branch
+    # whose parent is unrecorded or deleted. Naming the primary trunk instead dragged
+    # stacks built on `develop` over to `main` (#73).
+    #
+    # The nearest trunk wins: `<trunk>..<branch>` counts the commits since the branch
+    # left it, and a branch on `develop` also carries develop's commits over `main`.
+    # Ties keep config order, so the primary trunk breaks them.
+    def containing(branch)
+      return @names[0] if @names.length < 2
+
+      best = @names[0]
+      best_count = -1
+      @names.each do |trunk|
+        out = GitStack.git_out("rev-list --count #{GitStack.branch_ref(trunk)}..#{GitStack.branch_ref(branch)}")
+        # Empty when the range failed to resolve; skipped, or `"".to_i`'s 0 would win.
+        next if out.empty?
+
+        count = out.to_i
+        if best_count < 0 || count < best_count
+          best = trunk
+          best_count = count
+        end
+      end
+      best
+    end
+  end
 
   # Every configured trunk, in config order.
   #
@@ -64,34 +130,13 @@ module GitStack
   # than one.
   #
   # `select` on a concrete receiver (see `configured_trunks`). If this widens,
-  # `trunk_branches` hands out two array representations and the cast segfaults.
+  # `Trunks.load` hands out two array representations and the cast segfaults.
   def self.live_trunks(configured)
     configured.select do |trunk|
       live = branch_ref_exists?(trunk)
       info "configured trunk '#{trunk}' no longer exists; ignoring it" unless live
       live
     end
-  end
-
-  # Every trunk, auto-detecting and caching one on first use.
-  #
-  # Configured names are re-checked here, for every command, because a trunk
-  # renamed or deleted after `init` leaves a ghost: `sync` and `drop` would record
-  # it as a parent, skip the rebase, and report success. Survivors are re-cached so
-  # the notice prints once, and an empty list re-detects as an unset key does.
-  def self.trunk_branches
-    configured = configured_trunks
-    list = live_trunks(configured)
-    unless list.empty?
-      set_trunks(list) if list.length != configured.length
-      return list
-    end
-
-    trunk = detect_trunk
-    set_trunks([trunk])
-    # A re-detect replaced a configured trunk, so say which one took over.
-    info "trunk set to #{trunk}" unless configured.empty?
-    [trunk]
   end
 
   # `plant`/`fell` with no arguments: report the trunks without registering one.
@@ -101,7 +146,7 @@ module GitStack
   # has to work in. A detection is labelled as one because `fell` cannot remove it.
   #
   # The order -- live configured trunks, else detection -- restates
-  # `trunk_branches`' rule, as `Commands::Fell` does. Nothing couples the three, so
+  # `Trunks.load`'s rule, as `Commands::Fell` does. Nothing couples the three, so
   # change them together.
   def self.report_trunks
     live = live_trunks(configured_trunks)
@@ -130,36 +175,6 @@ module GitStack
       seen.add(name)
     end
     nil
-  end
-
-  def self.is_trunk?(branch, trunks)
-    trunks.include?(branch)
-  end
-
-  # The trunk `branch` rests on, from ancestry rather than config -- for a branch
-  # whose parent is unrecorded or deleted. Naming the primary trunk instead dragged
-  # stacks built on `develop` over to `main` (#73).
-  #
-  # The nearest trunk wins: `<trunk>..<branch>` counts the commits since the branch
-  # left it, and a branch on `develop` also carries develop's commits over `main`.
-  # Ties keep config order, so the primary trunk breaks them.
-  def self.containing_trunk(branch, trunks)
-    return trunks[0] if trunks.length < 2
-
-    best = trunks[0]
-    best_count = -1
-    trunks.each do |trunk|
-      out = git_out("rev-list --count #{branch_ref(trunk)}..#{branch_ref(branch)}")
-      # Empty when the range failed to resolve; skipped, or `"".to_i`'s 0 would win.
-      next if out.empty?
-
-      count = out.to_i
-      if best_count < 0 || count < best_count
-        best = trunk
-        best_count = count
-      end
-    end
-    best
   end
 
   # With `stack.trunkUpstream`, a branch whose parent is a trunk is restacked onto
@@ -203,7 +218,7 @@ module GitStack
     # The pattern also matches a level down (`main` finds `main/x`), hence the
     # exact-name test.
     unpack_lines(out).map { |row| row.delete_prefix("refs/heads/") }.select do |row|
-      is_trunk?(tab_field(row, 0), trunks) && !tab_field(row, 1).empty?
+      trunks.include?(tab_field(row, 0)) && !tab_field(row, 1).empty?
     end
   end
 

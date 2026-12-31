@@ -13,8 +13,8 @@ module GitStack
     class Submit < Command
       def run
         branch = GitStack.current_branch
-        trunks = GitStack.trunk_branches
-        if GitStack.is_trunk?(branch, trunks) || GitStack.configured_anchors.include?(branch)
+        trunks = Trunks.load
+        if trunks.member?(branch) || GitStack.configured_anchors.include?(branch)
           die("'#{branch}' is not in a stack; check out a branch of the stack to submit")
         end
         @topology = Repository.load_topology(trunks)

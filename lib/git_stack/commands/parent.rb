@@ -11,7 +11,7 @@ module GitStack
 
       def run
         branch = GitStack.current_branch
-        trunks = GitStack.trunk_branches
+        trunks = Trunks.load
         if @new_parent.empty?
           show(branch, trunks)
         else
@@ -30,7 +30,7 @@ module GitStack
       end
 
       def change!(branch, trunks)
-        die("cannot set parent of trunk '#{branch}'") if GitStack.is_trunk?(branch, trunks)
+        die("cannot set parent of trunk '#{branch}'") if trunks.member?(branch)
         GitStack.refuse_anchor_child!(branch, "set parent of")
         GitStack.refuse_anchor_parent!(@new_parent)
         topology = Repository.load_topology(trunks)
