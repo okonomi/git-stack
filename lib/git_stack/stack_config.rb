@@ -13,11 +13,11 @@ module GitStack
     end
 
     def self.set_parent(branch, parent)
-      Git.config_write("branch.#{Git.sh(branch)}.stackParent #{Git.sh(parent)}")
+      GitConfig.set("branch.#{branch}.stackParent", parent)
     end
 
     def self.clear_parent(branch)
-      Git.config_write("--unset branch.#{Git.sh(branch)}.stackParent")
+      GitConfig.unset("branch.#{branch}.stackParent")
     end
 
     # Every `branch.<name>.stackParent` in one scan, so traversals read children in
@@ -47,11 +47,11 @@ module GitStack
     end
 
     def self.set_base(branch, sha)
-      Git.config_write("branch.#{Git.sh(branch)}.stackBase #{Git.sh(sha)}")
+      GitConfig.set("branch.#{branch}.stackBase", sha)
     end
 
     def self.clear_base(branch)
-      Git.config_write("--unset branch.#{Git.sh(branch)}.stackBase")
+      GitConfig.unset("branch.#{branch}.stackBase")
     end
 
     # The base for a branch sitting exactly on `onto`'s tip (after `create` or a
@@ -104,13 +104,13 @@ module GitStack
     end
 
     def self.set_anchor(branch, anchor)
-      Git.config_write("branch.#{Git.sh(branch)}.stackAnchor #{Git.sh(anchor)}")
+      GitConfig.set("branch.#{branch}.stackAnchor", anchor)
     end
 
     # Kept on the anchor itself, so it tells "every stack here was deleted" from
     # "no stack yet", and goes with the anchor when that is deleted.
     def self.mark_anchor_used(anchor)
-      Git.config_write("branch.#{Git.sh(anchor)}.stackAnchorUsed true")
+      GitConfig.set("branch.#{anchor}.stackAnchorUsed", "true")
     end
 
     # True once a stack was created on `anchor` (see `mark_anchor_used`).
@@ -141,7 +141,7 @@ module GitStack
     end
 
     def self.set_sync_mode(branch, mode)
-      Git.config_write("branch.#{Git.sh(branch)}.stackSync #{Git.sh(mode)}")
+      GitConfig.set("branch.#{branch}.stackSync", mode)
     end
 
     # The SHA git-stack last pushed `branch` at, or "".
@@ -155,8 +155,8 @@ module GitStack
       clear_parent(branch)
       clear_base(branch)
       # Fails when the key is absent, which is fine.
-      Git.config_write("--unset branch.#{Git.sh(branch)}.stackAnchor")
-      Git.config_write("--unset branch.#{Git.sh(branch)}.stackSync")
+      GitConfig.unset("branch.#{branch}.stackAnchor")
+      GitConfig.unset("branch.#{branch}.stackSync")
       nil
     end
   end

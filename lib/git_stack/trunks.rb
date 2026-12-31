@@ -48,9 +48,9 @@ module GitStack
     # Replace the trunk list with exactly `trunks`.
     def self.save(trunks)
       # Fails when the key is absent, which is fine.
-      Git.config_write("--unset-all stack.trunk")
+      GitConfig.unset_all("stack.trunk")
       trunks.each do |trunk|
-        Git.config_write("--add stack.trunk #{Git.sh(trunk)}")
+        GitConfig.add_value("stack.trunk", trunk)
       end
     end
 
