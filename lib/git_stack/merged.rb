@@ -7,7 +7,7 @@ module GitStack
   # that then lands would be dropped before its first commit.
   def self.own_base(branch, ref)
     tip = Branches.ref(branch)
-    base = get_base(branch)
+    base = StackConfig.base_of(branch)
     base = Git.out("merge-base #{tip} #{Git.sh(ref)}") if base.empty? || !Git.ok?("merge-base --is-ancestor #{Git.sh(base)} #{tip}")
     return "" if base.empty? || Git.out("rev-list --count #{Git.sh(base)}..#{tip}") == "0"
 
@@ -45,14 +45,5 @@ module GitStack
 
     own = Rows.unpack(Git.out("cherry #{Git.sh(ref)} #{tip} #{Git.sh(base)}"))
     !own.empty? && own.all? { |line| line.start_with?("- ") } ? "own" : ""
-  end
-
-  # Give `child` a new parent because its old one, `merged`, has landed. The base
-  # stays: it marks where the child's own commits begin, and moving it to the
-  # merge-base would replay the landed ones.
-  def self.reparent_past!(child, merged, parent)
-    Output.die("failed to reparent '#{child}' onto '#{parent}'") unless set_parent(child, parent)
-    record_tip_base(child, "refs/heads/#{merged}") if get_base(child).empty?
-    nil
   end
 end

@@ -10,7 +10,7 @@ module GitStack
       end
 
       def run
-        anchors = GitStack.configured_anchors
+        anchors = Anchors.configured
         return Anchor.new(@names).run if @names.empty?
 
         @names.each do |name|
@@ -18,8 +18,8 @@ module GitStack
         end
 
         left = anchors.reject { |name| @names.include?(name) }
-        GitStack.set_anchors(left)
-        @names.each { |name| GitStack.release_anchor(name) }
+        Anchors.save(left)
+        @names.each { |name| Anchors.release(name) }
         gone = green(@names.join(", "))
         info(left.empty? ? "unanchored #{gone}; no anchor left" : "unanchored #{gone}; anchor(s): #{left.join(", ")}")
         nil

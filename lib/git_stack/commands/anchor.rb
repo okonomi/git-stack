@@ -11,7 +11,7 @@ module GitStack
       end
 
       def run
-        anchors = GitStack.configured_anchors
+        anchors = Anchors.configured
         if @names.empty?
           info(anchors.empty? ? "no anchor registered; run '#{PROG} anchor <branch>'" : "anchor(s): #{anchors.join(", ")}")
           return nil
@@ -19,7 +19,7 @@ module GitStack
 
         trunks = check_names!(anchors)
         added = anchors + @names
-        GitStack.set_anchors(added)
+        Anchors.save(added)
         @names.each do |name|
           # Adopting one anchor rewrites parents, so the topology is loaded again. None
           # that passed `check_names!` can sit on another, so it reads the same here.
@@ -69,7 +69,7 @@ module GitStack
         # Against the upstream too, whether or not restacks use it: a standby branch is
         # often moved to the remote's trunk while the local one lags behind.
         known = ["refs/heads/#{parent}"]
-        GitStack.upstream_rows([parent]).each do |row|
+        TrunkRefs.upstream_rows([parent]).each do |row|
           up = Rows.field(row, 1)
           known << up if Git.ok?("rev-parse --verify --quiet #{Git.sh(up)}")
         end
@@ -88,17 +88,17 @@ module GitStack
         members = topology.order_branches(anchor).reject { |name| name == anchor }
         children = topology.children_of(anchor)
         children.each do |child|
-          GitStack.reparent_past!(child, anchor, parent)
+          StackConfig.reparent_past!(child, anchor, parent)
           # Kept on a stack's bottom branch, which each of these now is.
           next if mode.empty? || !Git.out("config --get branch.#{Git.sh(child)}.stackSync").empty?
 
-          GitStack.set_sync_mode(child, mode)
+          StackConfig.set_sync_mode(child, mode)
         end
-        members.each { |name| GitStack.set_anchor(name, anchor) }
-        GitStack.untrack!(anchor)
+        members.each { |name| StackConfig.set_anchor(name, anchor) }
+        StackConfig.untrack!(anchor)
         return nil if members.empty?
 
-        GitStack.mark_anchor_used(anchor)
+        StackConfig.mark_anchor_used(anchor)
         info "moved #{green(children.join(", "))} from '#{anchor}' onto #{cyan(parent)}"
         nil
       end

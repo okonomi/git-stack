@@ -9,7 +9,7 @@ module GitStack
     # auto-detects. That is how a wrong detection is undone without an `init` naming
     # the very branch you wanted gone.
     #
-    # Reads `configured_trunks`, not the live list, so a dead name can still be
+    # Reads `Trunks.configured`, not the live list, so a dead name can still be
     # felled: when it is the last name and nothing is detectable, `Trunks.load`
     # dies before it can prune it.
     class Fell < Command
@@ -19,26 +19,26 @@ module GitStack
       end
 
       def run
-        return GitStack.report_trunks if @names.empty?
+        return Trunks.report if @names.empty?
 
-        trunks = GitStack.configured_trunks
+        trunks = Trunks.configured
         # Asked once, before removing anything, so each dead name is announced once. The
         # removal works on this list: a remainder of only dead names reads as empty, and
         # the next command would re-detect the branch just felled.
-        live = GitStack.live_trunks(trunks)
+        live = Trunks.live(trunks)
         # With no live configured trunk, the trunk in force is a detection. Asked only
         # then, since the ladder costs several `git` calls.
-        detected = live.empty? ? GitStack.detect_trunk_or_empty : ""
+        detected = live.empty? ? Trunks.detect_or_empty : ""
         refuse_unregistered!(trunks, detected)
-        GitStack.check_trunk_repeats!(@names)
+        Trunks.check_repeats!(@names)
 
         # Order kept, so felling the primary promotes the next name.
         left = live.reject { |name| @names.include?(name) }
-        GitStack.set_trunks(left)
+        Trunks.save(left)
         if left.empty?
           # Detection reads refs only, never `stack.trunk`, so `detected` is still right
           # when it was asked.
-          report_none_left(live.empty? ? detected : GitStack.detect_trunk_or_empty)
+          report_none_left(live.empty? ? detected : Trunks.detect_or_empty)
         else
           info "felled #{green(@names.join(", "))}; trunk(s): #{left.join(", ")}"
         end

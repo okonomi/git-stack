@@ -2,7 +2,7 @@
 
 module GitStack
   # The trunks, in config order, as of when they were loaded. `plant` and `fell`
-  # edit the configured list, dead names included, so they use `configured_trunks`.
+  # edit the configured list, dead names included, so they use `configured`.
   #
   # Trunks are peers. The first configured one is the primary: the fallback when a
   # branch's own trunk cannot be told (see `containing`).
@@ -16,18 +16,124 @@ module GitStack
     # it as a parent, skip the rebase, and report success. Survivors are re-cached so
     # the notice prints once, and an empty list re-detects as an unset key does.
     def self.load
-      configured = GitStack.configured_trunks
-      list = GitStack.live_trunks(configured)
+      configured = Trunks.configured
+      list = live(configured)
       unless list.empty?
-        GitStack.set_trunks(list) if list.length != configured.length
+        save(list) if list.length != configured.length
         return new(list)
       end
 
-      trunk = GitStack.detect_trunk
-      GitStack.set_trunks([trunk])
+      trunk = detect
+      save([trunk])
       # A re-detect replaced a configured trunk, so say which one took over.
       Output.info "trunk set to #{trunk}" unless configured.empty?
       new([trunk])
+    end
+
+    # Every configured trunk, in config order.
+    #
+    # `map`/`reject` rather than an `each`/`<<` accumulator, here and wherever
+    # git-stack filters a `split`: a fresh `[]` fed from a block widens to
+    # `Array[untyped]`. Spinel resolves these array methods only on a concrete
+    # receiver, so a chain must start at something typed (a `split`, `keys`, or a
+    # pinned parameter).
+    #
+    # `uniq` because validating input cannot fix a list already doubled by an old
+    # `init main main` or a hand-written `config --add` (#83).
+    def self.configured
+      out = Git.out("config --get-all stack.trunk")
+      out.split("\n").map { |line| line.strip }.reject { |name| name.empty? }.uniq
+    end
+
+    # Replace the trunk list with exactly `trunks`.
+    def self.save(trunks)
+      # Fails when the key is absent, which is fine.
+      Git.config_write("--unset-all stack.trunk")
+      trunks.each do |trunk|
+        Git.config_write("--add stack.trunk #{Git.sh(trunk)}")
+      end
+    end
+
+    # The trunk to auto-detect -- the remote's default branch, then main/master -- or
+    # "" when none fits. Split from `detect` because `plant`/`fell` report the
+    # answer without dying on its absence.
+    #
+    # Every candidate must be a local branch. `origin/HEAD` naming a branch this clone
+    # lacks is ordinary, and storing it would leave a phantom trunk.
+    #
+    # Strips `refs/remotes/origin/` itself rather than asking for `--short`, which
+    # answers `remotes/origin/<name>` when a local branch is named `origin/<name>`.
+    def self.detect_or_empty
+      name = Git.out("symbolic-ref --quiet refs/remotes/origin/HEAD").delete_prefix("refs/remotes/origin/")
+      # Resolved, not merely checked: `origin/HEAD` may say `Develop` where git stores
+      # `develop` (#108). The empty guard only saves listing every branch twice.
+      stored = name.empty? ? "" : Branches.stored_name(name)
+      return stored unless stored.empty?
+
+      # Exact, unlike `origin/HEAD` above. That one is the remote's fact; these are our
+      # guess, and folding a guess would accept anything that folds to `main` (#101).
+      return "main" if Branches.exist?("main")
+      return "master" if Branches.exist?("master")
+
+      ""
+    end
+
+    def self.detect
+      name = detect_or_empty
+      Output.die("cannot determine trunk branch; run '#{PROG} init <branch>'") if name.empty?
+
+      name
+    end
+
+    # The configured trunks that still exist, announcing each that doesn't. A `git`
+    # call per trunk rather than a `Branches.all` scan: there is rarely more
+    # than one.
+    #
+    # `select` on a concrete receiver (see `configured`). If this widens,
+    # `load` hands out two array representations and the cast segfaults.
+    def self.live(configured)
+      configured.select do |trunk|
+        live = Branches.exist?(trunk)
+        Output.info "configured trunk '#{trunk}' no longer exists; ignoring it" unless live
+        live
+      end
+    end
+
+    # `plant`/`fell` with no arguments: report the trunks without registering one.
+    #
+    # Not `init`'s listing, which registers what it detects: merely looking would turn
+    # the next `plant my-base` into "main and my-base", and it dies in a repo `fell`
+    # has to work in. A detection is labelled as one because `fell` cannot remove it.
+    #
+    # The order -- live configured trunks, else detection -- restates `load`'s rule, as
+    # `Commands::Fell` does. Nothing couples the three, so change them together.
+    def self.report
+      live = Trunks.live(configured)
+      unless live.empty?
+        Output.info "trunk(s): #{live.join(", ")}"
+        return nil
+      end
+
+      detected = detect_or_empty
+      if detected.empty?
+        Output.info "no trunk registered, and none to detect; run '#{PROG} init <branch>' or '#{PROG} plant <branch>'"
+      else
+        Output.info "trunk(s): #{detected} (auto-detected, not registered)"
+      end
+      nil
+    end
+
+    # Rejected rather than deduped: a repeat is a typo, and a stored one drew a trunk's
+    # subtree twice (#83). Called after the per-name checks, so `init nope nope` still
+    # says "does not exist".
+    def self.check_repeats!(names)
+      seen = Set.new
+      names.each do |name|
+        Output.die("duplicate trunk '#{name}'") if seen.include?(name)
+
+        seen.add(name)
+      end
+      nil
     end
 
     def initialize(names)
@@ -65,158 +171,6 @@ module GitStack
         end
       end
       best
-    end
-  end
-
-  # Every configured trunk, in config order.
-  #
-  # `map`/`reject` rather than an `each`/`<<` accumulator, here and wherever
-  # git-stack filters a `split`: a fresh `[]` fed from a block widens to
-  # `Array[untyped]`. Spinel resolves these array methods only on a concrete
-  # receiver, so a chain must start at something typed (a `split`, `keys`, or a
-  # pinned parameter).
-  #
-  # `uniq` because validating input cannot fix a list already doubled by an old
-  # `init main main` or a hand-written `config --add` (#83).
-  def self.configured_trunks
-    out = Git.out("config --get-all stack.trunk")
-    out.split("\n").map { |line| line.strip }.reject { |name| name.empty? }.uniq
-  end
-
-  # Replace the trunk list with exactly `trunks`.
-  def self.set_trunks(trunks)
-    # Fails when the key is absent, which is fine.
-    Git.config_write("--unset-all stack.trunk")
-    trunks.each do |trunk|
-      Git.config_write("--add stack.trunk #{Git.sh(trunk)}")
-    end
-  end
-
-  # The trunk to auto-detect -- the remote's default branch, then main/master -- or
-  # "" when none fits. Split from `detect_trunk` because `plant`/`fell` report the
-  # answer without dying on its absence.
-  #
-  # Every candidate must be a local branch. `origin/HEAD` naming a branch this clone
-  # lacks is ordinary, and storing it would leave a phantom trunk.
-  #
-  # Strips `refs/remotes/origin/` itself rather than asking for `--short`, which
-  # answers `remotes/origin/<name>` when a local branch is named `origin/<name>`.
-  def self.detect_trunk_or_empty
-    name = Git.out("symbolic-ref --quiet refs/remotes/origin/HEAD").delete_prefix("refs/remotes/origin/")
-    # Resolved, not merely checked: `origin/HEAD` may say `Develop` where git stores
-    # `develop` (#108). The empty guard only saves listing every branch twice.
-    stored = name.empty? ? "" : Branches.stored_name(name)
-    return stored unless stored.empty?
-
-    # Exact, unlike `origin/HEAD` above. That one is the remote's fact; these are our
-    # guess, and folding a guess would accept anything that folds to `main` (#101).
-    return "main" if Branches.exist?("main")
-    return "master" if Branches.exist?("master")
-
-    ""
-  end
-
-  def self.detect_trunk
-    name = detect_trunk_or_empty
-    Output.die("cannot determine trunk branch; run '#{PROG} init <branch>'") if name.empty?
-
-    name
-  end
-
-  # The configured trunks that still exist, announcing each that doesn't. A `git`
-  # call per trunk rather than a `Branches.all` scan: there is rarely more
-  # than one.
-  #
-  # `select` on a concrete receiver (see `configured_trunks`). If this widens,
-  # `Trunks.load` hands out two array representations and the cast segfaults.
-  def self.live_trunks(configured)
-    configured.select do |trunk|
-      live = Branches.exist?(trunk)
-      Output.info "configured trunk '#{trunk}' no longer exists; ignoring it" unless live
-      live
-    end
-  end
-
-  # `plant`/`fell` with no arguments: report the trunks without registering one.
-  #
-  # Not `init`'s listing, which registers what it detects: merely looking would turn
-  # the next `plant my-base` into "main and my-base", and it dies in a repo `fell`
-  # has to work in. A detection is labelled as one because `fell` cannot remove it.
-  #
-  # The order -- live configured trunks, else detection -- restates
-  # `Trunks.load`'s rule, as `Commands::Fell` does. Nothing couples the three, so
-  # change them together.
-  def self.report_trunks
-    live = live_trunks(configured_trunks)
-    unless live.empty?
-      Output.info "trunk(s): #{live.join(", ")}"
-      return nil
-    end
-
-    detected = detect_trunk_or_empty
-    if detected.empty?
-      Output.info "no trunk registered, and none to detect; run '#{PROG} init <branch>' or '#{PROG} plant <branch>'"
-    else
-      Output.info "trunk(s): #{detected} (auto-detected, not registered)"
-    end
-    nil
-  end
-
-  # Rejected rather than deduped: a repeat is a typo, and a stored one drew a trunk's
-  # subtree twice (#83). Called after the per-name checks, so `init nope nope` still
-  # says "does not exist".
-  def self.check_trunk_repeats!(names)
-    seen = Set.new
-    names.each do |name|
-      Output.die("duplicate trunk '#{name}'") if seen.include?(name)
-
-      seen.add(name)
-    end
-    nil
-  end
-
-  # With `stack.trunkUpstream`, a branch whose parent is a trunk is restacked onto
-  # and measured against the trunk's upstream (`origin/main`), which `git fetch`
-  # updates from any worktree -- unlike the local trunk, which is usually checked
-  # out in another one and refuses both `pull` and `fetch origin main:main` there.
-  # Off by default: it moves the base off a `main` the user just pulled, drops
-  # unpushed trunk commits from it, and has `sync` touch the network.
-  #
-  # `stackParent` still names the trunk branch. The upstream is resolved per run,
-  # per trunk, so a trunk without one keeps its local ref.
-
-  # `stack.trunkUpstream` as a boolean. A value git cannot read as one dies rather
-  # than reading as false, which would silently restack onto the stale local trunk.
-  #
-  # Unset, it follows `stack.defaultSync`: a github stack is merged into the trunk
-  # as GitHub sees it, and the stale local trunk would count GitHub's own merges
-  # as the stack's commits. `mode github` writes it outright (see `Commands::Mode`).
-  def self.trunk_upstream_enabled?
-    raw = Git.out("config --get stack.trunkUpstream")
-    return Git.out("config --get stack.defaultSync") == "github" if raw.empty?
-
-    value = Git.out("config --type=bool --get stack.trunkUpstream")
-    Output.die("stack.trunkUpstream must be true or false, not '#{raw}'") if value.empty?
-    value == "true"
-  end
-
-  # The rows of `upstream_rows`, or none unless `stack.trunkUpstream` is on.
-  def self.trunk_upstream_rows(trunks)
-    trunk_upstream_enabled? ? upstream_rows(trunks) : []
-  end
-
-  # "<trunk>\t<upstream ref>\t<remote>" for every trunk with an upstream.
-  #
-  # `for-each-ref`'s `%(upstream)`, not `<trunk>@{upstream}`: that is a rev, so a
-  # tag named after the trunk makes it ambiguous (#96), and `refs/heads/main@{u}`
-  # is not accepted either.
-  def self.upstream_rows(trunks)
-    refs = trunks.map { |trunk| " #{Branches.ref(trunk)}" }.join("")
-    out = Git.out("for-each-ref --format='%(refname)%09%(upstream)%09%(upstream:remotename)'#{refs}")
-    # The pattern also matches a level down (`main` finds `main/x`), hence the
-    # exact-name test.
-    Rows.unpack(out).map { |row| row.delete_prefix("refs/heads/") }.select do |row|
-      trunks.include?(Rows.field(row, 0)) && !Rows.field(row, 1).empty?
     end
   end
 end

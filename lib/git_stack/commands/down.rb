@@ -7,7 +7,7 @@ module GitStack
       def run
         branch = Head.branch
         trunks = Trunks.load
-        parent = GitStack.effective_parent(branch, trunks)
+        parent = StackConfig.effective_parent(branch, trunks)
         # A stack's root steps down to its anchor rather than the trunk: the trunk is
         # usually checked out in another worktree, and the anchor is where the next
         # stack is created.
@@ -26,8 +26,8 @@ module GitStack
 
       # The live anchor `branch`'s stack belongs to, or `parent` when it has none.
       def anchor_or(parent, branch)
-        anchor = GitStack.get_anchor(branch)
-        usable = !anchor.empty? && Branches.exist?(anchor) && GitStack.configured_anchors.include?(anchor)
+        anchor = StackConfig.anchor_of(branch)
+        usable = !anchor.empty? && Branches.exist?(anchor) && Anchors.configured.include?(anchor)
         usable ? anchor : parent
       end
     end

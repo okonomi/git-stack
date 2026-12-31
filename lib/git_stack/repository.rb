@@ -7,7 +7,7 @@ module GitStack
     def self.load_topology(trunks)
       # Config before refs, as it always was, so a ref/config change racing the
       # command behaves as it always has.
-      scan = GitStack.scan_stack_config
+      scan = StackConfig.scan_parents
       branches = Branches.all
       Topology.from_scan(branches, trunks, scan)
     end

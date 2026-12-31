@@ -18,7 +18,7 @@ module GitStack
   # repo-wide scans: `down` from a branch on a trunk, the most common command, has
   # no note to print.
   def self.print_parent_note(branch, trunks)
-    return nil if get_parent(branch).empty?
+    return nil if StackConfig.parent_of(branch).empty?
 
     note = parent_note(branch, Repository.load_topology(trunks))
     Output.info note unless note.empty?

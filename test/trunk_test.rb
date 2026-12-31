@@ -81,7 +81,7 @@ gsq("init main develop")
 setup("git checkout -q develop"); commit("d.txt", "d1")
 setup("git checkout -q -b feat-d"); commit("x.txt", "x1")
 setup("git config branch.feat-d.stackParent ''")
-# A blank value reads as empty through `get_parent`, so the scan has to agree;
+# A blank value reads as empty through `StackConfig.parent_of`, so the scan has to agree;
 # untreated it was a parent named " ".
 setup("git checkout -q -b feat-w develop"); commit("w.txt", "w1")
 setup("git config branch.feat-w.stackParent ' '")

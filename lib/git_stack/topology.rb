@@ -29,14 +29,14 @@ module GitStack
       nil
     end
 
-    # Parse a `scan_stack_config` string into the indexes. git lowercases the
+    # Parse a `StackConfig.scan_parents` string into the indexes. git lowercases the
     # variable name, hence `stackparent`.
     #
     # Two kinds of record are dropped here, so no reader has to retest them:
     #
     #   * A trunk's parent. Old or hand-written ones exist, and honouring one would
     #     let `restack` rebase a shared trunk onto another trunk.
-    #   * An empty or blank value, which `get_parent` reads as "no parent".
+    #   * An empty or blank value, which `StackConfig.parent_of` reads as "no parent".
     #     Indexed, it drew the branch as a root measured against the wrong trunk
     #     (#73). `--get-regexp` prints the key plus one space for an empty value,
     #     so without the strip it parsed differently on the last line.

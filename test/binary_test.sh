@@ -302,7 +302,7 @@ chain_rows() { # chain_rows <grep pattern>
 printf 'chain rows in tree (expect 130): %s\n' "$(chain_rows .)"
 printf 'chain rows at exactly 1 commit (expect 130): %s\n' "$(chain_rows '(1 commit(s))$')"
 
-# `plant` hands `set_trunks` a run-time concatenation and `fell` a `reject`
+# `plant` hands `Trunks.save` a run-time concatenation and `fell` a `reject`
 # result, array shapes only the shipped binary can prove. The last `fell`
 # empties the list, covering the path that unsets the key.
 section "plant and fell edit the trunk list on the compiled binary"

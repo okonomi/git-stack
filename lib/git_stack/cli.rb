@@ -42,7 +42,7 @@ module GitStack
       repo_optional = cmd == "version" || cmd == "help"
       unless repo_optional
         Git.require_repo
-        GitStack.prune_vanished_anchors
+        Anchors.prune_vanished
       end
 
       case cmd
