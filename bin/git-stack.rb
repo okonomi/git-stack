@@ -52,9 +52,12 @@ require_relative "../lib/git_stack/tree"
 require_relative "../lib/git_stack/ahead_behind"
 require_relative "../lib/git_stack/topology"
 require_relative "../lib/git_stack/operands"
-require_relative "../lib/git_stack/commands/init"
-require_relative "../lib/git_stack/commands/anchor"
 require_relative "../lib/git_stack/commands/command"
+require_relative "../lib/git_stack/commands/init"
+require_relative "../lib/git_stack/commands/plant"
+require_relative "../lib/git_stack/commands/fell"
+require_relative "../lib/git_stack/commands/anchor"
+require_relative "../lib/git_stack/commands/unanchor"
 require_relative "../lib/git_stack/commands/create"
 require_relative "../lib/git_stack/commands/mode"
 require_relative "../lib/git_stack/commands/up"
@@ -190,11 +193,11 @@ module GitStack
     end
 
     case cmd
-    when "init"                 then cmd_init(rest)
-    when "plant"                then cmd_plant(rest)
-    when "fell"                 then cmd_fell(rest)
-    when "anchor"               then cmd_anchor(rest)
-    when "unanchor"             then cmd_unanchor(rest)
+    when "init"                 then Commands::Init.new(rest).run
+    when "plant"                then Commands::Plant.new(rest).run
+    when "fell"                 then Commands::Fell.new(rest).run
+    when "anchor"               then Commands::Anchor.new(rest).run
+    when "unanchor"             then Commands::Unanchor.new(rest).run
     when "create", "b", "branch" then Commands::Create.new(rest).run
     when "tree", "ls", "list"   then cmd_tree(rest)
     when "up", "next"           then Commands::Up.new(rest).run

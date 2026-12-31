@@ -300,3 +300,27 @@ stacks_on_standby
 gsq("untrack")
 run("anchor x-main")
 recorded
+
+section "stacks grown on an untracked branch go to the trunk it rests on"
+new_repo
+setup("git checkout -q -b develop"); commit("d.txt", "d1")
+gsq("init main develop")
+setup("git checkout -q -b wt-x")
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git config --unset branch.wt-x.stackParent")
+run("anchor wt-x")
+show("feat-a parent", "git config --get branch.feat-a.stackParent")
+
+section "an adopted stack with a mode of its own keeps it"
+new_repo
+gsq("create wt-x")
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git config branch.wt-x.stackSync github && git config branch.feat-a.stackSync local")
+run("anchor wt-x")
+show("feat-a mode", "git config --get branch.feat-a.stackSync")
+
+section "unanchor with no arguments lists the anchors"
+new_repo
+setup("git branch wt-x")
+gsq("anchor wt-x")
+run("unanchor")

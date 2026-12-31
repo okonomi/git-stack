@@ -274,3 +274,22 @@ x-main: parent= anchor=
 feat-a: parent=main anchor=x-main
 feat-b: parent=feat-a anchor=x-main
 fix-c: parent=main anchor=x-main
+
+### stacks grown on an untracked branch go to the trunk it rests on
+$ git stack anchor wt-x
+moved feat-a from 'wt-x' onto develop
+anchored wt-x; anchor(s): wt-x
+[exit 0]
+feat-a parent: develop
+
+### an adopted stack with a mode of its own keeps it
+$ git stack anchor wt-x
+moved feat-a from 'wt-x' onto main
+anchored wt-x; anchor(s): wt-x
+[exit 0]
+feat-a mode: local
+
+### unanchor with no arguments lists the anchors
+$ git stack unanchor
+anchor(s): wt-x
+[exit 0]
