@@ -229,6 +229,27 @@ syncing stack rooted at feat-a
 done.
 [exit 0]
 
+### sync moves the current branch, not the one it replayed before it
+$ git stack sync
+fetching origin
+syncing stack rooted at local-a
+restacking local-a onto origin/main
+syncing stack rooted at pushed-b
+'pushed-b': took in origin/pushed-b as GitHub left it
+fast-forwarding anchor wt-x to origin/main
+done.
+[exit 0]
+HEAD: pushed-b
+local-a: a1 m1 base
+pushed-b: n1 b1 m1 base
+status: 
+
+### a file in the way of the current branch's remote tip, after a replay
+HEAD: local-a
+local-a: a1 m1 base
+pushed-b: n1 b1 m1 base
+n.txt: mine
+
 ### sync that drops a merged branch still takes in the github stack beside it
 Squash commit -- not updating HEAD
 $ git stack sync

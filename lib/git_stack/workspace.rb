@@ -38,11 +38,13 @@ module GitStack
       Workspace.new(Repository.load_topology(@topology.trunks), @worktrees, @trunk_refs, home)
     end
 
-    # The worktree `branch` is checked out in, or "". git refuses to move a branch under
-    # a worktree, so one that is held has to be moved in there. `home` is taken to be
-    # checked out here, which a rebase or checkout since may have made untrue.
+    # The worktree `branch` is checked out in, this one included, or "". git refuses to
+    # move a branch under a worktree, so one that is held has to be moved in there.
+    #
+    # HEAD is asked, not `@home`: a replay leaves HEAD on the last branch it rebased, and
+    # a `reset` meant for `@home` would then move that one.
     def path_of(branch)
-      branch == @home ? GitStack.git_out("rev-parse --show-toplevel") : @worktrees.holder_of(branch)
+      branch == GitStack.current_branch_or_empty ? GitStack.git_out("rev-parse --show-toplevel") : @worktrees.holder_of(branch)
     end
   end
 end
