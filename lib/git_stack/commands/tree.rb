@@ -6,7 +6,7 @@ module GitStack
     class Tree < Command
       def run
         trunks = Trunks.load
-        @cur = GitStack.current_branch_or_empty
+        @cur = Head.branch_or_empty
         @snapshot = Repository.load_snapshot(trunks)
         place_roots(trunks)
         place_anchors(trunks)
@@ -50,7 +50,7 @@ module GitStack
 
       def print_trunk_row(trunk)
         up = @snapshot.upstream_of(trunk)
-        label = up.empty? ? "(trunk)" : "(trunk, restacks onto #{GitStack.ref_label(up)})"
+        label = up.empty? ? "(trunk)" : "(trunk, restacks onto #{Branches.label(up)})"
         puts "#{marker(trunk)} #{styled_name(trunk, "36")} #{dim(label)}"
         nil
       end

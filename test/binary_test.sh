@@ -487,7 +487,7 @@ run create feat-b feat-a
 show "feat-b commits above local main" "rev-list --count main..feat-b"
 run tree
 
-# `git_error`'s stderr read back from a backtick, `git_says`' `reject`/`map` over
+# `Git.error`'s stderr read back from a backtick, `Git.says`'s `reject`/`map` over
 # it, and the uncommitted-change check's walk -- reached only under CRuby in the
 # snapshot tests.
 section "git's reason is shown, and uncommitted changes stop a restack"

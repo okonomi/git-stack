@@ -17,7 +17,7 @@ module GitStack
       end
 
       def run
-        original = GitStack.current_branch
+        original = Head.branch
         # Planned from one pre-heal snapshot; the heal rewrites config only.
         topology = Repository.load_topology(Trunks.load)
         scope = Scope.for_sync(topology, original, @all)
@@ -34,7 +34,7 @@ module GitStack
         drop_merged!
         skipped = update_stacks!(fetches)
 
-        GitStack.return_home!(@workspace.home, "sync")
+        Head.return_to!(@workspace.home, "sync")
         advance_anchor(scope)
         GitStack.report_skipped!(skipped, "sync")
         info green("done.")
@@ -53,7 +53,7 @@ module GitStack
           @prune ? prune!(homes) : tell_how_to_prune(homes)
           before = @workspace.topology
           # Pruning may have moved off a deleted branch.
-          @workspace = @workspace.reload(GitStack.current_branch)
+          @workspace = @workspace.reload(Head.branch)
           github = @roots.reject { |root| @replayed.include?(root) }
           @replayed = surviving_roots(before, homes)
           @roots = @replayed + github
@@ -63,7 +63,7 @@ module GitStack
       end
 
       def tell_how_to_prune(homes)
-        names = homes.keys.map { |branch| GitStack.sh(branch) }.join(" ")
+        names = homes.keys.map { |branch| Git.sh(branch) }.join(" ")
         info "the branches are kept; delete them with: git branch -D #{names}"
         nil
       end
@@ -76,12 +76,12 @@ module GitStack
             info "warning: kept '#{branch}': worktree '#{wt}' has it checked out"
             next
           end
-          err = GitStack.current_branch_or_empty == branch ? GitStack.git_error("checkout #{GitStack.sh(homes[branch])}") : ""
-          err = GitStack.git_error("branch -D #{GitStack.sh(branch)}") if err.empty?
+          err = Head.branch_or_empty == branch ? Git.error("checkout #{Git.sh(homes[branch])}") : ""
+          err = Git.error("branch -D #{Git.sh(branch)}") if err.empty?
           if err.empty?
             info "deleted branch #{green(branch)}"
           else
-            info "warning: kept '#{branch}'. #{GitStack.git_says(err)}"
+            info "warning: kept '#{branch}'. #{Git.says(err)}"
           end
         end
         nil
@@ -142,7 +142,7 @@ module GitStack
         behind, ahead = GitStack.ahead_behind(ref, anchor)
         return nil if behind == 0
 
-        target = GitStack.ref_label(ref)
+        target = Branches.label(ref)
         if ahead > 0
           info "warning: leaving anchor '#{anchor}' where it is: it has #{ahead} commit(s) of its own, so it cannot fast-forward to '#{target}'"
           return nil
@@ -151,8 +151,8 @@ module GitStack
         wt = @workspace.path_of(anchor)
         if wt.empty?
           info "fast-forwarding anchor #{cyan(anchor)} to #{cyan(target)}"
-          old = GitStack.git_out("rev-parse #{GitStack.branch_ref(anchor)}")
-          err = GitStack.git_error("update-ref #{GitStack.sh("refs/heads/#{anchor}")} #{GitStack.sh(GitStack.git_out("rev-parse #{GitStack.sh(ref)}"))} #{GitStack.sh(old)}")
+          old = Git.out("rev-parse #{Branches.ref(anchor)}")
+          err = Git.error("update-ref #{Git.sh("refs/heads/#{anchor}")} #{Git.sh(Git.out("rev-parse #{Git.sh(ref)}"))} #{Git.sh(old)}")
         else
           busy = GitStack.worktree_busy_reason(wt)
           unless busy.empty?
@@ -161,9 +161,9 @@ module GitStack
           end
           shown = anchor == @workspace.home ? "" : GitStack.worktree_suffix(wt)
           info "fast-forwarding anchor #{cyan(anchor)} to #{cyan(target)}#{shown}"
-          err = GitStack.git_error("#{GitStack.worktree_at(wt)}merge --ff-only --quiet #{GitStack.sh(ref)}")
+          err = Git.error("#{GitStack.worktree_at(wt)}merge --ff-only --quiet #{Git.sh(ref)}")
         end
-        info "warning: failed to fast-forward anchor '#{anchor}' to '#{target}'. #{GitStack.git_says(err)}" unless err.empty?
+        info "warning: failed to fast-forward anchor '#{anchor}' to '#{target}'. #{Git.says(err)}" unless err.empty?
         nil
       end
     end

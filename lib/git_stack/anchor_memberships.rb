@@ -13,7 +13,7 @@ module GitStack
     # is.
     def self.recorded_anchors
       anchors = {}
-      scan = GitStack.git_scan("config --get-regexp '^branch\\..*\\.stackanchor$'", true)
+      scan = Git.scan("config --get-regexp '^branch\\..*\\.stackanchor$'", true)
       Rows.unpack(scan).each do |line|
         space = line.index(" ")
         next if space.nil?

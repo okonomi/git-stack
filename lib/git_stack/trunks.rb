@@ -54,7 +54,7 @@ module GitStack
       best = @names[0]
       best_count = -1
       @names.each do |trunk|
-        out = GitStack.git_out("rev-list --count #{GitStack.branch_ref(trunk)}..#{GitStack.branch_ref(branch)}")
+        out = Git.out("rev-list --count #{Branches.ref(trunk)}..#{Branches.ref(branch)}")
         # Empty when the range failed to resolve; skipped, or `"".to_i`'s 0 would win.
         next if out.empty?
 
@@ -79,16 +79,16 @@ module GitStack
   # `uniq` because validating input cannot fix a list already doubled by an old
   # `init main main` or a hand-written `config --add` (#83).
   def self.configured_trunks
-    out = git_out("config --get-all stack.trunk")
+    out = Git.out("config --get-all stack.trunk")
     out.split("\n").map { |line| line.strip }.reject { |name| name.empty? }.uniq
   end
 
   # Replace the trunk list with exactly `trunks`.
   def self.set_trunks(trunks)
     # Fails when the key is absent, which is fine.
-    git_config_write("--unset-all stack.trunk")
+    Git.config_write("--unset-all stack.trunk")
     trunks.each do |trunk|
-      git_config_write("--add stack.trunk #{sh(trunk)}")
+      Git.config_write("--add stack.trunk #{Git.sh(trunk)}")
     end
   end
 
@@ -102,16 +102,16 @@ module GitStack
   # Strips `refs/remotes/origin/` itself rather than asking for `--short`, which
   # answers `remotes/origin/<name>` when a local branch is named `origin/<name>`.
   def self.detect_trunk_or_empty
-    name = git_out("symbolic-ref --quiet refs/remotes/origin/HEAD").delete_prefix("refs/remotes/origin/")
+    name = Git.out("symbolic-ref --quiet refs/remotes/origin/HEAD").delete_prefix("refs/remotes/origin/")
     # Resolved, not merely checked: `origin/HEAD` may say `Develop` where git stores
     # `develop` (#108). The empty guard only saves listing every branch twice.
-    stored = name.empty? ? "" : stored_refname(name)
+    stored = name.empty? ? "" : Branches.stored_name(name)
     return stored unless stored.empty?
 
     # Exact, unlike `origin/HEAD` above. That one is the remote's fact; these are our
     # guess, and folding a guess would accept anything that folds to `main` (#101).
-    return "main" if branch_ref_exists?("main")
-    return "master" if branch_ref_exists?("master")
+    return "main" if Branches.exist?("main")
+    return "master" if Branches.exist?("master")
 
     ""
   end
@@ -124,14 +124,14 @@ module GitStack
   end
 
   # The configured trunks that still exist, announcing each that doesn't. A `git`
-  # call per trunk rather than an `existing_branches` scan: there is rarely more
+  # call per trunk rather than a `Branches.all` scan: there is rarely more
   # than one.
   #
   # `select` on a concrete receiver (see `configured_trunks`). If this widens,
   # `Trunks.load` hands out two array representations and the cast segfaults.
   def self.live_trunks(configured)
     configured.select do |trunk|
-      live = branch_ref_exists?(trunk)
+      live = Branches.exist?(trunk)
       Output.info "configured trunk '#{trunk}' no longer exists; ignoring it" unless live
       live
     end
@@ -192,10 +192,10 @@ module GitStack
   # as GitHub sees it, and the stale local trunk would count GitHub's own merges
   # as the stack's commits. `mode github` writes it outright (see `Commands::Mode`).
   def self.trunk_upstream_enabled?
-    raw = git_out("config --get stack.trunkUpstream")
-    return git_out("config --get stack.defaultSync") == "github" if raw.empty?
+    raw = Git.out("config --get stack.trunkUpstream")
+    return Git.out("config --get stack.defaultSync") == "github" if raw.empty?
 
-    value = git_out("config --type=bool --get stack.trunkUpstream")
+    value = Git.out("config --type=bool --get stack.trunkUpstream")
     Output.die("stack.trunkUpstream must be true or false, not '#{raw}'") if value.empty?
     value == "true"
   end
@@ -211,19 +211,12 @@ module GitStack
   # tag named after the trunk makes it ambiguous (#96), and `refs/heads/main@{u}`
   # is not accepted either.
   def self.upstream_rows(trunks)
-    refs = trunks.map { |trunk| " #{branch_ref(trunk)}" }.join("")
-    out = git_out("for-each-ref --format='%(refname)%09%(upstream)%09%(upstream:remotename)'#{refs}")
+    refs = trunks.map { |trunk| " #{Branches.ref(trunk)}" }.join("")
+    out = Git.out("for-each-ref --format='%(refname)%09%(upstream)%09%(upstream:remotename)'#{refs}")
     # The pattern also matches a level down (`main` finds `main/x`), hence the
     # exact-name test.
     Rows.unpack(out).map { |row| row.delete_prefix("refs/heads/") }.select do |row|
       trunks.include?(Rows.field(row, 0)) && !Rows.field(row, 1).empty?
     end
-  end
-
-  # A full ref as the user would type it: `main`, `origin/main`.
-  def self.ref_label(ref)
-    return ref.delete_prefix("refs/heads/") if ref.start_with?("refs/heads/")
-
-    ref.delete_prefix("refs/remotes/")
   end
 end

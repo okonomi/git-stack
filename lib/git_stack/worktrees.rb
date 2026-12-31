@@ -21,7 +21,7 @@ module GitStack
     def self.other_checkouts(here)
       held = {}
       path = ""
-      Rows.unpack(GitStack.git_out("worktree list --porcelain")).each do |line|
+      Rows.unpack(Git.out("worktree list --porcelain")).each do |line|
         if line.start_with?("worktree ")
           path = line.delete_prefix("worktree ")
         else
@@ -65,13 +65,13 @@ module GitStack
     file = worktree_git_path(path, name)
     return "" if file.empty?
 
-    `cat #{sh(file)} 2>/dev/null`.strip
+    `cat #{Git.sh(file)} 2>/dev/null`.strip
   end
 
   # `name` resolved in `path`'s own git dir, where a linked worktree keeps its
   # rebase and merge state -- not under `<path>/.git`, which is a file there.
   def self.worktree_git_path(path, name)
-    git_out("-C #{sh(path)} rev-parse --path-format=absolute --git-path #{sh(name)}")
+    Git.out("-C #{Git.sh(path)} rev-parse --path-format=absolute --git-path #{Git.sh(name)}")
   end
 
   # The state files of an operation git leaves half-done in a worktree, as
@@ -88,7 +88,7 @@ module GitStack
     file = worktree_git_path(path, name)
     return false if file.empty?
 
-    system("test -e #{sh(file)}")
+    system("test -e #{Git.sh(file)}")
     $? == 0
   end
 
@@ -101,12 +101,12 @@ module GitStack
   # `--no-optional-locks`: a plain `status` refreshes that worktree's index, and
   # would race whatever the user is running there.
   def self.worktree_busy_reason(path)
-    return "is missing (see 'git worktree prune')" unless git_ok("-C #{sh(path)} rev-parse --git-dir")
+    return "is missing (see 'git worktree prune')" unless Git.ok?("-C #{Git.sh(path)} rev-parse --git-dir")
 
     marker = IN_PROGRESS_MARKERS.find { |row| worktree_path_exists?(path, Rows.head(row)) }
     return "has #{Rows.tail(marker)} in progress" unless marker.nil?
 
-    dirty = git_out("--no-optional-locks -C #{sh(path)} status --porcelain --untracked-files=no")
+    dirty = Git.out("--no-optional-locks -C #{Git.sh(path)} status --porcelain --untracked-files=no")
     return "has uncommitted changes" unless dirty.empty?
 
     ""

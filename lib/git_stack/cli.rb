@@ -36,12 +36,12 @@ module GitStack
       end
       rest += flags
 
-      # Before `require_repo`: a bad command line is wrong in any directory.
+      # Before `Git.require_repo`: a bad command line is wrong in any directory.
       validate_args!(cmd, rest)
 
       repo_optional = cmd == "version" || cmd == "help"
       unless repo_optional
-        GitStack.require_repo
+        Git.require_repo
         GitStack.prune_vanished_anchors
       end
 

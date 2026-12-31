@@ -22,10 +22,10 @@ module GitStack
       rows.each do |row|
         trunk = Rows.field(row, 0)
         up = Rows.field(row, 1)
-        if GitStack.git_ok("rev-parse --verify --quiet #{GitStack.sh(up)}")
+        if Git.ok?("rev-parse --verify --quiet #{Git.sh(up)}")
           upstreams[trunk] = up
         else
-          Output.info "warning: trunk '#{trunk}' has no '#{GitStack.ref_label(up)}' yet; using the local branch"
+          Output.info "warning: trunk '#{trunk}' has no '#{Branches.label(up)}' yet; using the local branch"
         end
       end
       upstreams

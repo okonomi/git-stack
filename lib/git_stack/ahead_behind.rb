@@ -16,7 +16,7 @@ module GitStack
   # `group`'s branches as the batch's ref arguments.
   def self.ahead_behind_refs(group)
     branches = Rows.unpack(group).map { |pl| Rows.head(pl) }.reject { |branch| branch.empty? }
-    branches.map { |branch| " #{branch_ref(branch)}" }.join("")
+    branches.map { |branch| " #{Branches.ref(branch)}" }.join("")
   end
 
   # branch -> the for-each-ref column holding its counts, built once per batch.
@@ -72,12 +72,12 @@ module GitStack
 
     bases = ahead_behind_bases(group)
     # Each base is already a full ref (see `TrunkRefs#ref_of`), left unquoted: the
-    # atom sits inside `fmt`, which is `sh`-quoted whole, so inner quotes would nest
+    # atom sits inside `fmt`, which is `Git.sh`-quoted whole, so inner quotes would nest
     # and break it.
     atoms = bases.split("\n").map { |b| "\t%(ahead-behind:#{b})" }
     fmt = "%(refname)#{atoms.join("")}"
 
-    out = git_out("for-each-ref --format=#{sh(fmt)}#{refs}")
+    out = Git.out("for-each-ref --format=#{Git.sh(fmt)}#{refs}")
     ahead_behind_readback(out, ahead_behind_columns(group, bases))
   end
 
@@ -92,5 +92,17 @@ module GitStack
       index[fields[0]] = "#{fields[1]}\t#{fields[2]}"
     end
     index
+  end
+
+  # [behind, ahead] of `branch` relative to `onto`, a full ref (see
+  # `TrunkRefs#ref_of`).
+  # The per-branch form, for `restack` and for `tree` on a git without the batched
+  # atom (see scan_ahead_behind).
+  def self.ahead_behind(onto, branch)
+    out = Git.out("rev-list --left-right --count #{Git.sh(onto)}...#{Branches.ref(branch)}")
+    parts = out.split("\t")
+    return [0, 0] if parts.length != 2
+
+    [parts[0].to_i, parts[1].to_i]
   end
 end

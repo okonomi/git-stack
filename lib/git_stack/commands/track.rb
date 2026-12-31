@@ -10,7 +10,7 @@ module GitStack
       end
 
       def run
-        branch = GitStack.current_branch
+        branch = Head.branch
         trunks = Trunks.load
         die("cannot track trunk '#{branch}'") if trunks.member?(branch)
         GitStack.refuse_anchor_child!(branch, "track")

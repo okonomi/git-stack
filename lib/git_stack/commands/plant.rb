@@ -20,7 +20,7 @@ module GitStack
       def run
         return GitStack.report_trunks if @names.empty?
 
-        refs = GitStack.existing_branches
+        refs = Branches.all
         trunks = GitStack.configured_trunks
         @names.each do |name|
           # Not shared with `Init`'s loop: the per-name checks differ, and splitting

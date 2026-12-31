@@ -94,7 +94,7 @@ module GitStack
     # roots, or "".
     def refuse_uncommitted!(roots, new_parent)
       # Submodules are ignored, as `git rebase` ignores them.
-      return nil if GitStack.git_out("--no-optional-locks status --porcelain --untracked-files=no --ignore-submodules").empty?
+      return nil if Git.out("--no-optional-locks status --porcelain --untracked-files=no --ignore-submodules").empty?
 
       roots.each do |root|
         # A Hash for `key?`, not a Set: see `climb_to_root`.

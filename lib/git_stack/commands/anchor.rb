@@ -36,7 +36,7 @@ module GitStack
       # Dies unless every name can become an anchor, before any of them does. Returns
       # the trunks it read.
       def check_names!(anchors)
-        refs = GitStack.existing_branches
+        refs = Branches.all
         trunks = Trunks.load
         topology = Repository.load_topology(trunks)
         @names.each do |name|
@@ -71,9 +71,9 @@ module GitStack
         known = ["refs/heads/#{parent}"]
         GitStack.upstream_rows([parent]).each do |row|
           up = Rows.field(row, 1)
-          known << up if GitStack.git_ok("rev-parse --verify --quiet #{GitStack.sh(up)}")
+          known << up if Git.ok?("rev-parse --verify --quiet #{Git.sh(up)}")
         end
-        own = GitStack.git_out("rev-list --count #{GitStack.branch_ref(name)} --not #{known.map { |ref| GitStack.sh(ref) }.join(" ")}")
+        own = Git.out("rev-list --count #{Branches.ref(name)} --not #{known.map { |ref| Git.sh(ref) }.join(" ")}")
         return nil if own == "0"
 
         die("'#{name}' has #{own} commit(s) that '#{parent}' does not, so it cannot be an anchor; " \
@@ -84,13 +84,13 @@ module GitStack
       # Turn `anchor`, a branch stacks were grown on before it was registered, from
       # their parent into their anchor. Config only: the next `sync` moves them.
       def adopt_stacks!(anchor, parent, topology)
-        mode = GitStack.git_out("config --get branch.#{GitStack.sh(anchor)}.stackSync")
+        mode = Git.out("config --get branch.#{Git.sh(anchor)}.stackSync")
         members = topology.order_branches(anchor).reject { |name| name == anchor }
         children = topology.children_of(anchor)
         children.each do |child|
           GitStack.reparent_past!(child, anchor, parent)
           # Kept on a stack's bottom branch, which each of these now is.
-          next if mode.empty? || !GitStack.git_out("config --get branch.#{GitStack.sh(child)}.stackSync").empty?
+          next if mode.empty? || !Git.out("config --get branch.#{Git.sh(child)}.stackSync").empty?
 
           GitStack.set_sync_mode(child, mode)
         end
