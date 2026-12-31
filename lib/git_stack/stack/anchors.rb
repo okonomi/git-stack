@@ -11,10 +11,9 @@ module GitStack
     # branch deletes its whole `branch.<name>` config section, and the root is the
     # branch deleted first, once it merges.
     class Anchors
-      # Every registered anchor, in config order. Shaped like `Trunks.configured`.
+      # Every registered anchor, in config order.
       def self.configured
-        out = Git.out("config --get-all stack.anchor")
-        out.split("\n").map(&:strip).reject(&:empty?).uniq
+        Git::Config.get_all("stack.anchor")
       end
 
       def self.save(anchors)

@@ -48,7 +48,7 @@ module GitStack
       # Checked before anything is pushed: GitHub refuses a pull request with no
       # commits, and the stack above it could not chain past the gap.
       def check_github_ready!(branches)
-        die("github mode needs the GitHub CLI; install gh (https://cli.github.com) and run 'gh auth login'") unless Github.available?
+        Github.require_cli!
         empty = branches.find { |name| Git.out("rev-list --count #{own_range(name)}") == "0" }
         die("'#{empty}' has no commits of its own; GitHub cannot open a pull request for it") unless empty.nil?
         nil
@@ -72,7 +72,7 @@ module GitStack
       end
 
       def open_pull_requests!(branches)
-        owner = Github.api("#{Github::REPO} --jq .owner.login")
+        owner = Github.owner
         numbers = branches.map { |name| Github.pr!(owner, name, @topology.parent_of(name), own_range(name)) }
         Github.stack!(numbers)
         nil

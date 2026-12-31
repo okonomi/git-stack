@@ -32,18 +32,8 @@ module GitStack
       end
 
       # Every configured trunk, in config order.
-      #
-      # `map`/`reject` rather than an `each`/`<<` accumulator, here and wherever
-      # git-stack filters a `split`: a fresh `[]` fed from a block widens to
-      # `Array[untyped]`. Spinel resolves these array methods only on a concrete
-      # receiver, so a chain must start at something typed (a `split`, `keys`, or a
-      # pinned parameter).
-      #
-      # `uniq` because validating input cannot fix a list already doubled by an old
-      # `init main main` or a hand-written `config --add` (#83).
       def self.configured
-        out = Git.out("config --get-all stack.trunk")
-        out.split("\n").map(&:strip).reject(&:empty?).uniq
+        Git::Config.get_all("stack.trunk")
       end
 
       # Replace the trunk list with exactly `trunks`.
@@ -90,7 +80,7 @@ module GitStack
       # call per trunk rather than a `Git::Branches.all` scan: there is rarely more
       # than one.
       #
-      # `select` on a concrete receiver (see `configured`). If this widens,
+      # `select` on a concrete receiver (see `Git::Config.get_all`). If this widens,
       # `load` hands out two array representations and the cast segfaults.
       def self.live(configured)
         configured.select do |trunk|

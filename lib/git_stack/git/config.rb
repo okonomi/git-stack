@@ -2,9 +2,10 @@
 
 module GitStack
   class Git
-    # Every write to git config. Reads go through `Git.out`: only a write needs the lock.
+    # Every write to git config, and reading a key that holds several values. Other
+    # reads go through `Git.out`: only a write needs the lock.
     #
-    # Each function is false when git fails for any reason but the lock -- unsetting an
+    # Each write is false when git fails for any reason but the lock -- unsetting an
     # absent key is one, and callers ignore it.
     class Config
       # How often a write retries a lock another git holds, and the pause between
@@ -13,6 +14,20 @@ module GitStack
       # together would fail whichever wrote second.
       LOCK_TRIES = 20
       LOCK_PAUSE = 0.05
+
+      # The values of a key that holds several, in config order.
+      #
+      # `map`/`reject` rather than an `each`/`<<` accumulator, here and wherever
+      # git-stack filters a `split`: a fresh `[]` fed from a block widens to
+      # `Array[untyped]`. Spinel resolves these array methods only on a concrete
+      # receiver, so a chain must start at something typed (a `split`, `keys`, or a
+      # pinned parameter).
+      #
+      # `uniq` because validating input cannot fix a list already doubled by an old
+      # `init main main` or a hand-written `config --add` (#83).
+      def self.get_all(key)
+        Git.out("config --get-all #{Git.sh(key)}").split("\n").map(&:strip).reject(&:empty?).uniq
+      end
 
       def self.set(key, value)
         write("#{Git.sh(key)} #{Git.sh(value)}")
