@@ -4,15 +4,12 @@ module GitStack
   # `sync` for one github stack: take in what GitHub did instead of restacking
   # (ADR 0001 D5), since GitHub rebases the stack itself when its bottom merges,
   # and a local restack on top would only fight it.
-  #
-  # `worktrees`, `trunk_refs` and `home` are as in `Restacker`.
   class GithubIntake
-    def initialize(root, topology, worktrees, trunk_refs, home)
+    def initialize(root, workspace)
       @root = root
-      @topology = topology
-      @worktrees = worktrees
-      @trunk_refs = trunk_refs
-      @home = home
+      @workspace = workspace
+      @topology = workspace.topology
+      @trunk_refs = workspace.trunk_refs
       @remote = GitStack.push_remote_for(root)
       @owner = ""
       @skipped = ""
@@ -109,7 +106,7 @@ module GitStack
     # return "" or why it could not. `reset --keep` there, not `--hard`: it refuses
     # rather than discards a local change the move would touch.
     def move_ref!(branch, sha, old)
-      wt = branch == @home ? GitStack.git_out("rev-parse --show-toplevel") : @worktrees.holder_of(branch)
+      wt = @workspace.path_of(branch)
       if wt.empty?
         return "" if GitStack.git_ok("update-ref #{GitStack.sh("refs/heads/#{branch}")} #{GitStack.sh(sha)} #{GitStack.sh(old)}")
 

@@ -9,25 +9,23 @@ module GitStack
       def initialize(args)
         @all = GitStack.has_flag?(args, "--all")
         @prune = GitStack.has_flag?(args, "--prune")
-        # The branch to end on, the stacks to update and those of them replayed here.
-        # `run` fills these in, with the topology, the worktrees and the trunk refs;
-        # `drop_merged!` replaces what dropping a branch makes stale.
-        @original = ""
+        # The stacks to update and those of them replayed here. `run` fills these in, with
+        # the workspace; `drop_merged!` replaces what dropping a branch makes stale.
         @roots = [""]
         @replayed = [""]
         nil
       end
 
       def run
-        @original = GitStack.current_branch
+        original = GitStack.current_branch
         # Planned from one pre-heal snapshot; the heal rewrites config only.
-        @topology = Repository.load_topology(Trunks.load)
-        scope = Scope.for_sync(@topology, @original, @all)
-        @worktrees = Worktrees.load(@original)
-        upstreams = GitStack.trunk_upstream_rows(@topology.trunks.names)
+        topology = Repository.load_topology(Trunks.load)
+        scope = Scope.for_sync(topology, original, @all)
+        worktrees = Worktrees.load(original)
+        upstreams = GitStack.trunk_upstream_rows(topology.trunks.names)
         fetches = Fetches.new
         fetches.fetch_trunks(upstreams)
-        @trunk_refs = TrunkRefs.from_rows(upstreams)
+        @workspace = Workspace.new(topology, worktrees, TrunkRefs.from_rows(upstreams), original)
 
         # A github stack is moved to its remote's tips, with a check of its own, and
         # learns from GitHub what has merged. The others are replayed here.
@@ -36,7 +34,7 @@ module GitStack
         drop_merged!
         skipped = update_stacks!(fetches)
 
-        GitStack.return_home!(@original, "sync")
+        GitStack.return_home!(@workspace.home, "sync")
         advance_anchor(scope)
         GitStack.report_skipped!(skipped, "sync")
         info green("done.")
@@ -45,23 +43,22 @@ module GitStack
 
       private
 
-      # Drop the merged branches out of the replayed stacks. If any went, `@topology`,
-      # `@roots`, `@replayed` and `@original` are replaced, so the steps after this one
-      # must read those and not a copy made before. `run`'s `scope` stays as planned:
-      # only its anchor and its count of orphans are read later.
+      # Drop the merged branches out of the replayed stacks. If any went, `@workspace`,
+      # `@roots` and `@replayed` are replaced, so the steps after this one must read those
+      # and not a copy made before. `run`'s `scope` stays as planned: only its anchor and
+      # its count of orphans are read later.
       def drop_merged!
-        homes = MergedBranches.new(@topology, @trunk_refs).drop!(@replayed)
+        homes = MergedBranches.new(@workspace).drop!(@replayed)
         unless homes.empty?
           @prune ? prune!(homes) : tell_how_to_prune(homes)
+          before = @workspace.topology
           # Pruning may have moved off a deleted branch.
-          @original = GitStack.current_branch
-          before = @topology
-          @topology = Repository.load_topology(before.trunks)
+          @workspace = @workspace.reload(GitStack.current_branch)
           github = @roots.reject { |root| @replayed.include?(root) }
           @replayed = surviving_roots(before, homes)
           @roots = @replayed + github
         end
-        MergedBranches.new(@topology, @trunk_refs).note_finished(@replayed)
+        MergedBranches.new(@workspace).note_finished(@replayed)
         nil
       end
 
@@ -74,7 +71,7 @@ module GitStack
       # Delete the refs of the `homes` branches.
       def prune!(homes)
         homes.keys.each do |branch|
-          wt = @worktrees.holder_of(branch)
+          wt = @workspace.worktrees.holder_of(branch)
           unless wt.empty?
             info "warning: kept '#{branch}': worktree '#{wt}' has it checked out"
             next
@@ -97,19 +94,19 @@ module GitStack
         @replayed.each do |root|
           before.order_branches(root).each { |branch| left[branch] = true unless gone.key?(branch) }
         end
-        left.keys.reject { |branch| left.key?(@topology.parent_of(branch)) }
+        left.keys.reject { |branch| left.key?(@workspace.topology.parent_of(branch)) }
       end
 
       # Returns the skipped branches, one per line, as `Restacker#restack` does.
       def update_stacks!(fetches)
-        restacker = Restacker.new(@topology, @worktrees, @trunk_refs, @original, true, "sync")
+        restacker = Restacker.new(@workspace, true, "sync")
         restacker.refuse_uncommitted!(@replayed, "")
 
         skipped = ""
         @roots.each do |root|
           info "syncing stack rooted at #{cyan(root)}"
           if GitStack.sync_mode_of(root) == "github"
-            intake = GithubIntake.new(root, @topology, @worktrees, @trunk_refs, @original)
+            intake = GithubIntake.new(root, @workspace)
             skipped = "#{skipped}#{intake.take_in!(fetches)}"
           else
             skipped = "#{skipped}#{restacker.restack(root)}"
@@ -124,7 +121,7 @@ module GitStack
         anchor = scope.anchor
         return nil if anchor.empty?
 
-        follow_anchor(anchor, @trunk_refs.ref_of(@topology.trunks.containing(anchor)))
+        follow_anchor(anchor, @workspace.trunk_refs.ref_of(@workspace.topology.trunks.containing(anchor)))
         if scope.outside > 0
           info "note: left #{scope.outside} orphaned stack(s) outside anchor '#{anchor}' alone; run '#{PROG} sync --all' to heal them too"
         end
@@ -138,10 +135,9 @@ module GitStack
       # possible: the anchor is not a stack branch, so nothing of the user's is
       # replayed onto it, and commits on it are theirs to keep.
       #
-      # Checked out -- here, being `@original`, or in another worktree -- it is merged
-      # there, since git refuses to move a branch under a worktree.
-      # Otherwise `update-ref` with the old value, which fails rather than clobbers a
-      # concurrent move.
+      # Checked out, here or in another worktree, it is merged there (see
+      # `Workspace#path_of`). Otherwise `update-ref` with the old value, which fails
+      # rather than clobbers a concurrent move.
       def follow_anchor(anchor, ref)
         behind, ahead = GitStack.ahead_behind(ref, anchor)
         return nil if behind == 0
@@ -152,7 +148,7 @@ module GitStack
           return nil
         end
 
-        wt = anchor == @original ? GitStack.git_out("rev-parse --show-toplevel") : @worktrees.holder_of(anchor)
+        wt = @workspace.path_of(anchor)
         if wt.empty?
           info "fast-forwarding anchor #{cyan(anchor)} to #{cyan(target)}"
           old = GitStack.git_out("rev-parse #{GitStack.branch_ref(anchor)}")
@@ -163,7 +159,7 @@ module GitStack
             info "warning: leaving anchor '#{anchor}' where it is: its worktree '#{wt}' #{busy}"
             return nil
           end
-          shown = anchor == @original ? "" : GitStack.worktree_suffix(wt)
+          shown = anchor == @workspace.home ? "" : GitStack.worktree_suffix(wt)
           info "fast-forwarding anchor #{cyan(anchor)} to #{cyan(target)}#{shown}"
           err = GitStack.git_error("#{GitStack.worktree_at(wt)}merge --ff-only --quiet #{GitStack.sh(ref)}")
         end
