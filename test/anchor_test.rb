@@ -337,3 +337,34 @@ run("parent")
 show("wt-x parent", "git config --get branch.wt-x.stackParent")
 gsq("unanchor wt-x")
 run("track")
+
+section "unanchor leaves the stacks of another anchor on it"
+new_repo
+setup("git branch wt-x && git branch wt-y")
+gsq("anchor wt-x wt-y")
+setup("git checkout -q wt-x")
+gsq("create feat-x")
+setup("git checkout -q wt-y")
+gsq("create feat-y")
+gsq("unanchor wt-x")
+show("feat-y anchor", "git config --get branch.feat-y.stackAnchor")
+
+section "up from an anchor lists its stacks by name, without one whose branch is gone"
+new_repo
+setup("git branch wt-x")
+gsq("anchor wt-x")
+setup("git checkout -q wt-x")
+gsq("create feat-c")
+setup("git checkout -q wt-x")
+gsq("create feat-a")
+setup("git checkout -q wt-x")
+gsq("create feat-b")
+setup("git checkout -q wt-x && git update-ref -d refs/heads/feat-b")
+run("up")
+
+# git reads a key with no "=" as true, and lists it with nothing after the name.
+section "a hand-written stackAnchor without a value is no anchor"
+new_repo
+gsq("create feat-a")
+setup("printf '[branch \"feat-a\"]\\n\\tstackAnchor\\n' | tee -a .git/config")
+run("tree")
