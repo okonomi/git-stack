@@ -23,7 +23,7 @@ module GitStack
     # Every `branch.<name>.stackParent` in one scan, so traversals read children in
     # memory rather than spawning `git` per node.
     def self.scan_parents
-      Git.scan("config --get-regexp '^branch\\..*\\.stackparent$'", true)
+      Git.out("config --get-regexp '^branch\\..*\\.stackparent$'")
     end
 
     # The parent `parent`/`down` answer with: a trunk is its own (the bottom), a

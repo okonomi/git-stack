@@ -198,12 +198,12 @@ module GitStack
         return ""
       end
       unless Git.ok?("rev-parse --verify --quiet #{Git.sh(base)}^{commit}") &&
-             Git.ok?("merge-base --is-ancestor #{Git.sh(base)} #{Branches.ref(branch)}")
+             Git.ancestor?(Git.sh(base), Branches.ref(branch))
         Output.info "'#{branch}': stack base #{base} is not in its history; rebasing onto '#{Branches.label(onto)}'"
         return ""
       end
       mb = onto.empty? ? "" : Git.out("merge-base #{Branches.ref(branch)} #{Git.sh(onto)}")
-      return "" if !mb.empty? && Git.ok?("merge-base --is-ancestor #{Git.sh(base)} #{Git.sh(mb)}")
+      return "" if !mb.empty? && Git.ancestor?(Git.sh(base), Git.sh(mb))
       base
     end
 

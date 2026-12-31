@@ -93,7 +93,7 @@ module GitStack
       # Safe to move only when nothing local would be lost: what git-stack last
       # pushed, or something the remote tip already contains.
       unless local == StackConfig.pushed_of(branch) ||
-             Git.ok?("merge-base --is-ancestor #{Git.sh(local)} #{Git.sh(tip)}")
+             Git.ancestor?(Git.sh(local), Git.sh(tip))
         return "it has commits not on '#{@remote}/#{branch}'; " \
                "run '#{PROG} submit' to push them, or reset it to '#{@remote}/#{branch}'"
       end
@@ -124,7 +124,7 @@ module GitStack
     def record_tip(branch, parent, tip)
       Git.config_write("branch.#{Git.sh(branch)}.stackPushed #{Git.sh(tip)}")
       ref = @trunk_refs.ref_of(parent)
-      on_parent = Git.ok?("merge-base --is-ancestor #{Git.sh(ref)} #{Git.sh(tip)}")
+      on_parent = Git.ancestor?(Git.sh(ref), Git.sh(tip))
       base = on_parent ? "rev-parse #{Git.sh(ref)}" : "merge-base #{Git.sh(ref)} #{Git.sh(tip)}"
       StackConfig.set_base(branch, Git.out(base))
       nil

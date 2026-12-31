@@ -36,7 +36,7 @@ module GitStack
             seen[below] = true
             # In the trunk already, it is a standby branch, not one that landed.
             if AheadBehind.of(ref, below)[1] > 0 && !own_base(below, ref).empty? &&
-               Git.ok?("merge-base --is-ancestor #{Branches.ref(below)} #{Branches.ref(branch)}")
+               Git.ancestor?(Branches.ref(below), Branches.ref(branch))
               merged[below] = part
             end
             below = @topology.parent_of(below)
@@ -142,7 +142,7 @@ module GitStack
     def own_base(branch, ref)
       tip = Branches.ref(branch)
       base = StackConfig.base_of(branch)
-      base = Git.out("merge-base #{tip} #{Git.sh(ref)}") if base.empty? || !Git.ok?("merge-base --is-ancestor #{Git.sh(base)} #{tip}")
+      base = Git.out("merge-base #{tip} #{Git.sh(ref)}") if base.empty? || !Git.ancestor?(Git.sh(base), tip)
       return "" if base.empty? || Git.out("rev-list --count #{Git.sh(base)}..#{tip}") == "0"
 
       base
