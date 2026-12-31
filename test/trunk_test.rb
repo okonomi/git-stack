@@ -169,6 +169,22 @@ setup("git checkout -q feat-b")
 run("sync")
 show("feat-b stackParent", "git config --get branch.feat-b.stackParent")
 
+section "a stack left only in config is drawn under the primary trunk"
+new_repo
+setup("git branch develop")
+gsq("init main develop")
+setup("git config branch.ghost.stackParent gone")
+run("tree")
+
+# The count fails against develop, whose commit cannot be read; main's succeeds.
+section "a trunk whose history cannot be read is not taken for the nearest"
+new_repo
+setup("git checkout -q -b develop"); commit("d.txt", "d1")
+gsq("init main develop")
+setup("git checkout -q main && git checkout -q -b feat-a"); commit("a.txt", "a1")
+setup("rm -f .git/objects/$(git rev-parse develop | sed 's|^..|&/|')")
+run("track")
+
 # An old or hand-written `stackParent` on a trunk: honoured, `tree` would draw
 # the subtree twice and `restack` would rebase a shared trunk. main is advanced
 # first so such a rebase would really move develop.
@@ -209,7 +225,7 @@ run("plant release")
 show("stack.trunk", "git config --get-all stack.trunk | tr '\\n' ' '")
 run("tree")
 # felling a SECONDARY trunk leaves the primary where it was: config order is
-# precedence, and `containing_trunk` breaks ties with the first name
+# precedence, and `Trunks#containing` breaks ties with the first name
 run("fell develop")
 show("stack.trunk", "git config --get-all stack.trunk | tr '\\n' ' '")
 # config only -- the branch itself survives being felled

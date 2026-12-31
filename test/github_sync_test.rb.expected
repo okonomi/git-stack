@@ -192,6 +192,14 @@ done.
 [exit 0]
 feat-a parent: main
 
+### the trunk it goes to is the one its history rests on
+$ git stack sync
+fetching origin
+syncing stack rooted at feat-b
+done.
+[exit 0]
+feat-b parent: develop
+
 ### uncommitted changes do not stop a sync that has only a github stack to look at
 $ git stack sync
 fetching origin

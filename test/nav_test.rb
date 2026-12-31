@@ -150,7 +150,7 @@ show("HEAD", "git branch --show-current")
 # One detached root per trunk, with `tree` and an `up` from each trunk side by
 # side, since the bug was their disagreement (#91). `d-b` is what makes this a
 # real test: with only main's root, drawing everything under the primary trunk
-# -- also `containing_trunk`'s fallback -- would pass.
+# -- also `Trunks#containing`'s fallback -- would pass.
 section "tree and up agree on which trunk a detached root belongs to"
 new_repo
 setup("git branch develop main")
@@ -226,3 +226,15 @@ gsq("create feat-a")
 setup("git config branch.feat-a.stackAnchor wt-x")
 run("down")
 show("HEAD", "git branch --show-current")
+
+section "up refuses to jump from a stack branch to a detached stack"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b")
+setup("git checkout -q main")
+gsq("create other"); gsq("create other-top")
+gsq("parent other")
+setup("git config --unset branch.other.stackParent")
+setup("git checkout -q feat-a")
+run("tree")
+run("up other-top")

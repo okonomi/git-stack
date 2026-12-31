@@ -54,6 +54,19 @@ gsq("create feat-a"); commit("a.txt", "a1")
 setup("(echo dirty > a.txt)")
 run("restack")
 
+# feat-b is behind main but not behind develop, where its history puts it.
+section "nor when the trunk an orphan goes to has nothing new for it"
+new_repo
+setup("git checkout -q -b develop"); commit("d.txt", "d1")
+gsq("init main develop")
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+setup("git branch -f develop feat-a && git branch -D feat-a")
+setup("git checkout -q main"); commit("m.txt", "m1")
+setup("git checkout -q feat-b && echo dirty | tee b.txt")
+run("sync")
+show("feat-b parent", "git config --get branch.feat-b.stackParent")
+
 section "an untracked file does not count as an uncommitted change"
 stack_behind_main
 setup("(echo new > new.txt)")

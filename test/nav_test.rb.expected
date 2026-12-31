@@ -183,3 +183,14 @@ $ git stack down
 Switched to branch 'main'
 [exit 0]
 HEAD: main
+
+### up refuses to jump from a stack branch to a detached stack
+$ git stack tree
+  main (trunk)
+  * feat-a (1 commit(s))
+      feat-b 
+    other-top (parent 'other' is untracked)
+[exit 0]
+$ git stack up other-top
+error: 'other-top' is not stacked directly on 'feat-a'
+[exit 1]
