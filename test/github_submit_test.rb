@@ -137,3 +137,10 @@ ENV["GIT_STACK_GH"] = "/nonexistent/gh"
 run("submit")
 ENV["GIT_STACK_GH"] = $fake
 show("feat-a on origin", "git --git-dir=#{$repo}-origin.git rev-parse --verify --quiet refs/heads/feat-a || echo none")
+
+section "restack of a github stack refuses uncommitted changes too"
+github_stack
+setup("git checkout -q main"); commit("m.txt", "m1")
+setup("git push -q origin main")
+setup("git checkout -q feat-b && echo edit | tee b.txt")
+run("restack")

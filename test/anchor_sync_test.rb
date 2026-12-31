@@ -134,3 +134,34 @@ run("sync")
 show("wt-x == origin/main", 'test "$(git rev-parse wt-x)" = "$(git rev-parse origin/main)" && echo yes || echo no')
 show("feat-a behind origin/main", "git rev-list --count feat-a..origin/main")
 show("local main behind origin/main (untouched)", "git rev-list --count main..origin/main")
+
+section "sync moves the anchor to the trunk it rests on"
+new_repo
+setup("git checkout -q -b develop"); commit("d.txt", "d1")
+gsq("init main develop")
+setup("git checkout -q -b wt-x")
+gsq("anchor wt-x")
+setup("git checkout -q develop"); commit("d2.txt", "d2")
+setup("git checkout -q wt-x")
+run("sync")
+show("wt-x at develop", 'test "$(git rev-parse wt-x)" = "$(git rev-parse develop)" && echo yes || echo no')
+
+section "sync moves the anchor even when it skips a branch"
+new_repo
+setup("git checkout -q -b wt-x")
+gsq("anchor wt-x")
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git checkout -q main"); commit("m.txt", "m1")
+setup("git worktree add -q #{$repo}-wt feat-a && echo edit | tee #{$repo}-wt/a.txt")
+setup("git checkout -q wt-x")
+run("sync")
+show("wt-x behind main", "git rev-list --count wt-x..main")
+
+section "sync warns when git cannot fast-forward the anchor"
+new_repo
+setup("git branch wt-x")
+gsq("anchor wt-x")
+commit("m.txt", "m1")
+setup("git checkout -q wt-x && echo mine | tee m.txt")
+show("it says", "#{$gs} sync 2>&1 | grep warning")
+show("m.txt", "cat m.txt")

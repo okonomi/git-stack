@@ -119,3 +119,24 @@ done.
 wt-x == origin/main: yes
 feat-a behind origin/main: 0
 local main behind origin/main (untouched): 1
+
+### sync moves the anchor to the trunk it rests on
+$ git stack sync
+fast-forwarding anchor wt-x to develop
+done.
+[exit 0]
+wt-x at develop: yes
+
+### sync moves the anchor even when it skips a branch
+$ git stack sync
+syncing stack rooted at feat-a
+warning: skipping 'feat-a': its worktree '<repo>-wt' has uncommitted changes
+fast-forwarding anchor wt-x to main
+error: sync skipped 1 branch(es): feat-a
+Deal with the branches warned about above, then re-run 'git stack sync'.
+[exit 1]
+wt-x behind main: 0
+
+### sync warns when git cannot fast-forward the anchor
+it says: warning: failed to fast-forward anchor 'wt-x' to 'main'. git says:
+m.txt: mine

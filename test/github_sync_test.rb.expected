@@ -191,3 +191,20 @@ syncing stack rooted at feat-a
 done.
 [exit 0]
 feat-a parent: main
+
+### uncommitted changes do not stop a sync that has only a github stack to look at
+$ git stack sync
+fetching origin
+syncing stack rooted at feat-a
+done.
+[exit 0]
+
+### sync that drops a merged branch still takes in the github stack beside it
+Squash commit -- not updating HEAD
+$ git stack sync
+fetching origin
+'solo': already in 'origin/main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'solo'
+syncing stack rooted at feat-b
+done.
+[exit 0]

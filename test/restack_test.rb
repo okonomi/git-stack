@@ -83,3 +83,24 @@ stack_on_rewritten_parent
 setup("git config --unset branch.feat-b.stackBase")
 run("restack")
 show_replayed_on_rewritten_parent
+
+section "restack heals no orphan, neither its own nor another stack's"
+new_repo
+gsq("create gone"); commit("g.txt", "g1")
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git checkout -q main && git branch -D gone")
+gsq("create feat-b"); commit("b.txt", "b1")
+run("restack")
+setup("git checkout -q feat-a")
+run("restack")
+show("feat-a parent", "git config --get branch.feat-a.stackParent")
+
+# A hook that fails on the way back stands in for whatever keeps git from
+# returning; its exit status becomes `git checkout`'s.
+section "restack fails when it cannot return to the branch it started on"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+setup("git checkout -q feat-a"); commit("a2.txt", "a2")
+setup("printf '#!/bin/sh\\ntest \"$(git branch --show-current)\" != feat-a\\n' > .git/hooks/post-checkout && chmod +x .git/hooks/post-checkout")
+run("restack")

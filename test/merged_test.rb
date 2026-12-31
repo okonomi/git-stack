@@ -131,6 +131,14 @@ setup("git checkout -q feat-c")
 run("sync --prune")
 show("branches", "git branch --format='%(refname:short)' | tr '\\n' ' '")
 
+section "sync --prune keeps a branch it cannot move off, and says so"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git checkout -q main && git merge -q --no-ff -m land feat-a"); commit("a.txt", "a2")
+setup("git checkout -q feat-a && echo edit | tee a.txt")
+show("it says", "#{$gs} sync --prune 2>&1 | grep warning")
+show("HEAD", "git branch --show-current")
+
 # Its base still names the old main, so main's commits look like its own.
 section "a standby branch moved up to main by hand is not taken for merged"
 new_repo
