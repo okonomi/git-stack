@@ -81,8 +81,8 @@ gsq("init main develop")
 setup("git checkout -q develop"); commit("d.txt", "d1")
 setup("git checkout -q -b feat-d"); commit("x.txt", "x1")
 setup("git config branch.feat-d.stackParent ''")
-# A blank value reads as empty through `StackConfig.parent_of`, so the scan has to agree;
-# untreated it was a parent named " ".
+# A blank value reads as empty through `Stack::Config.parent_of`, so the scan has to
+# agree; untreated it was a parent named " ".
 setup("git checkout -q -b feat-w develop"); commit("w.txt", "w1")
 setup("git config branch.feat-w.stackParent ' '")
 setup("git checkout -q main")
@@ -225,7 +225,7 @@ run("plant release")
 show("stack.trunk", "git config --get-all stack.trunk | tr '\\n' ' '")
 run("tree")
 # felling a SECONDARY trunk leaves the primary where it was: config order is
-# precedence, and `Trunks#containing` breaks ties with the first name
+# precedence, and `Stack::Trunks#containing` breaks ties with the first name
 run("fell develop")
 show("stack.trunk", "git config --get-all stack.trunk | tr '\\n' ' '")
 # config only -- the branch itself survives being felled

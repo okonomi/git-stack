@@ -139,7 +139,7 @@ module GitStack
         Git::Config.set("stack.trunkUpstream", "true")
         Output.info "set stack.trunkUpstream to true, so github stacks follow the trunk GitHub merges into " \
                     "(this applies to every stack in the repository)"
-      elsif !TrunkRefs.upstream_enabled?
+      elsif !Stack::TrunkRefs.upstream_enabled?
         Output.info "warning: stack.trunkUpstream is false, so this stack restacks onto the local trunk, " \
                     "not the one GitHub merges into; unset it to follow the remote"
       end
@@ -187,7 +187,7 @@ module GitStack
 
       others = topology.children_of(parent).reject { |child| child == moving }
       return nil if others.empty?
-      return nil unless StackConfig.sync_mode_of(parent) == "github"
+      return nil unless Stack::Config.sync_mode_of(parent) == "github"
 
       Output.die("'#{parent}' is in a github stack and already has '#{others[0]}' on it; a github stack must stay linear")
       nil

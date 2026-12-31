@@ -9,10 +9,10 @@ module GitStack
     class Restack < Command
       def run
         original = Git::Head.branch
-        topology = Repository.load_topology(Trunks.load)
+        topology = Stack::Repository.load_topology(Stack::Trunks.load)
         root = topology.stack_root(original)
-        workspace = Workspace.new(topology, Git::Worktrees.load(original), TrunkRefs.load(topology.trunks), original)
-        restacker = Restacker.new(workspace, false, "restack")
+        workspace = Stack::Workspace.new(topology, Git::Worktrees.load(original), Stack::TrunkRefs.load(topology.trunks), original)
+        restacker = Stack::Restacker.new(workspace, false, "restack")
         restacker.refuse_uncommitted!([root], "")
 
         # A github stack is replayed too: asked for by name, it is the user's call, and
@@ -21,7 +21,7 @@ module GitStack
         skipped = restacker.restack(root)
 
         Git::Head.return_to!(original, "restack")
-        Restacker.report_skipped!(skipped, "restack")
+        Stack::Restacker.report_skipped!(skipped, "restack")
         info green("done.")
         nil
       end

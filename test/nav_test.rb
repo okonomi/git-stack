@@ -150,7 +150,7 @@ show("HEAD", "git branch --show-current")
 # One detached root per trunk, with `tree` and an `up` from each trunk side by
 # side, since the bug was their disagreement (#91). `d-b` is what makes this a
 # real test: with only main's root, drawing everything under the primary trunk
-# -- also `Trunks#containing`'s fallback -- would pass.
+# -- also `Stack::Trunks#containing`'s fallback -- would pass.
 section "tree and up agree on which trunk a detached root belongs to"
 new_repo
 setup("git branch develop main")

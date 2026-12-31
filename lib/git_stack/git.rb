@@ -2,7 +2,7 @@
 
 module GitStack
   # Running git. Every git command goes through here but the two that need both the
-  # output and the status: `Push.run`'s push, and the writes in `Config`.
+  # output and the status: `Stack::Push.run`'s push, and the writes in `Config`.
   #
   # Need the output: `out`, or `out!` where a failure must stop the run. Need only
   # success: `ok?`, or `run` when git's own messages should reach the user (only

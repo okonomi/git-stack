@@ -31,10 +31,10 @@ module GitStack
       # The branches from the stack's root up to `branch`. Dies unless `branch` is in a
       # github stack.
       def github_path_to(branch)
-        topology = Repository.load_topology(Trunks.load)
+        topology = Stack::Repository.load_topology(Stack::Trunks.load)
         die("'#{branch}' is not in a stack; check out a branch of a github stack to merge") unless topology.tracked?(branch)
         root = topology.stack_root(branch)
-        unless StackConfig.sync_mode_of(root) == "github"
+        unless Stack::Config.sync_mode_of(root) == "github"
           die("'#{PROG} merge' needs a github stack; merge on your hosting service, then run '#{PROG} sync'")
         end
         die("github mode needs the GitHub CLI; install gh (https://cli.github.com) and run 'gh auth login'") unless Github.available?
@@ -46,14 +46,14 @@ module GitStack
       def refuse_unpushed!(path)
         path.each do |name|
           tip = Git.out("rev-parse #{Git::Branches.ref(name)}")
-          die("'#{name}' has commits git-stack has not pushed; run '#{PROG} submit' first") unless tip == StackConfig.pushed_of(name)
+          die("'#{name}' has commits git-stack has not pushed; run '#{PROG} submit' first") unless tip == Stack::Config.pushed_of(name)
         end
         nil
       end
 
       # Returns the status GitHub answers with.
       def ask_to_merge!(number, branch)
-        out = Github.api("-X PUT #{Github::REPO}/pulls/#{number}/merge-async -f #{Git.sh("sha=#{StackConfig.pushed_of(branch)}")} " \
+        out = Github.api("-X PUT #{Github::REPO}/pulls/#{number}/merge-async -f #{Git.sh("sha=#{Stack::Config.pushed_of(branch)}")} " \
                          "--jq #{Git.sh(".status + \"\\t\" + (.details.message // \"\")")}")
         status = Rows.field(out, 0)
         die("GitHub refused to merge ##{number}: #{Rows.field(out, 1)}") if status == "failed"

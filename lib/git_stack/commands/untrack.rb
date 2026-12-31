@@ -6,7 +6,7 @@ module GitStack
     class Untrack < Command
       def run
         branch = Git::Head.branch
-        StackConfig.untrack!(branch)
+        Stack::Config.untrack!(branch)
         info "'#{branch}' is no longer tracked in a stack"
         nil
       end

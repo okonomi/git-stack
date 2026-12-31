@@ -8,16 +8,16 @@ module GitStack
         @want = Operands.arg0(args)
         # Where the command starts; `run` fills these in.
         @branch = ""
-        @trunks = Trunks.new([""])
+        @trunks = Stack::Trunks.new([""])
         @anchored = false
         nil
       end
 
       def run
         @branch = Git::Head.branch
-        @trunks = Trunks.load
+        @trunks = Stack::Trunks.load
         # An anchor has no children in the graph; its stacks stand in for them.
-        @anchored = Anchors.configured.include?(@branch)
+        @anchored = Stack::Anchors.configured.include?(@branch)
 
         if @want.empty?
           step_up
@@ -56,26 +56,26 @@ module GitStack
       end
 
       def anchor_roots
-        topology = Repository.load_topology(@trunks)
-        AnchorMemberships.load.stacks_on(@branch, topology)
+        topology = Stack::Repository.load_topology(@trunks)
+        Stack::AnchorMemberships.load.stacks_on(@branch, topology)
       end
 
       # The branches the menu offers: the recorded children, plus, for a trunk, the
       # detached roots `tree` draws under it -- stacks whose parent was untracked or
-      # deleted (#85). Only the roots `Trunks#containing` assigns to this trunk, as
+      # deleted (#85). Only the roots `Stack::Trunks#containing` assigns to this trunk, as
       # `Tree` places them, or `up` from `main` would check out a stack built on
       # `develop` (#91).
       #
       # Live roots only: a phantom would reach `Git::Head.checkout!` and fail in git's
-      # words, not ours. `Trunks#containing` runs last because it costs a `rev-list`
-      # per trunk.
+      # words, not ours. `Stack::Trunks#containing` runs last because it costs a
+      # `rev-list` per trunk.
       #
       # `select`/`concat` are safe here only because both receivers are inferred as
       # `Array[String]`. Off a concrete receiver they compile and pass
       # `spin test`, then die in the shipped binary; test/binary_test.sh drives this
       # path on the compiled artifact.
       def menu_children
-        topology = Repository.load_topology(@trunks)
+        topology = Stack::Repository.load_topology(@trunks)
         children = topology.children_of(@branch)
         return children unless @trunks.member?(@branch)
 
@@ -85,10 +85,10 @@ module GitStack
 
       # What `up <name>` accepts: the menu's list plus every other trunk's detached
       # roots. Naming a branch is not the silent jump the menu's
-      # `Trunks#containing` gate prevents, and refusing a row `tree` drew would bring
-      # #85 back.
+      # `Stack::Trunks#containing` gate prevents, and refusing a row `tree` drew would
+      # bring #85 back.
       def named_children
-        topology = Repository.load_topology(@trunks)
+        topology = Stack::Repository.load_topology(@trunks)
         children = topology.children_of(@branch)
         return children unless @trunks.member?(@branch)
 

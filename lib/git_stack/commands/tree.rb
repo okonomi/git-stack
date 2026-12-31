@@ -5,9 +5,9 @@ module GitStack
     # Draw every stack under the trunk it rests on.
     class Tree < Command
       def run
-        trunks = Trunks.load
+        trunks = Stack::Trunks.load
         @cur = Git::Head.branch_or_empty
-        @snapshot = Repository.load_snapshot(trunks)
+        @snapshot = Stack::Repository.load_snapshot(trunks)
         place_roots(trunks)
         place_anchors(trunks)
 
@@ -23,10 +23,10 @@ module GitStack
 
       private
 
-      # Detached roots are drawn under the trunk `Trunks#containing` assigns them --
-      # the answer `up`'s menu uses, so a trunk never shows a choice its menu refuses
-      # (#91). Resolved once per root, before `run` goes through the trunks; asking
-      # there would cost trunks^2 x roots `rev-list`s.
+      # Detached roots are drawn under the trunk `Stack::Trunks#containing` assigns
+      # them -- the answer `up`'s menu uses, so a trunk never shows a choice its menu
+      # refuses (#91). Resolved once per root, before `run` goes through the trunks;
+      # asking there would cost trunks^2 x roots `rev-list`s.
       #
       # Parallel arrays rather than a Hash or a packed index, both of which widened
       # `print_order` and its callees to untyped.
@@ -42,9 +42,9 @@ module GitStack
       # Anchors are drawn under the trunk their history rests on, as detached roots
       # are, with the stacks that record them one level further in.
       def place_anchors(trunks)
-        @anchors = Anchors.live
+        @anchors = Stack::Anchors.live
         @anchor_homes = @anchors.map { |anchor| trunks.containing(anchor) }
-        @memberships = AnchorMemberships.load
+        @memberships = Stack::AnchorMemberships.load
         nil
       end
 
@@ -93,7 +93,7 @@ module GitStack
         up = @snapshot.upstream_of(trunk)
         behind, _ahead = Git::AheadBehind.of(up.empty? ? "refs/heads/#{trunk}" : up, anchor)
         label = dim("(anchor)")
-        if !has_stacks && StackConfig.anchor_used?(anchor)
+        if !has_stacks && Stack::Config.anchor_used?(anchor)
           label = green("(anchor, done)")
         elsif behind > 0
           label = yellow("(anchor, #{behind} behind; run `#{PROG} sync`)")
@@ -106,7 +106,7 @@ module GitStack
       def print_order(root, base)
         @snapshot.topology.each_preorder(root) do |branch, depth|
           # Only a root says its mode: every branch below shares it.
-          tag = depth == 0 && StackConfig.sync_mode_of(branch) == "github" ? cyan("[github]") : ""
+          tag = depth == 0 && Stack::Config.sync_mode_of(branch) == "github" ? cyan("[github]") : ""
           print_branch_row(branch, depth + base, tag)
         end
         nil
@@ -117,7 +117,7 @@ module GitStack
         extra = progress(branch)
         # A row whose parent is not drawn above it must say where it really rests, or
         # the subtree looks like it belongs to the trunk.
-        note = ParentNote.of(branch, @snapshot.topology)
+        note = Stack::ParentNote.of(branch, @snapshot.topology)
         unless note.empty?
           extra = extra.empty? ? note : "#{extra} #{note}"
         end

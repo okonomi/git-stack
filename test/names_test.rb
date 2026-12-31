@@ -33,3 +33,6 @@ section "every function is in a class"
 # files nest their class once more.
 print `cd '#{$root}' && grep -rnE '^(  )?def ' lib bin`
 print `cd '#{$root}' && grep -rn '^    def ' lib/git_stack/*/`
+
+section "git/ knows nothing of stacks"
+print `cd '#{$root}' && grep -rnE '(Stack::|Github|Commands::|Cli)' lib/git_stack/git.rb lib/git_stack/git | grep -vE '^[^:]*:[0-9]+: *#'`

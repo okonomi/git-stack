@@ -2,7 +2,7 @@
 
 module GitStack
   module Commands
-    # Bring the stacks `Scope` names up to date with what they rest on: fetch,
+    # Bring the stacks `Stack::Scope` names up to date with what they rest on: fetch,
     # drop the merged branches, heal the orphans, restack, and move the anchor it runs
     # under up to its trunk.
     class Sync < Command
@@ -19,24 +19,24 @@ module GitStack
       def run
         original = Git::Head.branch
         # Planned from one pre-heal snapshot; the heal rewrites config only.
-        topology = Repository.load_topology(Trunks.load)
-        scope = Scope.for_sync(topology, original, @all)
+        topology = Stack::Repository.load_topology(Stack::Trunks.load)
+        scope = Stack::Scope.for_sync(topology, original, @all)
         worktrees = Git::Worktrees.load(original)
-        upstreams = TrunkRefs.rows(topology.trunks.names)
+        upstreams = Stack::TrunkRefs.rows(topology.trunks.names)
         fetches = Git::Fetches.new
         fetches.fetch_trunks(upstreams)
-        @workspace = Workspace.new(topology, worktrees, TrunkRefs.from_rows(upstreams), original)
+        @workspace = Stack::Workspace.new(topology, worktrees, Stack::TrunkRefs.from_rows(upstreams), original)
 
         # A github stack is moved to its remote's tips, with a check of its own, and
         # learns from GitHub what has merged. The others are replayed here.
         @roots = scope.roots
-        @replayed = @roots.reject { |root| StackConfig.sync_mode_of(root) == "github" }
+        @replayed = @roots.reject { |root| Stack::Config.sync_mode_of(root) == "github" }
         drop_merged!
         skipped = update_stacks!(fetches)
 
         Git::Head.return_to!(@workspace.home, "sync")
         advance_anchor(scope)
-        Restacker.report_skipped!(skipped, "sync")
+        Stack::Restacker.report_skipped!(skipped, "sync")
         info green("done.")
         nil
       end
@@ -48,7 +48,7 @@ module GitStack
       # and not a copy made before. `run`'s `scope` stays as planned: only its anchor and
       # its count of orphans are read later.
       def drop_merged!
-        homes = MergedBranches.new(@workspace).drop!(@replayed)
+        homes = Stack::MergedBranches.new(@workspace).drop!(@replayed)
         unless homes.empty?
           @prune ? prune!(homes) : tell_how_to_prune(homes)
           before = @workspace.topology
@@ -58,7 +58,7 @@ module GitStack
           @replayed = surviving_roots(before, homes)
           @roots = @replayed + github
         end
-        MergedBranches.new(@workspace).note_finished(@replayed)
+        Stack::MergedBranches.new(@workspace).note_finished(@replayed)
         nil
       end
 
@@ -97,15 +97,15 @@ module GitStack
         left.keys.reject { |branch| left.key?(@workspace.topology.parent_of(branch)) }
       end
 
-      # Returns the skipped branches, one per line, as `Restacker#restack` does.
+      # Returns the skipped branches, one per line, as `Stack::Restacker#restack` does.
       def update_stacks!(fetches)
-        restacker = Restacker.new(@workspace, true, "sync")
+        restacker = Stack::Restacker.new(@workspace, true, "sync")
         restacker.refuse_uncommitted!(@replayed, "")
 
         skipped = ""
         @roots.each do |root|
           info "syncing stack rooted at #{cyan(root)}"
-          if StackConfig.sync_mode_of(root) == "github"
+          if Stack::Config.sync_mode_of(root) == "github"
             intake = Github::Intake.new(root, @workspace)
             skipped = "#{skipped}#{intake.take_in!(fetches)}"
           else
@@ -136,8 +136,8 @@ module GitStack
       # replayed onto it, and commits on it are theirs to keep.
       #
       # Checked out, here or in another worktree, it is merged there (see
-      # `Workspace#path_of`). Otherwise `update-ref` with the old value, which fails
-      # rather than clobbers a concurrent move.
+      # `Stack::Workspace#path_of`). Otherwise `update-ref` with the old value, which
+      # fails rather than clobbers a concurrent move.
       def follow_anchor(anchor, ref)
         behind, ahead = Git::AheadBehind.of(ref, anchor)
         return nil if behind == 0

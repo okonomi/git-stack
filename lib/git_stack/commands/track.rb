@@ -11,16 +11,16 @@ module GitStack
 
       def run
         branch = Git::Head.branch
-        trunks = Trunks.load
+        trunks = Stack::Trunks.load
         die("cannot track trunk '#{branch}'") if trunks.member?(branch)
-        Anchors.refuse_child!(branch, "track")
+        Stack::Anchors.refuse_child!(branch, "track")
         # The trunk its history rests on, not just the primary.
         parent = @named_parent.empty? ? trunks.containing(branch) : @named_parent
-        Anchors.refuse_parent!(parent)
-        topology = Repository.load_topology(trunks)
+        Stack::Anchors.refuse_parent!(parent)
+        topology = Stack::Repository.load_topology(trunks)
         Github.refuse_fork!(topology, parent, branch)
         topology.validate_new_parent!(branch, parent, "tracking it")
-        StackConfig.reparent!(branch, parent, "failed to track '#{branch}'")
+        Stack::Config.reparent!(branch, parent, "failed to track '#{branch}'")
         info "tracking '#{branch}' on top of '#{parent}'"
         nil
       end

@@ -20,24 +20,24 @@ module GitStack
 
       private
 
-      # Unlike `Trunks.report`, registers a detection: recording the trunk is `init`'s
-      # job.
+      # Unlike `Stack::Trunks.report`, registers a detection: recording the trunk is
+      # `init`'s job.
       def list_trunks
-        info "trunk(s): #{Trunks.load.names.join(", ")}"
+        info "trunk(s): #{Stack::Trunks.load.names.join(", ")}"
         nil
       end
 
       def replace_trunks!
         # Exact stored names (see `Git::Branches.exist?`): a loose match let
         # `init main Main` store one branch as two trunks. Not deduped by commit
-        # either, since `Trunks#containing` supports trunks at the same commit.
+        # either, since `Stack::Trunks#containing` supports trunks at the same commit.
         refs = Git::Branches.all
         @names.each do |name|
           die("branch '#{name}' does not exist") unless refs.include?(name)
         end
-        Trunks.check_repeats!(@names)
+        Stack::Trunks.check_repeats!(@names)
 
-        Trunks.save(@names)
+        Stack::Trunks.save(@names)
         info "trunk set to #{@names.join(", ")}"
         nil
       end
