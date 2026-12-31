@@ -263,6 +263,50 @@ setup("git push -q origin main")
 setup("git checkout -q feat-b && echo edit | tee b.txt")
 run("sync")
 
+# local-a and pushed-b, both on the anchor wt-x, with pushed-b in github mode and
+# checked out. On the remote, main has moved on and pushed-b was rebased onto it, so a
+# sync replays local-a, then takes in pushed-b.
+def github_stack_beside_a_replayed_one
+  new_repo
+  ENV["FAKE_GH"] = new_dir
+  setup("git init -q --bare -b main #{origin}")
+  setup("git remote add origin #{origin}")
+  setup("git push -q -u origin main")
+  setup("git branch wt-x")
+  gsq("anchor wt-x")
+  setup("git checkout -q wt-x")
+  gsq("create local-a"); commit("a.txt", "a1")
+  setup("git checkout -q wt-x")
+  gsq("create pushed-b"); commit("b.txt", "b1")
+  gsq("mode github")
+  gsq("submit")
+  setup("git clone -q #{origin} #{other}")
+  setup("(cd #{other} && git config user.email gh@example.com && git config user.name GitHub && " \
+        "echo m1 > m.txt && git add m.txt && git commit -qm m1 && git push -q origin main && " \
+        "git checkout -q pushed-b && git rebase -q main && " \
+        "echo theirs > n.txt && git add n.txt && git commit -qm n1 && git push -q -f origin pushed-b)")
+end
+
+def where_both_are
+  show("HEAD", "git branch --show-current")
+  show("local-a", "git log --format=%s local-a | tr '\\n' ' '")
+  show("pushed-b", "git log --format=%s pushed-b | tr '\\n' ' '")
+end
+
+section "sync moves the current branch, not the one it replayed before it"
+github_stack_beside_a_replayed_one
+run("sync")
+where_both_are
+show("status", "git status --short")
+
+section "a file in the way of the current branch's remote tip, after a replay"
+github_stack_beside_a_replayed_one
+setup("(echo mine > n.txt)")
+# Not `run`: the reason it prints is git's own wording.
+gsq("sync")
+where_both_are
+show("n.txt", "cat n.txt")
+
 section "sync that drops a merged branch still takes in the github stack beside it"
 submitted_stack
 setup("git checkout -q main && git branch -D feat-a")
