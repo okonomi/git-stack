@@ -43,17 +43,13 @@ module GitStack
       #     so without the strip it parsed differently on the last line.
       def load(scan)
         Rows.unpack(scan).each do |line|
-          space = line.index(" ")
-          next if space.nil?
-
-          key = line[0...space]
-          value = line[(space + 1)..-1].strip
-          next if value.empty?
+          key, value = line.split(" ", 2)
+          next if value.nil? || value.strip.empty?
 
           name = key.sub(/^branch\./, "").sub(/\.stackparent$/, "")
           next if trunk?(name)
 
-          @parents[name] = value
+          @parents[name] = value.strip
         end
         index_children
         nil
@@ -66,7 +62,7 @@ module GitStack
       # True when `name` records a parent. Says nothing about the ref (that is
       # `branch?`); a trunk answers false.
       def tracked?(name)
-        !@parents[name].nil?
+        @parents.key?(name)
       end
 
       # Reset first: rows are appended, so a second `load` would list every child
@@ -82,8 +78,7 @@ module GitStack
 
       # "" when none is recorded, which is always the case for a trunk.
       def parent_of(branch)
-        parent = @parents[branch]
-        parent.nil? ? "" : parent
+        @parents[branch] || ""
       end
 
       # The sorted children of `branch`.
@@ -122,7 +117,7 @@ module GitStack
       # `order` without depths, for callers that traverse but never render. Decoded
       # from `order` so the two cannot disagree on order or on cycles.
       def order_branches(root)
-        order(root).split("\n").map { |line| order_line_branch(line) }.reject { |name| name.empty? }
+        order(root).split("\n").map { |line| order_line_branch(line) }.reject(&:empty?)
       end
 
       # Yields (branch, depth) in pre-order, so the packed rows never leave this class.
@@ -211,7 +206,7 @@ module GitStack
 
       # `roots` followed by each of `extra` not already inside an earlier subtree.
       def with_roots(roots, extra)
-        acc = roots.map { |root| root }
+        acc = roots.dup
         covered = Set.new
         roots.each { |root| covered.merge(order_branches(root)) }
         extra.each do |name|

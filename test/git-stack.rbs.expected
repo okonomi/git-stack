@@ -8,7 +8,7 @@ class GitStack::Output
   def self.paint: (String, String?) -> String?
   def self.bold: (String?) -> String?
   def self.dim: (String) -> String?
-  def self.green: (String?) -> String?
+  def self.green: (String) -> String?
   def self.yellow: (String) -> String?
   def self.cyan: (String?) -> String?
   def self.red: (String) -> String?
@@ -17,15 +17,15 @@ class GitStack::Output
 end
 
 class GitStack::Rows
-  def self.head: (String?) -> String?
+  def self.head: (String) -> String?
   def self.tail: (String?) -> String?
   def self.pack: (Array[String]) -> String
   def self.unpack: (String?) -> Array[String]
-  def self.field: (String?, Integer) -> String?
+  def self.field: (String, Integer) -> String
 end
 
 class GitStack::Operands
-  def self.arg0: (Array[String]?) -> String?
+  def self.arg0: (Array[String]?) -> String
   def self.flag?: (Array[String]?, String) -> bool
   def self.first_operand: (Array[String]?) -> String
   def self.operand?: (String) -> bool
@@ -62,11 +62,11 @@ end
 class GitStack::Git::Branches
   def self.ref: (String?) -> String
   def self.stored_name: (String) -> String
-  def self.name_taken?: (String?) -> bool
+  def self.name_taken?: (String) -> bool
   def self.exist?: (String?) -> bool
   def self.all: () -> Set
   def self.names: () -> Array[String]
-  def self.label: (String?) -> String
+  def self.label: (String) -> String
 end
 
 class GitStack::Git::Fetches
@@ -103,13 +103,13 @@ end
 
 class GitStack::Github
   def self.api: (String) -> String
-  def self.open_pr: (String, String) -> String?
+  def self.open_pr: (String, String) -> String
   def self.pr_fill_title: (String, String) -> String?
   def self.pr_fill_body: (String) -> String
   def self.pr!: (String, String, String, String) -> String?
   def self.pr_list: (Array[String]) -> String
   def self.stack!: (Array[String]) -> nil
-  def self.last_pr: (String, String) -> String?
+  def self.last_pr: (String, String) -> String
   def self.follow_trunk_upstream: () -> nil
   def self.register!: (GitStack::Stack::Topology, Array[String]) -> nil
   def self.command: () -> String
@@ -197,25 +197,25 @@ end
 
 class GitStack::Stack::Config
   def self.parent_of: (String?) -> String
-  def self.set_parent: (String?, String?) -> bool
-  def self.clear_parent: (String?) -> bool
+  def self.set_parent: (String, String?) -> bool
+  def self.clear_parent: (String) -> bool
   def self.scan_parents: () -> String
   def self.effective_parent: (String, GitStack::Stack::Trunks) -> String?
   def self.base_of: (String) -> String
-  def self.set_base: (String?, String) -> bool
-  def self.clear_base: (String?) -> bool
-  def self.record_tip_base: (String?, String) -> nil
+  def self.set_base: (String, String) -> bool
+  def self.clear_base: (String) -> bool
+  def self.record_tip_base: (String, String) -> nil
   def self.record_reparent_base: (String, String?) -> nil
   def self.reparent!: (String, String?, String) -> nil
   def self.reparent_past!: (String, String, String?) -> nil
   def self.anchor_of: (String?) -> String
-  def self.set_anchor: (String?, String) -> bool
+  def self.set_anchor: (String, String) -> bool
   def self.mark_anchor_used: (String) -> bool
   def self.anchor_used?: (String) -> bool
   def self.sync_mode_of: (String?) -> String
-  def self.set_sync_mode: (String?, String?) -> bool
+  def self.set_sync_mode: (String, String) -> bool
   def self.pushed_of: (String) -> String
-  def self.untrack!: (String?) -> nil
+  def self.untrack!: (String) -> nil
 end
 
 class GitStack::Stack::ParentNote
@@ -340,7 +340,7 @@ class GitStack::Commands::Command
   def info: (String?) -> nil
   def die: (String) -> nil
   def bold: (String?) -> String?
-  def green: (String?) -> String?
+  def green: (String) -> String?
   def cyan: (String?) -> String?
   def yellow: (String) -> String?
   def dim: (String) -> String?
@@ -516,7 +516,7 @@ class GitStack::Commands::Merge < GitStack::Commands::Command
   def run: () -> nil
   private def github_path_to: (String) -> Array[String]?
   private def refuse_unpushed!: (Array[String]?) -> nil
-  private def ask_to_merge!: (String?, String) -> String?
+  private def ask_to_merge!: (String?, String) -> String
 end
 
 class GitStack::Commands::Version < GitStack::Commands::Command

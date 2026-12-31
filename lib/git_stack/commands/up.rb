@@ -44,7 +44,7 @@ module GitStack
         die("no branch stacked on top of '#{@branch}'") if children.empty?
 
         if children.length == 1
-          Git::Head.checkout!(children[0])
+          Git::Head.checkout!(children.first)
           return nil
         end
 

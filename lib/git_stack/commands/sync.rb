@@ -70,7 +70,7 @@ module GitStack
 
       # Delete the refs of the `homes` branches.
       def prune!(homes)
-        homes.keys.each do |branch|
+        homes.each_key do |branch|
           wt = @workspace.worktrees.holder_of(branch)
           unless wt.empty?
             info "warning: kept '#{branch}': worktree '#{wt}' has it checked out"

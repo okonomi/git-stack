@@ -4,7 +4,7 @@ module GitStack
   # Reading a command's arguments, flags and operands mixed as they were typed.
   class Operands
     def self.arg0(args)
-      args.empty? ? "" : args[0]
+      args.first || ""
     end
 
     # Command-level flags arrive mixed in with the operands (see `Cli::COMMAND_FLAGS`).
@@ -18,8 +18,7 @@ module GitStack
     # Not `first`: Spinel then types it by every `first` in the program, and it widens
     # to untyped.
     def self.first_operand(args)
-      name = args.find { |a| operand?(a) }
-      name.nil? ? "" : name
+      args.find { |a| operand?(a) } || ""
     end
 
     # The one definition of a positional, shared with `Cli#validate_args!` so a command

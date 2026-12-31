@@ -120,8 +120,7 @@ module GitStack
       # The path of the other worktree holding `branch`, or "" when it is free to
       # check out here.
       def holder_of(branch)
-        path = @held[branch]
-        path.nil? ? "" : path
+        @held[branch] || ""
       end
     end
   end

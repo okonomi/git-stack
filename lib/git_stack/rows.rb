@@ -19,7 +19,7 @@ module GitStack
       tab = line.index("\t")
       return "" if tab.nil?
 
-      line[(tab + 1)..-1]
+      line[(tab + 1)..]
     end
 
     # A list packed one entry per line, wherever it has to be a hash value: Spinel
@@ -30,18 +30,17 @@ module GitStack
     # `reject`, `sort` and `each_slice` downstream need. `pack([])` is "", not "\n", so
     # a round trip is a no-op.
     def self.pack(lines)
-      lines.map { |line| "#{line}\n" }.join("")
+      lines.map { |line| "#{line}\n" }.join
     end
 
     def self.unpack(packed)
-      packed.split("\n").reject { |line| line.empty? }
+      packed.split("\n").reject(&:empty?)
     end
 
     # Field `index` of a tab-separated row, or "" past its end. One field at a time,
     # not `split` mapped over the rows: an array of arrays widens under Spinel.
     def self.field(row, index)
-      fields = row.split("\t")
-      index < fields.length ? fields[index] : ""
+      row.split("\t")[index] || ""
     end
   end
 end

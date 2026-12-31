@@ -16,10 +16,10 @@ module GitStack
         remote = "" if remote == "."
         return remote unless remote.empty?
 
-        remotes = Git.out("remote").split("\n").map { |line| line.strip }.reject { |name| name.empty? }
+        remotes = Git.out("remote").split("\n").map(&:strip).reject(&:empty?)
         return "origin" if remotes.include?("origin")
 
-        remotes.length == 1 ? remotes[0] : ""
+        remotes.length == 1 ? remotes.first : ""
       end
 
       # Push `branch` to the same name on `remote`, never with a bare `--force`.
@@ -57,7 +57,7 @@ module GitStack
         end
 
         lines = Rows.unpack(out)
-        lines.empty? ? "git push failed" : lines[lines.length - 1].strip
+        lines.empty? ? "git push failed" : lines.last.strip
       end
     end
   end
