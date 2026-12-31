@@ -93,3 +93,20 @@ error: 'main' is not in a stack; check out a branch of the stack to submit
 $ git stack submit
 error: 'wt-x' is not in a stack; check out a branch of the stack to submit
 [exit 1]
+
+### submit refuses an untracked branch
+$ git stack submit
+error: 'loose' is not in a stack; check out a branch of the stack to submit
+[exit 1]
+
+### submit leaves out a branch whose ref is gone
+$ git stack submit
+submitting stack rooted at feat-a
+pushed feat-a to origin (new branch)
+done.
+[exit 0]
+
+### submit refuses an anchor that records a parent
+$ git stack submit
+error: 'wt-x' is not in a stack; check out a branch of the stack to submit
+[exit 1]

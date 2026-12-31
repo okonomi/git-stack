@@ -106,3 +106,37 @@ run("drop")
 show("feat-a stackParent (untracked)", "git config --get branch.feat-a.stackParent")
 show("feat-b stackParent", "git config --get branch.feat-b.stackParent")
 show("HEAD", "git branch --show-current")
+
+# main has moved, so the splice replays feat-b, which leaves HEAD there.
+section "dropping an unmerged branch passes its commits on, and returns to where it ran"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+setup("git checkout -q main"); commit("m.txt", "m1")
+run("drop feat-a")
+show("feat-b above main", "git log --format=%s main..feat-b | tr '\\n' ' '")
+show("HEAD", "git branch --show-current")
+
+section "drop with no argument needs a branch checked out"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git checkout -q --detach")
+run("drop")
+
+# git's reason names the worktree in words that differ between versions, so only
+# the outcome shows.
+section "drop --delete fails when git keeps the branch, which is spliced all the same"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git checkout -q main && git worktree add -q #{$repo}-wt feat-a")
+show("exit", "#{$gs} drop feat-a --delete >/dev/null 2>&1; echo $?")
+show("feat-a stackParent (untracked)", "git config --get branch.feat-a.stackParent")
+
+# With the branch on a remote, `git checkout feat-a` would create it again.
+section "drop --delete of the current branch does not bring it back from its remote"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git init -q --bare #{$repo}-origin.git && git remote add origin #{$repo}-origin.git && git push -q origin feat-a")
+run("drop --delete")
+show("feat-a exists", "git show-ref --verify --quiet refs/heads/feat-a && echo yes || echo no")
+show("HEAD", "git branch --show-current")

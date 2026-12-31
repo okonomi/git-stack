@@ -83,6 +83,26 @@ gsq("mode github")
 gsq("create feat-c"); commit("c.txt", "c1")
 run("merge")
 
+section "merge from a lower branch does not mind what is above it"
+submitted_stack
+commit("b2.txt", "b2")
+setup("git checkout -q feat-a")
+run("merge")
+
+section "merge refuses a pushed branch with no pull request"
+submitted_stack
+gsq("create feat-c"); commit("c.txt", "c1")
+setup("git config branch.feat-c.stackPushed $(git rev-parse feat-c)")
+run("merge")
+
+section "merge needs a branch of a stack, and gh"
+submitted_stack
+ENV["GIT_STACK_GH"] = "/nonexistent/gh"
+run("merge")
+ENV["GIT_STACK_GH"] = $fake
+setup("git checkout -q main")
+run("merge")
+
 section "sync takes in a merge: drops the merged branch, follows GitHub's rebase"
 submitted_stack
 github_merges_bottom

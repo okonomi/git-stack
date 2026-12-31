@@ -149,3 +149,9 @@ stack #3: #1 #2
 $ git stack submit
 error: 'feat-a' has no commits of its own; GitHub cannot open a pull request for it
 [exit 1]
+
+### submit of a github stack needs gh, before it pushes anything
+$ git stack submit
+error: github mode needs the GitHub CLI; install gh (https://cli.github.com) and run 'gh auth login'
+[exit 1]
+feat-a on origin: none

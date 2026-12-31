@@ -130,3 +130,10 @@ commit("m.txt", "m2")
 setup("git push -q origin feat-a:main")
 gsq("mode github")
 run("submit")
+
+section "submit of a github stack needs gh, before it pushes anything"
+github_stack
+ENV["GIT_STACK_GH"] = "/nonexistent/gh"
+run("submit")
+ENV["GIT_STACK_GH"] = $fake
+show("feat-a on origin", "git --git-dir=#{$repo}-origin.git rev-parse --verify --quiet refs/heads/feat-a || echo none")
