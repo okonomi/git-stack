@@ -5,7 +5,7 @@ module GitStack
     args.empty? ? "" : args[0]
   end
 
-  # Command-level flags arrive mixed in with the operands (see COMMAND_FLAGS).
+  # Command-level flags arrive mixed in with the operands (see `Cli::COMMAND_FLAGS`).
   def self.has_flag?(args, flag)
     args.include?(flag)
   end
@@ -17,7 +17,7 @@ module GitStack
     name.nil? ? "" : name
   end
 
-  # The one definition of a positional, shared with `validate_args!` so a command
+  # The one definition of a positional, shared with `Cli#validate_args!` so a command
   # line is never rejected for an argument the command would not read. `""` names
   # no branch.
   def self.operand?(arg)

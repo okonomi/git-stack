@@ -116,12 +116,6 @@ module GitStack
   def self.scope_anchor: (String, Array[String]) -> String
   def self.report_skipped!: (String, String) -> nil
   def self.return_home!: (String, String) -> nil
-  def self.flag_owner: (String) -> String?
-  def self.command_flag?: (String) -> bool
-  def self.max_operands: (String?) -> Integer
-  def self.validate_args!: (String?, Array[String]?) -> nil
-  def self.parse_global_flags: (Array[String]) -> String
-  def self.main: (Array[String]?) -> nil
 end
 
 class GitStack::Trunks
@@ -484,5 +478,16 @@ end
 
 class GitStack::Commands::Help < GitStack::Commands::Command
   def run: () -> nil
+end
+
+class GitStack::Cli
+  @argv: Array[String]
+  def initialize: (Array[String]?) -> void
+  def run: () -> nil
+  private def flag_owner: (String) -> String?
+  private def command_flag?: (String) -> bool
+  private def max_operands: (String?) -> Integer
+  private def validate_args!: (String?, Array[String]?) -> nil
+  private def parse_global_flags: (Array[String]) -> String
 end
 
