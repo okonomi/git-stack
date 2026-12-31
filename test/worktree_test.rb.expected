@@ -112,3 +112,12 @@ Deal with the branches warned about above, then re-run 'git stack restack'.
 [exit 1]
 feat-b parent: main
 feat-a exists: no
+
+### uncommitted changes here do not stop a rebase inside another worktree
+$ git stack sync
+syncing stack rooted at main
+restacking feat-a onto main in worktree '<repo>-wt'
+done.
+[exit 0]
+feat-a behind main: 0
+change kept: dirty

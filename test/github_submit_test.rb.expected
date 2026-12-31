@@ -144,3 +144,8 @@ created GitHub stack #3: #1, #2
 PR #1 feat-a -> main (open) feat-a
 PR #2 feat-b -> feat-a (open) feat-b
 stack #3: #1 #2
+
+### commits the remote's trunk already has are not the branch's own
+$ git stack submit
+error: 'feat-a' has no commits of its own; GitHub cannot open a pull request for it
+[exit 1]

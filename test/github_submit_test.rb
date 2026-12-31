@@ -120,3 +120,13 @@ fake("pr feat-a main")
 fake("pr feat-b feat-a")
 run("mode github")
 gh_state
+
+# mode github restacks onto origin/main, so its commits are not the branch's own,
+# though the local main lacks them.
+section "commits the remote's trunk already has are not the branch's own"
+github_repo
+gsq("create feat-a")
+commit("m.txt", "m2")
+setup("git push -q origin feat-a:main")
+gsq("mode github")
+run("submit")
