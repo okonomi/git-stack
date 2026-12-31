@@ -45,7 +45,6 @@ require_relative "../lib/git_stack/push"
 require_relative "../lib/git_stack/sync_mode"
 require_relative "../lib/git_stack/github"
 require_relative "../lib/git_stack/github_intake"
-require_relative "../lib/git_stack/commands/submit"
 require_relative "../lib/git_stack/worktrees"
 require_relative "../lib/git_stack/metadata"
 require_relative "../lib/git_stack/tree"
@@ -73,6 +72,8 @@ require_relative "../lib/git_stack/scope"
 require_relative "../lib/git_stack/restack"
 require_relative "../lib/git_stack/commands/sync"
 require_relative "../lib/git_stack/commands/drop"
+require_relative "../lib/git_stack/commands/submit"
+require_relative "../lib/git_stack/commands/merge"
 require_relative "../lib/git_stack/commands/version"
 require_relative "../lib/git_stack/commands/help"
 
@@ -205,12 +206,12 @@ module GitStack
     when "parent"               then Commands::Parent.new(rest).run
     when "track"                then Commands::Track.new(rest).run
     when "untrack"              then Commands::Untrack.new(rest).run
-    when "drop"                 then cmd_drop(rest)
+    when "drop"                 then Commands::Drop.new(rest).run
     when "restack"              then cmd_restack(rest)
     when "sync"                 then cmd_sync(rest)
-    when "submit"               then cmd_submit(rest)
+    when "submit"               then Commands::Submit.new(rest).run
     when "mode"                 then Commands::Mode.new(rest).run
-    when "merge"                then cmd_merge(rest)
+    when "merge"                then Commands::Merge.new(rest).run
     when "version"              then Commands::Version.new(rest).run
     when "help"                 then Commands::Help.new(rest).run
     else

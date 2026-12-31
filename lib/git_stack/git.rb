@@ -164,7 +164,7 @@ module GitStack
   end
 
   # `current_branch`'s guard, for a caller already holding HEAD -- reading it can
-  # cost more than one `git` call, so it is read once (see `cmd_drop`).
+  # cost more than one `git` call, so it is read once (see `Commands::Drop`).
   def self.require_branch(head)
     return head unless head.empty?
 
