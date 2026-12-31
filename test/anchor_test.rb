@@ -324,3 +324,16 @@ new_repo
 setup("git branch wt-x")
 gsq("anchor wt-x")
 run("unanchor")
+
+section "track and parent refuse to give the anchor itself a parent"
+new_repo
+setup("git branch wt-x")
+gsq("anchor wt-x")
+setup("git checkout -q wt-x")
+run("track")
+run("track main")
+run("parent main")
+run("parent")
+show("wt-x parent", "git config --get branch.wt-x.stackParent")
+gsq("unanchor wt-x")
+run("track")

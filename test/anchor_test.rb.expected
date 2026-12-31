@@ -293,3 +293,21 @@ feat-a mode: local
 $ git stack unanchor
 anchor(s): wt-x
 [exit 0]
+
+### track and parent refuse to give the anchor itself a parent
+$ git stack track
+error: cannot track anchor 'wt-x'; to make it a stack branch, run 'git stack unanchor wt-x' first
+[exit 1]
+$ git stack track main
+error: cannot track anchor 'wt-x'; to make it a stack branch, run 'git stack unanchor wt-x' first
+[exit 1]
+$ git stack parent main
+error: cannot set parent of anchor 'wt-x'; to make it a stack branch, run 'git stack unanchor wt-x' first
+[exit 1]
+$ git stack parent
+main
+[exit 0]
+wt-x parent: 
+$ git stack track
+tracking 'wt-x' on top of 'main'
+[exit 0]

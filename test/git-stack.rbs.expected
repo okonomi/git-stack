@@ -57,6 +57,7 @@ module GitStack
   def self.live_anchors: () -> Array[String]
   def self.anchor_used?: (String) -> bool
   def self.refuse_anchor_parent!: (String?) -> nil
+  def self.refuse_anchor_child!: (String, String) -> nil
   def self.push_remote_for: (String) -> String?
   def self.get_pushed: (String) -> String
   def self.push_branch: (String, String?) -> String
