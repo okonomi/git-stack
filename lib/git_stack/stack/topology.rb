@@ -11,7 +11,7 @@ module GitStack
     #
     #   @parents   branch -> recorded parent           (config scan, trunks dropped)
     #   @branches  the set of existing local branches
-    #   @children  parent -> "<child>\n<child>\n..."    (packed, see Rows.pack)
+    #   @children  parent -> "<child>\n<child>\n..."   (Spinel widens Array values)
     class Topology
       attr_reader :trunks
 
@@ -31,7 +31,7 @@ module GitStack
       # Parse a `Config.scan_parents` string into the indexes. git lowercases the
       # variable name, hence `stackparent`.
       #
-      # Two kinds of record are dropped here, so no reader has to retest them:
+      # Three kinds of record are dropped here, so no reader has to retest them:
       #
       #   * A trunk's parent. Old or hand-written ones exist, and honouring one would
       #     let `restack` rebase a shared trunk onto another trunk.
@@ -39,13 +39,14 @@ module GitStack
       #     Indexed, it drew the branch as a root measured against the wrong trunk
       #     (#73). `--get-regexp` prints the key plus one space for an empty value,
       #     so without the strip it parsed differently on the last line.
+      #   * A parent of no branch, from a hand-written `[branch ""]`.
       def load(scan)
         Rows.unpack(scan).each do |line|
           key, value = line.split(" ", 2)
           next if value.nil? || value.strip.empty?
 
           name = key.delete_prefix("branch.").delete_suffix(".stackparent")
-          next if trunk?(name)
+          next if name.empty? || trunk?(name)
 
           @parents[name] = value.strip
         end
@@ -84,44 +85,32 @@ module GitStack
       # The only view the snapshot gets of the parent index.
       def tracked_branches = @parents.keys
 
-      # The subtree at `root` in pre-order (siblings sorted), one "<depth>\t<branch>"
-      # line per node, `root` at depth 0. The cycle guard lives here once.
-      def order(root) = walk_order(root, 0, Set.new, "")
-
-      # Readers for one `order` line. A tab-less line answers "" (and depth 0), which
-      # callers skip.
-      def order_line_branch(line) = Rows.tail(line)
-
-      def order_line_depth(line) = Rows.head(line).to_i
-
-      # `order` without depths, for callers that traverse but never render. Decoded
-      # from `order` so the two cannot disagree on order or on cycles.
+      # The subtree at `root` in pre-order (siblings sorted), `root` first.
       def order_branches(root)
-        order(root).split("\n").map { |line| order_line_branch(line) }.reject(&:empty?)
+        branches = []
+        walk_order(root, 0, Set.new, branches, [])
+        branches
       end
 
-      # Yields (branch, depth) in pre-order, so the packed rows never leave this class.
+      # Yields (branch, depth) in the same order, `root` at depth 0.
       def each_preorder(root)
-        order(root).split("\n").each do |line|
-          branch = order_line_branch(line)
-          next if branch.empty?
-
-          yield branch, order_line_depth(line)
-        end
+        branches = []
+        depths = []
+        walk_order(root, 0, Set.new, branches, depths)
+        branches.each_with_index { |branch, i| yield branch, depths[i] }
         nil
       end
 
-      # `visited` stops a hand-edited cycle. `acc` is threaded and returned rather
-      # than mutated, which keeps it a concrete String.
-      def walk_order(branch, depth, visited, acc)
-        return acc if visited.include?(branch)
-        visited.add(branch)
-        acc = "#{acc}#{depth}\t#{branch}\n"
+      # Appends the subtree at `branch` to `branches`, and each one's depth to `depths`.
+      # Two arrays rather than a Hash from branch to depth, which Spinel widens.
+      # `visited` stops a hand-edited cycle.
+      def walk_order(branch, depth, visited, branches, depths)
+        return unless visited.add?(branch)
 
-        children_of(branch).each do |child|
-          acc = walk_order(child, depth + 1, visited, acc)
-        end
-        acc
+        branches << branch
+        depths << depth
+        children_of(branch).each { walk_order(it, depth + 1, visited, branches, depths) }
+        nil
       end
 
       def branch?(name) = @branches.include?(name)

@@ -19,7 +19,6 @@ end
 class GitStack::Rows
   def self.head: (String) -> String?
   def self.tail: (String?) -> String?
-  def self.pack: (Array[String]) -> String
   def self.unpack: (String?) -> Array[String]
   def self.field: (String, Integer) -> String
 end
@@ -87,18 +86,14 @@ class GitStack::Git::Worktrees
   def self.at: (String) -> String
   private def self.line_branch: (String, String) -> String
   private def self.file: (String, String) -> String
-  private def self.git_path: (String, String?) -> String
-  def self.path_exists?: (String, String?) -> bool
+  private def self.git_path: (String, String) -> String
+  def self.path_exists?: (String, String) -> bool
   def self.busy_reason: (String) -> String
 end
 
 class GitStack::Git::AheadBehind
-  private def self.bases: (String) -> String
-  private def self.refs: (String) -> String
-  private def self.columns: (String, String) -> Hash[String, Integer]
-  private def self.readback: (String, Hash[String, Integer]) -> String
-  def self.batch: (String) -> String
-  def self.index: (String) -> Hash[String, String]
+  def self.batch: (Array[String], Hash[String, String]) -> Hash[String, String]
+  private def self.counts: (Array[String], Array[String]) -> Array[String]
   def self.of: (String, String) -> Array[Integer]
 end
 
@@ -240,12 +235,9 @@ class GitStack::Stack::Topology
   def parent_of: (String?) -> String
   def children_of: (String?) -> Array[String]
   def tracked_branches: () -> Array[String]
-  def order: (String) -> String
-  def order_line_branch: (String) -> String?
-  def order_line_depth: (String) -> Integer
   def order_branches: (String) -> Array[String]
   def each_preorder: (String) ?{ (String, Integer) -> untyped } -> nil
-  def walk_order: (String, Integer, Set, String) -> String
+  def walk_order: (String, Integer, Set, Array[String], Array[Integer]) -> nil
   def branch?: (String?) -> bool
   def detached_roots: () -> Array[String]
   def live_detached_roots: () -> Array[String]
@@ -273,7 +265,7 @@ class GitStack::Stack::Snapshot
   def parent_ref_of: (String) -> String
   def upstream_of: (String) -> String
   def ahead_behind_of: (String) -> Array[Integer]
-  def scan_ahead_behind: () -> String
+  def scan_ahead_behind: () -> Hash[String, String]
 end
 
 class GitStack::Stack::Repository
