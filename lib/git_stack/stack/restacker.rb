@@ -14,15 +14,14 @@ module GitStack
       # Dies listing the branches `Restacker#restack` skipped, if any, in place of
       # `done.`: a partial restack must not read as success to a script.
       def self.report_skipped!(skipped, verb)
-        names = Rows.unpack(skipped)
-        return nil if names.empty?
+        return nil if skipped.empty?
 
-        Output.die("#{verb} skipped #{names.length} branch(es): #{names.join(", ")}\n" \
+        Output.die("#{verb} skipped #{skipped.length} branch(es): #{skipped.join(", ")}\n" \
                    "Deal with the branches warned about above, then re-run '#{PROG} #{verb}'.")
         nil
       end
 
-      def initialize(workspace, heal_orphans, verb)
+      def initialize(workspace, heal_orphans:, verb:)
         @topology = workspace.topology
         @worktrees = workspace.worktrees
         @trunk_refs = workspace.trunk_refs
@@ -41,10 +40,9 @@ module GitStack
       # A branch another worktree holds is rewritten there. When that worktree cannot
       # take it, the branch is skipped with all its descendants -- replaying them onto
       # the stale parent would only have to be undone -- and the skipped names are
-      # returned, packed, for the caller to report. The rest of the forest is still
-      # restacked.
+      # returned for the caller to report. The rest of the forest is still restacked.
       def restack(root)
-        skipped = ""
+        skipped = []
         # A Hash for `key?`, not a Set: see `climb_to_root`.
         blocked = {}
         @topology.order_branches(root).each do |branch|
@@ -61,7 +59,7 @@ module GitStack
           if blocked.key?(parent)
             Output.info "warning: skipping '#{branch}': its parent '#{parent}' was skipped"
             blocked[branch] = true
-            skipped = "#{skipped}#{branch}\n"
+            skipped << branch
             next
           end
 
@@ -77,7 +75,7 @@ module GitStack
               unless busy.empty?
                 Output.info "warning: skipping '#{branch}': its worktree '#{wt}' #{busy}"
                 blocked[branch] = true
-                skipped = "#{skipped}#{branch}\n"
+                skipped << branch
                 next
               end
 

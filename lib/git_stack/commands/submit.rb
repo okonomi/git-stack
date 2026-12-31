@@ -55,18 +55,17 @@ module GitStack
       end
 
       def push_all!(branches, remotes)
-        failed = ""
+        failed = []
         branches.each_with_index do |name, i|
           why = Stack::Push.run(name, remotes[i])
           next if why.empty?
 
           info "warning: not pushing '#{name}': #{why}"
-          failed = "#{failed}#{name}\n"
+          failed << name
         end
-        names = Rows.unpack(failed)
-        return nil if names.empty?
+        return nil if failed.empty?
 
-        die("submit failed for #{names.length} branch(es): #{names.join(", ")}\n" \
+        die("submit failed for #{failed.length} branch(es): #{failed.join(", ")}\n" \
             "Deal with the branches warned about above, then re-run '#{PROG} submit'.")
         nil
       end

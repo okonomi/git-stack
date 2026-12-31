@@ -221,7 +221,7 @@ module GitStack
       # The root `tree` draws for `branch`'s stack. Unlike `stack_root`, it climbs past
       # a missing parent, to draw the row that says "run sync".
       def detached_root(branch)
-        climb_to_root(branch, false)
+        climb_to_root(branch, require_ref: false)
       end
 
       # True when the recorded parent exists but is untracked. `tree` then draws this
@@ -260,7 +260,7 @@ module GitStack
       # `detached_root` does, so `restack` never names a root `tree` does not draw
       # (#80); and at a missing parent, which is nothing to replay onto.
       def stack_root(branch)
-        climb_to_root(branch, true)
+        climb_to_root(branch, require_ref: true)
       end
 
       # Walk up recorded parents and answer the last branch reached. Stops at a trunk,
@@ -268,7 +268,7 @@ module GitStack
       # at a parent whose ref is gone. `seen` breaks a hand-edited cycle, which then
       # renders as a root. It is a Hash, not a Set: Spinel's Set scans an Array on
       # every `include?`, which makes the climb quadratic on a long chain.
-      def climb_to_root(branch, require_ref)
+      def climb_to_root(branch, require_ref:)
         seen = {}
         loop do
           seen[branch] = true

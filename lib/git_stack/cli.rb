@@ -4,10 +4,10 @@ module GitStack
   # The command line: which command it names, whether its flags and operands fit, and
   # the run of that command.
   class Cli
-    # Command-level flags, as "<flag>\t<the one command that accepts it>". Listed, so
-    # a typo like `--delet` is still rejected. The owner lives in the row because
-    # these flags are lifted out of argv before the command is known.
-    COMMAND_FLAGS = ["--delete\tdrop", "--all\tsync", "--prune\tsync"].freeze
+    # Command-level flags -> the one command that accepts each. Listed, so a typo like
+    # `--delet` is still rejected. The owner is here because these flags are lifted out
+    # of argv before the command is known.
+    COMMAND_FLAGS = { "--delete" => "drop", "--all" => "sync", "--prune" => "sync" }.freeze
 
     # Not nil: the golden pins `max_operands` as `(String) -> Integer`, and a nilable
     # return would widen everything it feeds. -1 already means "unlimited".
@@ -77,8 +77,7 @@ module GitStack
 
     # The command that accepts `flag`, or "".
     def flag_owner(flag)
-      row = COMMAND_FLAGS.find { |r| Rows.head(r) == flag }
-      row.nil? ? "" : Rows.tail(row)
+      COMMAND_FLAGS[flag] || ""
     end
 
     def command_flag?(arg)

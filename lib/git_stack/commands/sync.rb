@@ -97,19 +97,19 @@ module GitStack
         left.keys.reject { |branch| left.key?(@workspace.topology.parent_of(branch)) }
       end
 
-      # Returns the skipped branches, one per line, as `Stack::Restacker#restack` does.
+      # Returns the skipped branches, as `Stack::Restacker#restack` does.
       def update_stacks!(fetches)
-        restacker = Stack::Restacker.new(@workspace, true, "sync")
+        restacker = Stack::Restacker.new(@workspace, heal_orphans: true, verb: "sync")
         restacker.refuse_uncommitted!(@replayed, "")
 
-        skipped = ""
+        skipped = []
         @roots.each do |root|
           info "syncing stack rooted at #{cyan(root)}"
           if Stack::Config.sync_mode_of(root) == "github"
             intake = Github::Intake.new(root, @workspace)
-            skipped = "#{skipped}#{intake.take_in!(fetches)}"
+            skipped.concat(intake.take_in!(fetches))
           else
-            skipped = "#{skipped}#{restacker.restack(root)}"
+            skipped.concat(restacker.restack(root))
           end
         end
         skipped

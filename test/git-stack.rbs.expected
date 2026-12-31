@@ -127,11 +127,11 @@ class GitStack::Github::Intake
   @trunk_refs: GitStack::Stack::TrunkRefs
   @remote: String
   @owner: String
-  @skipped: String
+  @skipped: Array[String]
   @blocked: Hash[String, String]
   @moved_to: Hash[String, String]
   def initialize: (String, GitStack::Stack::Workspace?) -> void
-  def take_in!: (GitStack::Git::Fetches) -> String
+  def take_in!: (GitStack::Git::Fetches) -> Array[String]
   def take_in_branch!: (String) -> nil
   def parent_now: (String) -> String?
   def skip!: (String, String) -> nil
@@ -258,7 +258,7 @@ class GitStack::Stack::Topology
   def reconnect_needs_trunk?: (String) -> bool
   def reconnect_target: (String, String?) -> String?
   def stack_root: (String) -> String
-  def climb_to_root: (String, bool) -> String
+  def climb_to_root: (String, require_ref: bool) -> String
   def would_cycle?: (String, String?) -> bool
   def validate_new_parent!: (String, String?, String) -> nil
   def self.from_scan: (Set, GitStack::Stack::Trunks, String) -> GitStack::Stack::Topology
@@ -314,13 +314,13 @@ class GitStack::Stack::Restacker
   @home: String
   @heal_orphans: bool
   @verb: String
-  def initialize: (GitStack::Stack::Workspace?, bool, String) -> void
-  def restack: (String) -> String
+  def initialize: (GitStack::Stack::Workspace?, heal_orphans: bool, verb: String) -> void
+  def restack: (String) -> Array[String]
   def refuse_uncommitted!: (Array[String], String?) -> nil
   private def replay_onto!: (String, String, String) -> nil
   private def resolve_stack_base: (String, String) -> String
   private def fast_forward!: (String, String, String) -> nil
-  def self.report_skipped!: (String, String) -> nil
+  def self.report_skipped!: (Array[String], String) -> nil
 end
 
 class GitStack::Stack::Scope
@@ -485,7 +485,7 @@ class GitStack::Commands::Sync < GitStack::Commands::Command
   private def tell_how_to_prune: (Hash[String, String]) -> nil
   private def prune!: (Hash[String, String]) -> nil
   private def surviving_roots: (GitStack::Stack::Topology, Hash[String, String]) -> Array[String]
-  private def update_stacks!: (GitStack::Git::Fetches) -> String
+  private def update_stacks!: (GitStack::Git::Fetches) -> Array[String]
   private def advance_anchor: (GitStack::Stack::Scope) -> nil
   private def follow_anchor: (String, String) -> nil
 end
@@ -499,7 +499,7 @@ class GitStack::Commands::Drop < GitStack::Commands::Command
   def run: () -> nil
   private def new_parent: (GitStack::Stack::Topology) -> String?
   private def splice_out!: (Array[String], String?, bool) -> nil
-  private def restack: (Array[String], GitStack::Stack::Workspace) -> String
+  private def restack: (Array[String], GitStack::Stack::Workspace) -> Array[String]
   private def delete_ref!: (String?) -> nil
   private def return_to_original: () -> nil
 end
@@ -534,7 +534,7 @@ class GitStack::Cli
   @argv: Array[String]
   def initialize: (Array[String]?) -> void
   def run: () -> nil
-  private def flag_owner: (String) -> String?
+  private def flag_owner: (String) -> String
   private def command_flag?: (String) -> bool
   private def max_operands: (String?) -> Integer
   private def validate_args!: (String?, Array[String]?) -> nil
