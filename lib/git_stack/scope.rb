@@ -1,18 +1,12 @@
 # frozen_string_literal: true
 
 module GitStack
-  # Which stacks a `restack` or `sync` set out to replay: their roots, the anchor it
-  # runs under ("" for none), and how many orphaned stacks it leaves to others.
+  # Which stacks a `sync` set out to update: their roots, the anchor it runs under
+  # ("" for none), and how many orphaned stacks it leaves to others.
   class StackScope
-    # `restack`: only the stack `branch` is in. Anything more would rebase branches
-    # the user never named.
-    def self.current_stack(topology, branch)
-      new([topology.stack_root(branch)], "", 0)
-    end
-
-    # `sync`: also every orphaned stack, because `tree` prints "run sync" beside an
-    # orphan wherever it is run (#55). An untracked but live parent is not broken, so
-    # it never widens the scope.
+    # The stack `branch` is in, and every orphaned stack, because `tree` prints "run
+    # sync" beside an orphan wherever it is run (#55). An untracked but live parent is
+    # not broken, so it never widens the scope.
     #
     # Run from an anchor or a stack on one, it is that anchor's stacks and only its
     # own orphans. The orphans of other worktrees are left to them, unless `all`:

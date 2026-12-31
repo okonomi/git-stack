@@ -155,3 +155,9 @@ $ git stack submit
 error: github mode needs the GitHub CLI; install gh (https://cli.github.com) and run 'gh auth login'
 [exit 1]
 feat-a on origin: none
+
+### restack of a github stack refuses uncommitted changes too
+$ git stack restack
+error: this worktree has uncommitted changes, and 'restack' would rebase 'feat-a' in it.
+Commit or stash them, then re-run 'git stack restack'. No branch has been rebased.
+[exit 1]

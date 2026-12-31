@@ -70,7 +70,8 @@ require_relative "../lib/git_stack/merged"
 require_relative "../lib/git_stack/merged_branches"
 require_relative "../lib/git_stack/restacker"
 require_relative "../lib/git_stack/scope"
-require_relative "../lib/git_stack/restack"
+require_relative "../lib/git_stack/finish"
+require_relative "../lib/git_stack/commands/restack"
 require_relative "../lib/git_stack/commands/sync"
 require_relative "../lib/git_stack/commands/drop"
 require_relative "../lib/git_stack/commands/submit"
@@ -208,8 +209,8 @@ module GitStack
     when "track"                then Commands::Track.new(rest).run
     when "untrack"              then Commands::Untrack.new(rest).run
     when "drop"                 then Commands::Drop.new(rest).run
-    when "restack"              then cmd_restack(rest)
-    when "sync"                 then cmd_sync(rest)
+    when "restack"              then Commands::Restack.new(rest).run
+    when "sync"                 then Commands::Sync.new(rest).run
     when "submit"               then Commands::Submit.new(rest).run
     when "mode"                 then Commands::Mode.new(rest).run
     when "merge"                then Commands::Merge.new(rest).run

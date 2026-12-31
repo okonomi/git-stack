@@ -62,3 +62,23 @@ done.
 feat-b behind feat-a: 0
 feat-b commits above feat-a: 1
 feat-b contains b1: 1
+
+### restack heals no orphan, neither its own nor another stack's
+$ git stack restack
+restacking stack rooted at feat-b
+done.
+[exit 0]
+$ git stack restack
+restacking stack rooted at feat-a
+done.
+[exit 0]
+feat-a parent: gone
+
+### restack fails when it cannot return to the branch it started on
+$ git stack restack
+restacking stack rooted at feat-a
+restacking feat-b onto feat-a
+error: restack completed, but returning to 'feat-a' failed;
+you are now on 'feat-a'. Check out 'feat-a' manually. git says:
+    Switched to branch 'feat-a'
+[exit 1]

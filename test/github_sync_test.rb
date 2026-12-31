@@ -235,3 +235,18 @@ submitted_stack
 setup("git config branch.feat-a.stackParent gone")
 run("sync")
 show("feat-a parent", "git config --get branch.feat-a.stackParent")
+
+section "uncommitted changes do not stop a sync that has only a github stack to look at"
+submitted_stack
+setup("git checkout -q main"); commit("m.txt", "m1")
+setup("git push -q origin main")
+setup("git checkout -q feat-b && echo edit | tee b.txt")
+run("sync")
+
+section "sync that drops a merged branch still takes in the github stack beside it"
+submitted_stack
+setup("git checkout -q main && git branch -D feat-a")
+gsq("create solo"); commit("s.txt", "s1")
+setup("git checkout -q main && git merge -q --squash solo && git commit -qm solo && git push -q origin main")
+setup("git checkout -q solo")
+run("sync")

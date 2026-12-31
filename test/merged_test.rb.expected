@@ -123,6 +123,10 @@ done.
 [exit 0]
 branches: feat-a feat-b feat-c main
 
+### sync --prune keeps a branch it cannot move off, and says so
+it says: warning: kept 'feat-a'. git says:
+HEAD: feat-a
+
 ### a standby branch moved up to main by hand is not taken for merged
 $ git stack sync
 syncing stack rooted at x-main

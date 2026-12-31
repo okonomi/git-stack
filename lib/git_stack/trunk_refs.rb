@@ -8,8 +8,8 @@ module GitStack
       from_rows(GitStack.trunk_upstream_rows(trunks))
     end
 
-    # From `trunk_upstream_rows`, for `run_stack_rebase`, which may fetch between
-    # the two.
+    # From `trunk_upstream_rows`, for `Commands::Sync`, which fetches between the
+    # two.
     def self.from_rows(rows)
       new(present_upstreams(rows))
     end
