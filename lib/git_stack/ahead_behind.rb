@@ -103,9 +103,9 @@ module GitStack
     return "" if refs.empty?
 
     bases = ahead_behind_bases(group)
-    # Each base is already a full ref (see `parent_ref`), left unquoted: the atom
-    # sits inside `fmt`, which is `sh`-quoted whole, so inner quotes would nest and
-    # break it.
+    # Each base is already a full ref (see `TrunkRefs#ref_of`), left unquoted: the
+    # atom sits inside `fmt`, which is `sh`-quoted whole, so inner quotes would nest
+    # and break it.
     atoms = bases.split("\n").map { |b| "\t%(ahead-behind:#{b})" }
     fmt = "%(refname)#{atoms.join("")}"
 

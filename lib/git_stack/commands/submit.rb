@@ -63,12 +63,12 @@ module GitStack
       die("no remote to push '#{name}' to; add one with 'git remote add <name> <url>'") if remotes[i].empty?
     end
     github = sync_mode_of(root) == "github"
-    onto = trunk_onto_refs(trunk_upstream_rows(trunks))
+    trunk_refs = TrunkRefs.load(trunks)
     if github
       die("github mode needs the GitHub CLI; install gh (https://cli.github.com) and run 'gh auth login'") unless gh_available?
       # Checked before anything is pushed: GitHub refuses a pull request with no
       # commits, and the stack above it could not chain past the gap.
-      empty = branches.find { |name| git_out("rev-list --count #{own_range(topology, onto, name)}") == "0" }
+      empty = branches.find { |name| git_out("rev-list --count #{own_range(topology, trunk_refs, name)}") == "0" }
       die("'#{empty}' has no commits of its own; GitHub cannot open a pull request for it") unless empty.nil?
     end
 
@@ -88,7 +88,7 @@ module GitStack
     end
     if github
       owner = gh_api("#{GH_REPO} --jq .owner.login")
-      numbers = branches.map { |name| github_pr!(owner, name, topology.parent_of(name), own_range(topology, onto, name)) }
+      numbers = branches.map { |name| github_pr!(owner, name, topology.parent_of(name), own_range(topology, trunk_refs, name)) }
       github_stack!(numbers)
     end
     info green("done.")
@@ -96,8 +96,8 @@ module GitStack
   end
 
   # "<parent>..<branch>" as quoted revs: the commits `branch` adds over the parent
-  # it is restacked onto (see `parent_ref`).
-  def self.own_range(topology, onto, branch)
-    "#{sh(parent_ref(topology.parent_of(branch), onto))}..#{branch_ref(branch)}"
+  # it is restacked onto (see `TrunkRefs#ref_of`).
+  def self.own_range(topology, trunk_refs, branch)
+    "#{sh(trunk_refs.ref_of(topology.parent_of(branch)))}..#{branch_ref(branch)}"
   end
 end

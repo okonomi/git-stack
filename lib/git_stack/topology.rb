@@ -323,7 +323,7 @@ module GitStack
     end
 
     def self.load_snapshot(trunks)
-      StackSnapshot.new(load_topology(trunks), GitStack.trunk_onto_refs(GitStack.trunk_upstream_rows(trunks)))
+      StackSnapshot.new(load_topology(trunks), TrunkRefs.load(trunks))
     end
   end
 
@@ -333,11 +333,11 @@ module GitStack
   # node, in the scan built to keep `tree` off per-node subprocesses. The rows that
   # once needed one are dropped by `load` (#73).
   class StackSnapshot
-    # `onto` as in `StackRestacker`, so `tree` measures a trunk child against the
-    # same ref `restack` would replay it onto.
-    def initialize(topology, onto)
+    # `trunk_refs` as in `StackRestacker`, so `tree` measures a trunk child against
+    # the same ref `restack` would replay it onto.
+    def initialize(topology, trunk_refs)
       @topology = topology
-      @onto = onto
+      @trunk_refs = trunk_refs
       @ab = GitStack.ahead_behind_index(scan_ahead_behind)
       nil
     end
@@ -346,15 +346,14 @@ module GitStack
       @topology
     end
 
-    # The full ref `branch` is measured against (see `parent_ref`).
+    # The full ref `branch` is measured against (see `TrunkRefs#ref_of`).
     def parent_ref_of(branch)
-      GitStack.parent_ref(@topology.parent_of(branch), @onto)
+      @trunk_refs.ref_of(@topology.parent_of(branch))
     end
 
     # The upstream `trunk`'s children restack onto, or "" for the local branch.
     def upstream_of(trunk)
-      up = @onto[trunk]
-      up.nil? ? "" : up
+      @trunk_refs.upstream_of(trunk)
     end
 
     # [behind, ahead]; [-1, -1] tells the renderer to ask per branch instead (git
@@ -377,7 +376,7 @@ module GitStack
         parent = @topology.parent_of(name)
         next unless @topology.branch?(parent)
 
-        pairs = "#{pairs}#{name}\t#{GitStack.parent_ref(parent, @onto)}\n"
+        pairs = "#{pairs}#{name}\t#{@trunk_refs.ref_of(parent)}\n"
       end
 
       result = ""

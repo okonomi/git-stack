@@ -176,3 +176,31 @@ setup("git config stack.defaultSync github")
 run("tree")
 setup("git config stack.trunkUpstream false")
 run("tree")
+
+# The upstream is looked up after the fetch, or the first sync of a clone whose
+# origin/main is not there yet would restack onto the local main.
+section "sync restacks onto an upstream its own fetch brought in"
+new_repo
+add_origin
+gsq("create feat-a"); commit("a.txt", "a1")
+push_from_other("m.txt", "m2")
+setup("git config stack.trunkUpstream true && git update-ref -d refs/remotes/origin/main")
+run("sync")
+show("feat-a behind origin/main", "git rev-list --count feat-a..origin/main")
+
+section "create on a named trunk does not ask after the other trunks' upstreams"
+new_repo
+add_origin
+setup("git branch develop && git push -q -u origin develop && git update-ref -d refs/remotes/origin/develop")
+gsq("init main develop")
+setup("git config stack.trunkUpstream true")
+run("create feat-a main")
+
+section "uncommitted changes stop a restack that only the upstream makes necessary"
+new_repo
+add_origin
+gsq("create feat-a"); commit("a.txt", "a1")
+advance_origin_only("m.txt", "m2")
+setup("git config stack.trunkUpstream true && git checkout -q feat-a")
+setup("(echo dirty > a.txt)")
+run("restack")

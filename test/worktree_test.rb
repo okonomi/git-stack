@@ -148,3 +148,13 @@ in_wt("echo dirty > b.txt")
 run("drop --delete feat-a")
 show("feat-b parent", "git config --get branch.feat-b.stackParent")
 show("feat-a exists", "git show-ref --verify --quiet refs/heads/feat-a && echo yes || echo no")
+
+section "uncommitted changes here do not stop a rebase inside another worktree"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git checkout -q main"); commit("m.txt", "m2")
+setup("git worktree add -q #{wt} feat-a")
+setup("(echo dirty > m.txt)")
+run("sync")
+show("feat-a behind main", "git rev-list --count feat-a..main")
+show("change kept", "cat m.txt")

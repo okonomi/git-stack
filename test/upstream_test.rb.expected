@@ -120,3 +120,23 @@ $ git stack tree
   main (trunk)
   * feat-a (1 commit(s)) [github]
 [exit 0]
+
+### sync restacks onto an upstream its own fetch brought in
+$ git stack sync
+fetching origin
+syncing stack rooted at feat-a
+restacking feat-a onto origin/main
+done.
+[exit 0]
+feat-a behind origin/main: 0
+
+### create on a named trunk does not ask after the other trunks' upstreams
+$ git stack create feat-a main
+created feat-a on top of origin/main
+[exit 0]
+
+### uncommitted changes stop a restack that only the upstream makes necessary
+$ git stack restack
+error: this worktree has uncommitted changes, and 'restack' would rebase 'feat-a' in it.
+Commit or stash them, then re-run 'git stack restack'. No branch has been rebased.
+[exit 1]

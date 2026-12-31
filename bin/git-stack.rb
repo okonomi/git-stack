@@ -39,6 +39,7 @@ end
 require_relative "../lib/git_stack/output"
 require_relative "../lib/git_stack/git"
 require_relative "../lib/git_stack/trunks"
+require_relative "../lib/git_stack/trunk_refs"
 require_relative "../lib/git_stack/anchors"
 require_relative "../lib/git_stack/push"
 require_relative "../lib/git_stack/sync_mode"

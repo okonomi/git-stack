@@ -7,19 +7,18 @@ module GitStack
   # healed orphan roots its own subtree. A caller that rewrites the stack first must
   # load it again and build a new restacker.
   #
-  # `held` maps a branch to the other worktree holding it (see
-  # `other_worktree_checkouts`). `onto` maps a trunk to the upstream its children
-  # restack onto (see `trunk_onto_refs`); it is empty unless `stack.trunkUpstream`
-  # is on. `home` is the branch the command was run from, or "".
+  # `worktrees` leaves out the branch checked out here (see `Worktrees`), and
+  # `trunk_refs` says what a trunk's children go onto (see `TrunkRefs`). `home` is
+  # the branch the command was run from, or "".
   #
   # `verb` is the command messages name, passed rather than derived from
   # `heal_orphans`: `drop` heals nothing but must send the user to `restack`.
   class StackRestacker
-    def initialize(trunks, topology, held, onto, home, heal_orphans, verb)
+    def initialize(trunks, topology, worktrees, trunk_refs, home, heal_orphans, verb)
       @trunks = trunks
       @topology = topology
-      @held = held
-      @onto = onto
+      @worktrees = worktrees
+      @trunk_refs = trunk_refs
       @home = home
       @heal_orphans = heal_orphans
       @verb = verb
@@ -60,13 +59,13 @@ module GitStack
         end
 
         if !parent.empty? && @topology.branch?(parent)
-          ref = GitStack.parent_ref(parent, @onto)
+          ref = @trunk_refs.ref_of(parent)
           behind, ahead = GitStack.ahead_behind(ref, branch)
           # `behind == 0` has nothing to move but is still re-anchored below, which
           # back-fills a missing base. Nothing moves either, so a busy worktree
           # holding it is no reason to skip.
           if behind > 0
-            wt = GitStack.worktree_of(@held, branch)
+            wt = @worktrees.holder_of(branch)
             busy = wt.empty? ? "" : GitStack.worktree_busy_reason(wt)
             unless busy.empty?
               GitStack.info "warning: skipping '#{branch}': its worktree '#{wt}' #{busy}"
@@ -110,10 +109,10 @@ module GitStack
           parent = new_parent if branch == root && !new_parent.empty?
           parent = GitStack.containing_trunk(branch, @trunks) if @heal_orphans && @topology.parent_missing?(branch)
           next if parent.empty? || !@topology.branch?(parent)
-          next unless moving.key?(parent) || GitStack.ahead_behind(GitStack.parent_ref(parent, @onto), branch)[0] > 0
+          next unless moving.key?(parent) || GitStack.ahead_behind(@trunk_refs.ref_of(parent), branch)[0] > 0
 
           moving[branch] = true
-          next unless GitStack.worktree_of(@held, branch).empty?
+          next unless @worktrees.holder_of(branch).empty?
 
           GitStack.die("this worktree has uncommitted changes, and '#{@verb}' would rebase '#{branch}' in it.\n" \
               "Commit or stash them, then re-run '#{PROG} #{@verb}'. No branch has been rebased.")
