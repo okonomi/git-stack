@@ -95,14 +95,8 @@ module GitStack
   def self.branch_names: () -> Array[String]
   def self.anchor_stacks: (GitStack::StackTopology, Hash[String, String], String, Array[String]) -> Array[String]
   def self.effective_parent: (String, Array[String]) -> String?
-  def self.tree_marker: (String, String) -> String
-  def self.tree_name: (String, String, String) -> String?
   def self.parent_note: (String, GitStack::StackTopology) -> String?
   def self.print_parent_note: (String, Array[String]) -> nil
-  def self.print_tree_row: (String, Integer, String, GitStack::StackSnapshot, String?) -> nil
-  def self.print_order: (String, Integer, bool, String, GitStack::StackSnapshot) -> nil
-  def self.cmd_tree: (Array[String]?) -> Array[String]
-  def self.print_anchor_row: (String, String, bool, String, GitStack::StackSnapshot) -> nil
   def self.tab_head: (String?) -> String?
   def self.tab_tail: (String?) -> String?
   def self.pack_lines: (Array[String]) -> String
@@ -245,9 +239,11 @@ class GitStack::Commands::Command
   def initialize: (Array[String]?) -> void
   def info: (String?) -> nil
   def die: (String) -> nil
-  def bold: (String) -> String?
+  def bold: (String?) -> String?
   def green: (String?) -> String?
   def cyan: (String?) -> String?
+  def yellow: (String) -> String?
+  def dim: (String) -> String?
 end
 
 class GitStack::Commands::Init < GitStack::Commands::Command
@@ -335,6 +331,29 @@ class GitStack::Commands::Parent < GitStack::Commands::Command
   def run: () -> nil
   private def show: (String, Array[String]) -> nil
   private def change!: (String, Array[String]) -> nil
+end
+
+class GitStack::Commands::Tree < GitStack::Commands::Command
+  @cur: String
+  @snapshot: GitStack::StackSnapshot
+  @roots: Array[String]
+  @root_homes: Array[String]
+  @anchors: Array[String]
+  @anchor_homes: Array[String]
+  @members: Hash[String, String]
+  def run: () -> nil
+  private def place_roots: (Array[String]) -> nil
+  private def place_anchors: (Array[String]) -> nil
+  private def print_trunk_row: (String) -> nil
+  private def print_anchors: (String, Array[String]) -> nil
+  private def print_stacks: (Array[String]) -> nil
+  private def print_detached: (String) -> nil
+  private def print_anchor_row: (String, String, bool) -> nil
+  private def print_order: (String, Integer) -> nil
+  private def print_branch_row: (String, Integer, String?) -> nil
+  private def progress: (String) -> String?
+  private def marker: (String) -> String
+  private def styled_name: (String, String) -> String?
 end
 
 class GitStack::Commands::Track < GitStack::Commands::Command

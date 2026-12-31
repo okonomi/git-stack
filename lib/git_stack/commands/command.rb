@@ -35,6 +35,14 @@ module GitStack
       def cyan(text)
         GitStack.cyan(text)
       end
+
+      def yellow(text)
+        GitStack.yellow(text)
+      end
+
+      def dim(text)
+        GitStack.dim(text)
+      end
     end
   end
 end
