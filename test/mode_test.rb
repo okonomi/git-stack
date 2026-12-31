@@ -112,3 +112,16 @@ linear_repo
 setup("git config stack.trunkUpstream false")
 run("mode github")
 show("stack.trunkUpstream", "git config --get stack.trunkUpstream")
+
+section "mode leaves out a branch whose ref is gone"
+new_repo
+gsq("create feat-a")
+gsq("create feat-b")
+setup("git checkout -q feat-a && git update-ref -d refs/heads/feat-b")
+run("mode local")
+show("feat-b mode", "git config --get branch.feat-b.stackSync || echo none")
+
+section "mode github on a github stack does not go to GitHub again"
+linear_repo
+gsq("mode github")
+run("mode github")

@@ -139,7 +139,7 @@ module GitStack
   #
   # Unset, it follows `stack.defaultSync`: a github stack is merged into the trunk
   # as GitHub sees it, and the stale local trunk would count GitHub's own merges
-  # as the stack's commits. `mode github` writes it outright (see `cmd_mode`).
+  # as the stack's commits. `mode github` writes it outright (see `Commands::Mode`).
   def self.trunk_upstream_enabled?
     raw = git_out("config --get stack.trunkUpstream")
     return git_out("config --get stack.defaultSync") == "github" if raw.empty?

@@ -93,40 +93,6 @@ module GitStack
     unpack_lines(out).map { |name| name.delete_prefix("refs/heads/") }
   end
 
-  # The branches `up`'s menu offers from `parent`: its recorded children, plus, for a
-  # trunk, the detached roots `tree` draws under it -- stacks whose parent was
-  # untracked or deleted (#85). Only the roots `containing_trunk` assigns to this
-  # trunk, as `cmd_tree` places them, or `up` from `main` would check out a stack
-  # built on `develop` (#91).
-  #
-  # Live roots only: a phantom would reach `checkout!` and fail in git's words, not
-  # ours. `containing_trunk` runs last because it costs a `rev-list` per trunk.
-  #
-  # `select`/`concat` are safe here only because both receivers are inferred as
-  # `Array[String]`. Off a concrete receiver they compile and pass
-  # `spin test`, then die in the shipped binary; test/binary_test.sh drives this
-  # path on the compiled artifact.
-  def self.children_of(parent, trunks)
-    topology = StackRepository.load_topology(trunks)
-    children = topology.children_of(parent)
-    return children unless is_trunk?(parent, trunks)
-
-    ours = topology.live_detached_roots.select { |root| containing_trunk(root, trunks) == parent }
-    children.concat(ours)
-  end
-
-  # What `up <name>` accepts from `parent`: the menu's list plus every other trunk's
-  # detached roots. Naming a branch is not the silent jump the menu's
-  # `containing_trunk` gate prevents, and refusing a row `tree` drew would bring
-  # #85 back.
-  def self.named_children_of(parent, trunks)
-    topology = StackRepository.load_topology(trunks)
-    children = topology.children_of(parent)
-    return children unless is_trunk?(parent, trunks)
-
-    children.concat(topology.live_detached_roots)
-  end
-
   # The roots of the stacks created on `anchor`, sorted: what `up` offers from it,
   # and what `sync` takes in its scope. Live branches only, since `up` checks one
   # out. `members` is `anchor_memberships`.

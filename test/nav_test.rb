@@ -208,3 +208,21 @@ gsq("untrack")
 setup("git checkout -q main")
 run("tree")
 run("up")
+
+section "up <name> refuses a detached root whose ref no longer exists too"
+new_repo
+gsq("create feat-a")
+gsq("create feat-b")
+setup("git checkout -q main")
+gsq("create live")
+setup("git checkout -q main && git config branch.feat-b.stackParent ghost")
+setup("git update-ref -d refs/heads/feat-b")
+run("up feat-b")
+
+section "down ignores an anchor that is not registered"
+new_repo
+setup("git branch wt-x")
+gsq("create feat-a")
+setup("git config branch.feat-a.stackAnchor wt-x")
+run("down")
+show("HEAD", "git branch --show-current")

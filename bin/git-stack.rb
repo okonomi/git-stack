@@ -54,9 +54,14 @@ require_relative "../lib/git_stack/topology"
 require_relative "../lib/git_stack/operands"
 require_relative "../lib/git_stack/commands/init"
 require_relative "../lib/git_stack/commands/anchor"
+require_relative "../lib/git_stack/commands/command"
 require_relative "../lib/git_stack/commands/create"
 require_relative "../lib/git_stack/commands/mode"
-require_relative "../lib/git_stack/commands/navigate"
+require_relative "../lib/git_stack/commands/up"
+require_relative "../lib/git_stack/commands/down"
+require_relative "../lib/git_stack/commands/parent"
+require_relative "../lib/git_stack/commands/track"
+require_relative "../lib/git_stack/commands/untrack"
 require_relative "../lib/git_stack/replay"
 require_relative "../lib/git_stack/merged"
 require_relative "../lib/git_stack/merged_branches"
@@ -65,6 +70,7 @@ require_relative "../lib/git_stack/scope"
 require_relative "../lib/git_stack/restack"
 require_relative "../lib/git_stack/commands/sync"
 require_relative "../lib/git_stack/commands/drop"
+require_relative "../lib/git_stack/commands/version"
 require_relative "../lib/git_stack/commands/help"
 
 module GitStack
@@ -189,21 +195,21 @@ module GitStack
     when "fell"                 then cmd_fell(rest)
     when "anchor"               then cmd_anchor(rest)
     when "unanchor"             then cmd_unanchor(rest)
-    when "create", "b", "branch" then cmd_create(rest)
+    when "create", "b", "branch" then Commands::Create.new(rest).run
     when "tree", "ls", "list"   then cmd_tree(rest)
-    when "up", "next"           then cmd_up(rest)
-    when "down", "prev"         then cmd_down(rest)
-    when "parent"               then cmd_parent(rest)
-    when "track"                then cmd_track(rest)
-    when "untrack"              then cmd_untrack(rest)
+    when "up", "next"           then Commands::Up.new(rest).run
+    when "down", "prev"         then Commands::Down.new(rest).run
+    when "parent"               then Commands::Parent.new(rest).run
+    when "track"                then Commands::Track.new(rest).run
+    when "untrack"              then Commands::Untrack.new(rest).run
     when "drop"                 then cmd_drop(rest)
     when "restack"              then cmd_restack(rest)
     when "sync"                 then cmd_sync(rest)
     when "submit"               then cmd_submit(rest)
-    when "mode"                 then cmd_mode(rest)
+    when "mode"                 then Commands::Mode.new(rest).run
     when "merge"                then cmd_merge(rest)
-    when "version"              then cmd_version(rest)
-    when "help"                 then cmd_help(rest)
+    when "version"              then Commands::Version.new(rest).run
+    when "help"                 then Commands::Help.new(rest).run
     else
       die("unknown command '#{cmd}' (try '#{PROG} help')")
     end

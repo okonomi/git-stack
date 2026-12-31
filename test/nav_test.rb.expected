@@ -172,3 +172,14 @@ $ git stack up
   git stack up aaa-b
   git stack up zzz-b
 [exit 1]
+
+### up <name> refuses a detached root whose ref no longer exists too
+$ git stack up feat-b
+error: 'feat-b' is not stacked directly on 'main'
+[exit 1]
+
+### down ignores an anchor that is not registered
+$ git stack down
+Switched to branch 'main'
+[exit 0]
+HEAD: main
