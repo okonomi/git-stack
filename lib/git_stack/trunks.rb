@@ -220,12 +220,9 @@ module GitStack
   #
   # Returns the run's fetch record for `fetch_once`, built here rather than passed
   # in as `{}`: an empty literal handed between methods widens to untyped under
-  # Spinel. With `fetch` false (`restack`, `drop`) nothing is fetched and the
-  # record starts empty.
-  def self.fetch_trunk_remotes(rows, fetch)
+  # Spinel.
+  def self.fetch_trunk_remotes(rows)
     fetched = {}
-    return fetched unless fetch
-
     remotes = rows.map { |row| tab_field(row, 2) }
     remotes.reject { |remote| remote.empty? || remote == "." }.uniq.each do |remote|
       info "fetching #{cyan(remote)}"

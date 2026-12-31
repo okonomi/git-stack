@@ -55,41 +55,4 @@ module GitStack
     record_tip_base(child, "refs/heads/#{merged}") if get_base(child).empty?
     nil
   end
-
-  # The roots of what is left of `roots`' subtrees in `before` once `gone` are
-  # dropped: each branch whose parent in `after` is not in there with it.
-  def self.surviving_roots(roots, before, after, gone)
-    left = {}
-    roots.each do |root|
-      before.order_branches(root).each { |branch| left[branch] = true unless gone.key?(branch) }
-    end
-    left.keys.reject { |branch| left.key?(after.parent_of(branch)) }
-  end
-
-  # Delete the refs of the `homes` branches, or with `prune` off say how to.
-  def self.prune_merged!(homes, prune, worktrees)
-    return nil if homes.empty?
-
-    unless prune
-      names = homes.keys.map { |branch| sh(branch) }.join(" ")
-      info "the branches are kept; delete them with: git branch -D #{names}"
-      return nil
-    end
-
-    homes.keys.each do |branch|
-      wt = worktrees.holder_of(branch)
-      unless wt.empty?
-        info "warning: kept '#{branch}': worktree '#{wt}' has it checked out"
-        next
-      end
-      err = current_branch_or_empty == branch ? git_error("checkout #{sh(homes[branch])}") : ""
-      err = git_error("branch -D #{sh(branch)}") if err.empty?
-      if err.empty?
-        info "deleted branch #{green(branch)}"
-      else
-        info "warning: kept '#{branch}'. #{git_says(err)}"
-      end
-    end
-    nil
-  end
 end
