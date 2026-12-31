@@ -81,3 +81,22 @@ new_repo
 setup("git branch -m main topic")
 run("create feat-a")
 recorded("feat-a")
+
+section "create without a name shows the usage"
+new_repo
+run("create")
+
+# git's own words for a bad name differ between versions, so only the state shows.
+section "a create that git refuses records nothing"
+new_repo
+gsq("create bad..name")
+show("recorded", "git config --get-regexp '^branch\\.bad' || echo nothing")
+
+section "create on an anchor stacks on the trunk the anchor rests on"
+new_repo
+setup("git checkout -q -b develop"); commit("d.txt", "d1")
+gsq("init main develop")
+setup("git checkout -q -b wt-x")
+gsq("anchor wt-x")
+run("create feat-a")
+recorded("feat-a")

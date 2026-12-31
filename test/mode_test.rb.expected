@@ -106,3 +106,14 @@ warning: stack.trunkUpstream is false, so this stack restacks onto the local tru
 2 branch(es) have no pull request yet; 'git stack submit' opens them
 [exit 0]
 stack.trunkUpstream: false
+
+### mode leaves out a branch whose ref is gone
+$ git stack mode local
+stack rooted at feat-a is now local
+[exit 0]
+feat-b mode: none
+
+### mode github on a github stack does not go to GitHub again
+$ git stack mode github
+stack rooted at feat-a is now github
+[exit 0]

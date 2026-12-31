@@ -75,3 +75,19 @@ created feat-a on top of topic
 HEAD: feat-a
 feat-a parent: topic
 feat-a commits: base
+
+### create without a name shows the usage
+$ git stack create
+error: usage: git stack create <branch-name> [parent]
+[exit 1]
+
+### a create that git refuses records nothing
+recorded: nothing
+
+### create on an anchor stacks on the trunk the anchor rests on
+$ git stack create feat-a
+created feat-a on top of develop (anchor wt-x)
+[exit 0]
+HEAD: feat-a
+feat-a parent: develop
+feat-a commits: d1 base
