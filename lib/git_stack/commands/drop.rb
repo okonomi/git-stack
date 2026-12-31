@@ -10,8 +10,8 @@ module GitStack
     # Rewrites config only; `--delete` also removes the ref.
     class Drop < Command
       def initialize(args)
-        @delete = GitStack.has_flag?(args, "--delete")
-        @operand = GitStack.first_operand(args)
+        @delete = Operands.flag?(args, "--delete")
+        @operand = Operands.first_operand(args)
         # The branch to drop and where the command started; `run` fills these in.
         @branch = ""
         @original = ""
@@ -41,7 +41,7 @@ module GitStack
         delete_ref!(parent) if @delete
         return_to_original
         # Last, so the splice, the delete and the return to `@original` still happen.
-        GitStack.report_skipped!(skipped, "restack")
+        Restacker.report_skipped!(skipped, "restack")
         nil
       end
 

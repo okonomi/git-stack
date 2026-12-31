@@ -15,7 +15,7 @@ module GitStack
         path = github_path_to(branch)
         refuse_unpushed!(path)
 
-        pr = GitStack.gh_open_pr(GitStack.gh_api("#{GH_REPO} --jq .owner.login"), branch)
+        pr = Github.open_pr(Github.api("#{Github::REPO} --jq .owner.login"), branch)
         die("'#{branch}' has no open pull request; run '#{PROG} submit' first") if pr.empty?
         number = Rows.head(pr)
         status = ask_to_merge!(number, branch)
@@ -37,7 +37,7 @@ module GitStack
         unless StackConfig.sync_mode_of(root) == "github"
           die("'#{PROG} merge' needs a github stack; merge on your hosting service, then run '#{PROG} sync'")
         end
-        die("github mode needs the GitHub CLI; install gh (https://cli.github.com) and run 'gh auth login'") unless GitStack.gh_available?
+        die("github mode needs the GitHub CLI; install gh (https://cli.github.com) and run 'gh auth login'") unless Github.available?
 
         path = topology.order_branches(root)
         path[0..path.index(branch).to_i]
@@ -53,8 +53,8 @@ module GitStack
 
       # Returns the status GitHub answers with.
       def ask_to_merge!(number, branch)
-        out = GitStack.gh_api("-X PUT #{GH_REPO}/pulls/#{number}/merge-async -f #{Git.sh("sha=#{StackConfig.pushed_of(branch)}")} " \
-                              "--jq #{Git.sh(".status + \"\\t\" + (.details.message // \"\")")}")
+        out = Github.api("-X PUT #{Github::REPO}/pulls/#{number}/merge-async -f #{Git.sh("sha=#{StackConfig.pushed_of(branch)}")} " \
+                         "--jq #{Git.sh(".status + \"\\t\" + (.details.message // \"\")")}")
         status = Rows.field(out, 0)
         die("GitHub refused to merge ##{number}: #{Rows.field(out, 1)}") if status == "failed"
         status

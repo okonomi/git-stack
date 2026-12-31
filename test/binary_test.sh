@@ -279,7 +279,7 @@ git_q checkout -q zzz-stack-top
 run sync
 show "zzz-stack-top parent after sync" "config --get branch.zzz-stack-top.stackParent"
 
-# More branches than one AHEAD_BEHIND_CHUNK, so `tree` reads a second batch whose
+# More branches than one AheadBehind::CHUNK, so `tree` reads a second batch whose
 # first rows rest on parents from the first. Each branch is one commit above its
 # parent, so reading any other parent's column shows as a count other than 1.
 # Built with plumbing: 130 `create`s would dominate the script's run time.
@@ -326,7 +326,7 @@ section "version names the compiler on the compiled binary"
 run version
 
 # The worktree map is a Hash built from `worktree list`, and the busy check a
-# `find` over IN_PROGRESS_MARKERS: run-time shapes the snapshot tests only see
+# `find` over Worktrees::IN_PROGRESS_MARKERS: run-time shapes the snapshot tests only see
 # under CRuby. feat-b is rebased inside its worktree, and feat-c, held by a
 # dirty one, is skipped.
 section "restack rewrites a branch in another worktree and skips a dirty one"

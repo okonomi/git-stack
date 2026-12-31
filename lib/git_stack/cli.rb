@@ -122,7 +122,7 @@ module GitStack
       end
       return nil if max < 0
 
-      operands = args.reject { |a| !GitStack.operand?(a) }
+      operands = args.reject { |a| !Operands.operand?(a) }
       return nil if operands.length <= max
 
       Output.die("'#{cmd}' takes no arguments") if max == 0

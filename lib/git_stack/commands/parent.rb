@@ -5,7 +5,7 @@ module GitStack
     # Show the current branch's parent, or set it to the one named.
     class Parent < Command
       def initialize(args)
-        @new_parent = GitStack.arg0(args)
+        @new_parent = Operands.arg0(args)
         nil
       end
 
@@ -25,7 +25,7 @@ module GitStack
       def show(branch, trunks)
         puts StackConfig.effective_parent(branch, trunks)
         # Only the read path looks for a note; setting a parent has none to print.
-        GitStack.print_parent_note(branch, trunks)
+        ParentNote.show(branch, trunks)
         nil
       end
 
@@ -34,7 +34,7 @@ module GitStack
         Anchors.refuse_child!(branch, "set parent of")
         Anchors.refuse_parent!(@new_parent)
         topology = Repository.load_topology(trunks)
-        GitStack.refuse_github_fork!(topology, @new_parent, branch)
+        Github.refuse_fork!(topology, @new_parent, branch)
         topology.validate_new_parent!(branch, @new_parent, "setting it as parent")
         StackConfig.reparent!(branch, @new_parent, "failed to set parent of '#{branch}'")
         info "parent of '#{branch}' set to '#{@new_parent}'"

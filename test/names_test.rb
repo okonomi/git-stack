@@ -2,7 +2,7 @@
 #
 # Every class is in the file Zeitwerk would look for it in: one class a file, named
 # after it. Zeitwerk itself is no help here, since Spinel resolves each
-# `require_relative` while compiling. Files that hold only functions are not checked.
+# `require_relative` while compiling. And every function is in one of those classes.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 
 require_relative "support/helper"
@@ -27,3 +27,9 @@ end
 section "the commands directory holds what is in Commands, and nothing else does"
 print `cd '#{$root}' && grep -rL '^  module Commands$' lib/git_stack/commands`
 print `cd '#{$root}' && grep -rl '^  module Commands$' lib | grep -v '^lib/git_stack/commands/'`
+
+section "every function is in a class"
+# By indentation: a method is indented twice, and three times in a command, whose
+# class is in Commands.
+print `cd '#{$root}' && grep -rnE '^(  )?def ' lib bin`
+print `cd '#{$root}' && grep -rn '^    def ' lib/git_stack/commands`

@@ -17,7 +17,7 @@ module GitStack
         die("parent branch '#{parent}' no longer exists") unless Branches.exist?(parent)
         # An untracked parent has no row in `tree`; say so before moving HEAD there
         # (#85).
-        GitStack.print_parent_note(branch, trunks)
+        ParentNote.show(branch, trunks)
         Head.checkout!(parent)
         nil
       end

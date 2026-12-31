@@ -81,9 +81,8 @@ module GitStack
     # rebasing.
     #
     # Parent first, everywhere: config has no multi-key transaction, and a run cut
-    # off between the two writes leaves a missing base, which `resolve_stack_base`
-    # recovers as a merge-base. The other order would leave a base beside the old
-    # parent.
+    # off between the two writes leaves a missing base, which `Restacker` recovers as a
+    # merge-base. The other order would leave a base beside the old parent.
     def self.reparent!(branch, parent, err)
       Output.die(err) unless set_parent(branch, parent)
       record_reparent_base(branch, parent)

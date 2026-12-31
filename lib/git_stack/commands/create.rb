@@ -5,7 +5,7 @@ module GitStack
     # Create a branch stacked on the current one, or on the parent named.
     class Create < Command
       def initialize(args)
-        @name = GitStack.arg0(args)
+        @name = Operands.arg0(args)
         @named_parent = args.length > 1 ? args[1] : ""
         # What the branch is cut from; `run` fills these in.
         @below = ""
@@ -51,7 +51,7 @@ module GitStack
       def refuse_fork!
         return nil if @on_anchor || StackConfig.parent_of(@below).empty?
 
-        GitStack.refuse_github_fork!(Repository.load_topology(Trunks.load), @below, "")
+        Github.refuse_fork!(Repository.load_topology(Trunks.load), @below, "")
         nil
       end
 

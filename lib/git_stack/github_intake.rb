@@ -10,7 +10,7 @@ module GitStack
       @workspace = workspace
       @topology = workspace.topology
       @trunk_refs = workspace.trunk_refs
-      @remote = GitStack.push_remote_for(root)
+      @remote = Push.remote_for(root)
       @owner = ""
       @skipped = ""
       # Skipped branch -> why. A Hash for `key?`, not a Set: see `climb_to_root`. The
@@ -20,13 +20,13 @@ module GitStack
       @moved_to = {}
     end
 
-    # Returns the skipped branches, packed, for `report_skipped!`.
+    # Returns the skipped branches, packed, for `Restacker.report_skipped!`.
     def take_in!(fetches)
       unless !@remote.empty? && fetches.fetch_once(@remote)
         Output.info "warning: skipping github stack '#{@root}': fetching its remote failed"
         return Rows.pack(@topology.order_branches(@root))
       end
-      @owner = GitStack.gh_api("#{GH_REPO} --jq .owner.login")
+      @owner = Github.api("#{Github::REPO} --jq .owner.login")
       @topology.order_branches(@root).each do |branch|
         take_in_branch!(branch) if @topology.branch?(branch)
       end
@@ -41,7 +41,7 @@ module GitStack
 
       StackConfig.set_parent(branch, parent) if parent != @topology.parent_of(branch)
 
-      pr = GitStack.gh_last_pr(@owner, branch)
+      pr = Github.last_pr(@owner, branch)
       return leave_stack!(branch, parent, Rows.head(pr)) unless Rows.field(pr, 2).empty?
 
       tip = Git.out("rev-parse --verify --quiet #{Git.sh("refs/remotes/#{@remote}/#{branch}")}")
@@ -112,10 +112,10 @@ module GitStack
 
         return "its ref moved while this ran"
       end
-      busy = GitStack.worktree_busy_reason(wt)
+      busy = Worktrees.busy_reason(wt)
       return "its worktree '#{wt}' #{busy}" unless busy.empty?
 
-      err = Git.error("#{GitStack.worktree_at(wt)}reset --quiet --keep #{Git.sh(sha)}")
+      err = Git.error("#{Worktrees.at(wt)}reset --quiet --keep #{Git.sh(sha)}")
       err.empty? ? "" : "resetting it in '#{wt}' failed. #{Git.says(err)}"
     end
 
