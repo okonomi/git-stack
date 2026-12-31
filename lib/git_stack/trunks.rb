@@ -26,7 +26,7 @@ module GitStack
       trunk = GitStack.detect_trunk
       GitStack.set_trunks([trunk])
       # A re-detect replaced a configured trunk, so say which one took over.
-      GitStack.info "trunk set to #{trunk}" unless configured.empty?
+      Output.info "trunk set to #{trunk}" unless configured.empty?
       new([trunk])
     end
 
@@ -118,7 +118,7 @@ module GitStack
 
   def self.detect_trunk
     name = detect_trunk_or_empty
-    die("cannot determine trunk branch; run '#{PROG} init <branch>'") if name.empty?
+    Output.die("cannot determine trunk branch; run '#{PROG} init <branch>'") if name.empty?
 
     name
   end
@@ -132,7 +132,7 @@ module GitStack
   def self.live_trunks(configured)
     configured.select do |trunk|
       live = branch_ref_exists?(trunk)
-      info "configured trunk '#{trunk}' no longer exists; ignoring it" unless live
+      Output.info "configured trunk '#{trunk}' no longer exists; ignoring it" unless live
       live
     end
   end
@@ -149,15 +149,15 @@ module GitStack
   def self.report_trunks
     live = live_trunks(configured_trunks)
     unless live.empty?
-      info "trunk(s): #{live.join(", ")}"
+      Output.info "trunk(s): #{live.join(", ")}"
       return nil
     end
 
     detected = detect_trunk_or_empty
     if detected.empty?
-      info "no trunk registered, and none to detect; run '#{PROG} init <branch>' or '#{PROG} plant <branch>'"
+      Output.info "no trunk registered, and none to detect; run '#{PROG} init <branch>' or '#{PROG} plant <branch>'"
     else
-      info "trunk(s): #{detected} (auto-detected, not registered)"
+      Output.info "trunk(s): #{detected} (auto-detected, not registered)"
     end
     nil
   end
@@ -168,7 +168,7 @@ module GitStack
   def self.check_trunk_repeats!(names)
     seen = Set.new
     names.each do |name|
-      die("duplicate trunk '#{name}'") if seen.include?(name)
+      Output.die("duplicate trunk '#{name}'") if seen.include?(name)
 
       seen.add(name)
     end
@@ -196,7 +196,7 @@ module GitStack
     return git_out("config --get stack.defaultSync") == "github" if raw.empty?
 
     value = git_out("config --type=bool --get stack.trunkUpstream")
-    die("stack.trunkUpstream must be true or false, not '#{raw}'") if value.empty?
+    Output.die("stack.trunkUpstream must be true or false, not '#{raw}'") if value.empty?
     value == "true"
   end
 
@@ -215,16 +215,9 @@ module GitStack
     out = git_out("for-each-ref --format='%(refname)%09%(upstream)%09%(upstream:remotename)'#{refs}")
     # The pattern also matches a level down (`main` finds `main/x`), hence the
     # exact-name test.
-    unpack_lines(out).map { |row| row.delete_prefix("refs/heads/") }.select do |row|
-      trunks.include?(tab_field(row, 0)) && !tab_field(row, 1).empty?
+    Rows.unpack(out).map { |row| row.delete_prefix("refs/heads/") }.select do |row|
+      trunks.include?(Rows.field(row, 0)) && !Rows.field(row, 1).empty?
     end
-  end
-
-  # Field `index` of a tab-separated row, or "" past its end. One field at a time,
-  # not `split` mapped over the rows: an array of arrays widens under Spinel.
-  def self.tab_field(row, index)
-    fields = row.split("\t")
-    index < fields.length ? fields[index] : ""
   end
 
   # A full ref as the user would type it: `main`, `origin/main`.

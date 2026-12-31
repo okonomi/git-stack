@@ -19,7 +19,7 @@ module GitStack
     end
     return "local" if value.empty?
 
-    die("#{key} must be local or github, not '#{value}'") unless SYNC_MODES.include?(value)
+    Output.die("#{key} must be local or github, not '#{value}'") unless SYNC_MODES.include?(value)
     value
   end
 
@@ -48,7 +48,7 @@ module GitStack
     return nil if others.empty?
     return nil unless sync_mode_of(parent) == "github"
 
-    die("'#{parent}' is in a github stack and already has '#{others[0]}' on it; a github stack must stay linear")
+    Output.die("'#{parent}' is in a github stack and already has '#{others[0]}' on it; a github stack must stay linear")
     nil
   end
 end

@@ -63,7 +63,7 @@ module GitStack
           info "warning: not pushing '#{name}': #{why}"
           failed = "#{failed}#{name}\n"
         end
-        names = GitStack.unpack_lines(failed)
+        names = Rows.unpack(failed)
         return nil if names.empty?
 
         die("submit failed for #{names.length} branch(es): #{names.join(", ")}\n" \

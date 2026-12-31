@@ -17,7 +17,7 @@ module GitStack
 
         pr = GitStack.gh_open_pr(GitStack.gh_api("#{GH_REPO} --jq .owner.login"), branch)
         die("'#{branch}' has no open pull request; run '#{PROG} submit' first") if pr.empty?
-        number = GitStack.tab_head(pr)
+        number = Rows.head(pr)
         status = ask_to_merge!(number, branch)
 
         below = path.length > 1 ? " with the #{path.length - 1} below it" : ""
@@ -55,8 +55,8 @@ module GitStack
       def ask_to_merge!(number, branch)
         out = GitStack.gh_api("-X PUT #{GH_REPO}/pulls/#{number}/merge-async -f #{GitStack.sh("sha=#{GitStack.get_pushed(branch)}")} " \
                               "--jq #{GitStack.sh(".status + \"\\t\" + (.details.message // \"\")")}")
-        status = GitStack.tab_field(out, 0)
-        die("GitHub refused to merge ##{number}: #{GitStack.tab_field(out, 1)}") if status == "failed"
+        status = Rows.field(out, 0)
+        die("GitHub refused to merge ##{number}: #{Rows.field(out, 1)}") if status == "failed"
         status
       end
     end

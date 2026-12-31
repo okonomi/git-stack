@@ -6,8 +6,8 @@ module GitStack
   # (#85). The two cases are exclusive, so the order of the tests is meaningless.
   def self.parent_note(branch, topology)
     parent = topology.parent_of(branch)
-    return yellow("(parent '#{parent}' is untracked)") if topology.untracked_parent?(branch)
-    return yellow("(parent '#{parent}' missing; run `#{PROG} sync`)") if topology.parent_missing?(branch)
+    return Output.yellow("(parent '#{parent}' is untracked)") if topology.untracked_parent?(branch)
+    return Output.yellow("(parent '#{parent}' missing; run `#{PROG} sync`)") if topology.parent_missing?(branch)
 
     ""
   end
@@ -21,7 +21,7 @@ module GitStack
     return nil if get_parent(branch).empty?
 
     note = parent_note(branch, Repository.load_topology(trunks))
-    info note unless note.empty?
+    Output.info note unless note.empty?
     nil
   end
 end

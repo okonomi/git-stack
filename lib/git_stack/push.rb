@@ -45,12 +45,12 @@ module GitStack
     out = `LC_ALL=C git push --porcelain#{upstream} #{lease} #{sh(remote)} #{sh("#{dst}:#{dst}")} 2>&1`
     if $? == 0
       git_config_write("branch.#{sh(branch)}.stackPushed #{sh(git_out("rev-parse #{branch_ref(branch)}"))}")
-      status = unpack_lines(out).find { |line| line.include?("\t#{dst}:#{dst}\t") }
+      status = Rows.unpack(out).find { |line| line.include?("\t#{dst}:#{dst}\t") }
       flag = status.nil? ? "" : status[0, 1]
       if flag == "="
-        info dim("#{branch} is up to date on #{remote}")
+        Output.info Output.dim("#{branch} is up to date on #{remote}")
       else
-        info "pushed #{cyan(branch)} to #{cyan(remote)}#{flag == "*" ? " (new branch)" : ""}"
+        Output.info "pushed #{Output.cyan(branch)} to #{Output.cyan(remote)}#{flag == "*" ? " (new branch)" : ""}"
       end
       return ""
     end
@@ -58,7 +58,7 @@ module GitStack
       return "'#{remote}/#{branch}' has commits this branch does not include; fetch them and bring them in (or check they can go) first"
     end
 
-    lines = unpack_lines(out)
+    lines = Rows.unpack(out)
     lines.empty? ? "git push failed" : lines[lines.length - 1].strip
   end
 end

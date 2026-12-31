@@ -29,7 +29,7 @@ module GitStack
       # A standby branch moved up to its trunk by hand looks the same, its base being
       # older. A merge commit leaves the branch off the trunk's own line; moving up
       # puts it on that line.
-      line = unpack_lines(git_out("rev-list --first-parent #{sh(base)}..#{sh(ref)}"))
+      line = Rows.unpack(git_out("rev-list --first-parent #{sh(base)}..#{sh(ref)}"))
       return line.include?(git_out("rev-parse #{tip}")) ? "" : "all"
     end
     # Commits that cancel out, or change nothing, would pass both tests below.
@@ -37,13 +37,13 @@ module GitStack
 
     # Squash merge: merging the branch again would change nothing. Lost once the
     # trunk edits the same lines, which is what the patch-ids below survive.
-    merged = unpack_lines(git_out("merge-tree --write-tree #{sh(ref)} #{tip}"))
+    merged = Rows.unpack(git_out("merge-tree --write-tree #{sh(ref)} #{tip}"))
     return "all" if !merged.empty? && merged[0] == git_out("rev-parse #{sh("#{ref}^{tree}")}")
 
     # `git cherry` passes over merge commits, so it cannot vouch for a range with one.
     return "" unless git_out("rev-list --merges --count #{sh(base)}..#{tip}") == "0"
 
-    own = unpack_lines(git_out("cherry #{sh(ref)} #{tip} #{sh(base)}"))
+    own = Rows.unpack(git_out("cherry #{sh(ref)} #{tip} #{sh(base)}"))
     !own.empty? && own.all? { |line| line.start_with?("- ") } ? "own" : ""
   end
 
@@ -51,7 +51,7 @@ module GitStack
   # stays: it marks where the child's own commits begin, and moving it to the
   # merge-base would replay the landed ones.
   def self.reparent_past!(child, merged, parent)
-    die("failed to reparent '#{child}' onto '#{parent}'") unless set_parent(child, parent)
+    Output.die("failed to reparent '#{child}' onto '#{parent}'") unless set_parent(child, parent)
     record_tip_base(child, "refs/heads/#{merged}") if get_base(child).empty?
     nil
   end

@@ -23,8 +23,8 @@ module GitStack
     # Returns the skipped branches, packed, for `report_skipped!`.
     def take_in!(fetches)
       unless !@remote.empty? && fetches.fetch_once(@remote)
-        GitStack.info "warning: skipping github stack '#{@root}': fetching its remote failed"
-        return GitStack.pack_lines(@topology.order_branches(@root))
+        Output.info "warning: skipping github stack '#{@root}': fetching its remote failed"
+        return Rows.pack(@topology.order_branches(@root))
       end
       @owner = GitStack.gh_api("#{GH_REPO} --jq .owner.login")
       @topology.order_branches(@root).each do |branch|
@@ -42,11 +42,11 @@ module GitStack
       GitStack.set_parent(branch, parent) if parent != @topology.parent_of(branch)
 
       pr = GitStack.gh_last_pr(@owner, branch)
-      return leave_stack!(branch, parent, GitStack.tab_head(pr)) unless GitStack.tab_field(pr, 2).empty?
+      return leave_stack!(branch, parent, Rows.head(pr)) unless Rows.field(pr, 2).empty?
 
       tip = GitStack.git_out("rev-parse --verify --quiet #{GitStack.sh("refs/remotes/#{@remote}/#{branch}")}")
       if tip.empty?
-        GitStack.info "warning: '#{@remote}/#{branch}' does not exist; leaving '#{branch}' as it is"
+        Output.info "warning: '#{@remote}/#{branch}' does not exist; leaving '#{branch}' as it is"
         return nil
       end
       why = follow_remote!(branch, tip)
@@ -69,7 +69,7 @@ module GitStack
     # Leave `branch` as it is, and with it the branches above, as `restack` does for a
     # busy worktree.
     def skip!(branch, why)
-      GitStack.info "warning: skipping '#{branch}': #{why}"
+      Output.info "warning: skipping '#{branch}': #{why}"
       @blocked[branch] = why
       @skipped = "#{@skipped}#{branch}\n"
       nil
@@ -81,7 +81,7 @@ module GitStack
       GitStack.untrack!(branch)
       @moved_to[branch] = parent.to_s
       @topology.children_of(branch).each { |child| GitStack.set_parent(child, parent) }
-      GitStack.info "'#{branch}': ##{number} merged; dropped it from the stack (the branch is kept; 'git branch -D #{branch}' removes it)"
+      Output.info "'#{branch}': ##{number} merged; dropped it from the stack (the branch is kept; 'git branch -D #{branch}' removes it)"
       nil
     end
 
@@ -98,7 +98,7 @@ module GitStack
                "run '#{PROG} submit' to push them, or reset it to '#{@remote}/#{branch}'"
       end
       why = move_ref!(branch, tip, local)
-      GitStack.info "'#{branch}': took in #{GitStack.cyan("#{@remote}/#{branch}")} as GitHub left it" if why.empty?
+      Output.info "'#{branch}': took in #{Output.cyan("#{@remote}/#{branch}")} as GitHub left it" if why.empty?
       why
     end
 

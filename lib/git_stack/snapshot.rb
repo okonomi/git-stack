@@ -52,8 +52,8 @@ module GitStack
       end
 
       result = ""
-      GitStack.unpack_lines(pairs).each_slice(AHEAD_BEHIND_CHUNK) do |chunk|
-        result = "#{result}#{GitStack.ahead_behind_chunk(GitStack.pack_lines(chunk))}"
+      Rows.unpack(pairs).each_slice(AHEAD_BEHIND_CHUNK) do |chunk|
+        result = "#{result}#{GitStack.ahead_behind_chunk(Rows.pack(chunk))}"
       end
       result
     end
