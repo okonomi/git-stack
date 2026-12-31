@@ -15,7 +15,7 @@ module GitStack
       def initialize(topology, trunk_refs)
         @topology = topology
         @trunk_refs = trunk_refs
-        @ab = Git::AheadBehind.index(scan_ahead_behind)
+        @ab = scan_ahead_behind
       end
 
       # The full ref `branch` is measured against (see `TrunkRefs#ref_of`).
@@ -40,8 +40,9 @@ module GitStack
         measured = @topology.tracked_branches.select do |name|
           @topology.branch?(name) && @topology.branch?(@topology.parent_of(name))
         end
-        pairs = measured.map { |name| "#{name}\t#{parent_ref_of(name)}" }
-        pairs.each_slice(Git::AheadBehind::CHUNK).map { Git::AheadBehind.batch(Rows.pack(it)) }.join
+        parent_refs = {}
+        measured.each { |name| parent_refs[name] = parent_ref_of(name) }
+        Git::AheadBehind.batch(measured, parent_refs)
       end
     end
   end

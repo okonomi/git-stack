@@ -70,15 +70,15 @@ module GitStack
         Git.out("-C #{Git.sh(path)} rev-parse --path-format=absolute --git-path #{Git.sh(name)}")
       end
 
-      # The state files of an operation git leaves half-done in a worktree, as
-      # "<file>\t<what to call it>".
-      IN_PROGRESS_MARKERS = [
-        "rebase-merge\ta rebase",
-        "rebase-apply\ta rebase",
-        "MERGE_HEAD\ta merge",
-        "CHERRY_PICK_HEAD\ta cherry-pick",
-        "REVERT_HEAD\ta revert"
-      ].freeze
+      # The state files of an operation git leaves half-done in a worktree ->
+      # what to call it.
+      IN_PROGRESS_MARKERS = {
+        "rebase-merge" => "a rebase",
+        "rebase-apply" => "a rebase",
+        "MERGE_HEAD" => "a merge",
+        "CHERRY_PICK_HEAD" => "a cherry-pick",
+        "REVERT_HEAD" => "a revert"
+      }.freeze
 
       def self.path_exists?(path, name)
         file = git_path(path, name)
@@ -99,8 +99,8 @@ module GitStack
       def self.busy_reason(path)
         return "is missing (see 'git worktree prune')" unless Git.ok?("-C #{Git.sh(path)} rev-parse --git-dir")
 
-        marker = IN_PROGRESS_MARKERS.find { |row| path_exists?(path, Rows.head(row)) }
-        return "has #{Rows.tail(marker)} in progress" unless marker.nil?
+        file = IN_PROGRESS_MARKERS.keys.find { path_exists?(path, it) }
+        return "has #{IN_PROGRESS_MARKERS[file]} in progress" unless file.nil?
 
         dirty = Git.out("--no-optional-locks -C #{Git.sh(path)} status --porcelain --untracked-files=no")
         return "has uncommitted changes" unless dirty.empty?

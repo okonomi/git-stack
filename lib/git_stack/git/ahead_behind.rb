@@ -11,98 +11,44 @@ module GitStack
       # column for each parent in the batch, so the readback parses CHUNK^2 fields.
       CHUNK = 128
 
-      # The distinct parent refs in `group`, packed, one per `%(ahead-behind:)` column.
-      # `uniq` keeps first-occurrence order, which `columns` reads back as column
-      # numbers.
-      private_class_method def self.bases(group)
-        Rows.pack(Rows.unpack(group).map { |pl| Rows.tail(pl) }.reject(&:empty?).uniq)
-      end
-
-      # `group`'s branches as the batch's ref arguments.
-      private_class_method def self.refs(group)
-        branches = Rows.unpack(group).map { |pl| Rows.head(pl) }.reject(&:empty?)
-        branches.map { " #{Branches.ref(it)}" }.join
-      end
-
-      # branch -> the for-each-ref column holding its counts, built once per batch.
+      # branch -> "<behind>\t<ahead>" for each of `branches` against its ref in
+      # `parent_refs`. A branch git gave no counts for is left out, which is all of them
+      # on git < 2.41: the atom fails there, and `tree` falls back per node.
       #
-      # `bases` is split raw, not through `Rows.unpack`: its only producer already
-      # drops empties, and `batch` has to split it identically.
-      private_class_method def self.columns(group, bases)
-        parent_col = {}
-        bases.split("\n").each_with_index do |b, col|
-          parent_col[b] = col
-        end
+      # Packed rather than Array[Integer] values, which Spinel widens.
+      def self.batch(branches, parent_refs)
+        index = {}
+        branches.each_slice(CHUNK) do |group|
+          bases = group.map { parent_refs[it] || "" }.uniq
+          counts(group, bases).each do |row|
+            branch = Rows.head(row).delete_prefix("refs/heads/")
+            col = bases.index(parent_refs[branch] || "")
+            next if col.nil?
 
-        cols = {}
-        Rows.unpack(group).each do |pl|
-          branch = Rows.head(pl)
-          next if branch.empty?
-
-          col = parent_col[Rows.tail(pl)]
-          cols[branch] = col unless col.nil?
+            # The atom prints "<ahead> <behind>"; callers want [behind, ahead].
+            ab = Rows.field(row, col + 1).split(" ")
+            index[branch] = "#{ab[1]}\t#{ab[0]}" if ab.length == 2
+          end
         end
-        cols
+        index
       end
 
-      # One batch's output as "<branch>\t<behind>\t<ahead>" lines. Each row is
-      # "<refname>\t<col0>\t<col1>..."; `cols` says which column is the branch's own.
-      private_class_method def self.readback(output, cols)
-        result = ""
-        output.split("\n").each do |row|
-          branch = Rows.head(row).delete_prefix("refs/heads/")
-          next if branch.empty?
-
-          idx = cols[branch]
-          next if idx.nil?
-
-          col = Rows.tail(row).split("\t")[idx]
-          next if col.nil? || col.empty?
-
-          # The atom prints "<ahead> <behind>"; callers want [behind, ahead].
-          ab = col.split(" ")
-          next if ab.length != 2
-
-          result = "#{result}#{branch}\t#{ab[1].to_i}\t#{ab[0].to_i}\n"
-        end
-        result
-      end
-
-      # One batch of `Stack::Snapshot#scan_ahead_behind`: a `for-each-ref` over up to
-      # CHUNK branches, one `%(ahead-behind:)` atom per distinct parent. Empty on git
-      # < 2.41, where the atom fails and `tree` falls back per node.
-      def self.batch(group)
-        refs = self.refs(group)
-        return "" if refs.empty?
-
-        bases = self.bases(group)
+      # One `for-each-ref` over `group`: "<refname>\t<col0>\t<col1>..." rows, with a
+      # column for each of `bases`.
+      private_class_method def self.counts(group, bases)
         # Each base is already a full ref (see `Stack::TrunkRefs#ref_of`), left
         # unquoted: the atom sits inside `fmt`, which is `Git.sh`-quoted whole, so
         # inner quotes would nest and break it.
-        atoms = bases.split("\n").map { "\t%(ahead-behind:#{it})" }
+        atoms = bases.map { "\t%(ahead-behind:#{it})" }
         fmt = "%(refname)#{atoms.join}"
-
-        out = Git.out("for-each-ref --format=#{Git.sh(fmt)}#{refs}")
-        readback(out, columns(group, bases))
-      end
-
-      # name -> "<behind>\t<ahead>", parsed once so each node's lookup is O(1). Packed
-      # rather than Array[Integer] values, which Spinel widens (see Rows.pack).
-      def self.index(ab)
-        index = {}
-        Rows.unpack(ab).each do |line|
-          fields = line.split("\t")
-          next if fields.length != 3
-
-          index[fields[0]] = "#{fields[1]}\t#{fields[2]}"
-        end
-        index
+        refs = group.map { " #{Branches.ref(it)}" }
+        Rows.unpack(Git.out("for-each-ref --format=#{Git.sh(fmt)}#{refs.join}"))
       end
 
       # [behind, ahead] of `branch` relative to `onto`, a full ref (see
       # `Stack::TrunkRefs#ref_of`).
       # The per-branch form, for `restack` and for `tree` on a git without the batched
-      # atom (see `Stack::Snapshot#scan_ahead_behind`).
+      # atom (see `batch`).
       def self.of(onto, branch)
         out = Git.out("rev-list --left-right --count #{Git.sh(onto)}...#{Branches.ref(branch)}")
         parts = out.split("\t")
