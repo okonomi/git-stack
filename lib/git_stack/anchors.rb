@@ -39,28 +39,11 @@ module GitStack
     git_config_write("branch.#{sh(anchor)}.stackAnchorUsed true")
   end
 
-  # branch -> the anchor it records, for every branch at once: `tree` would
-  # otherwise spend a `git config` per row.
-  def self.anchor_memberships
-    members = {}
-    scan = git_scan("config --get-regexp '^branch\\..*\\.stackanchor$'", true)
-    unpack_lines(scan).each do |line|
-      space = line.index(" ")
-      next if space.nil?
-
-      value = line[(space + 1)..-1].strip
-      next if value.empty?
-
-      members[line[0...space].sub(/^branch\./, "").sub(/\.stackanchor$/, "")] = value
-    end
-    members
-  end
-
   # Unset `stackAnchor` on every branch that names `anchor`, for when the anchor
   # stops being one. Its stacks stay, as ordinary stacks on the trunk.
   def self.release_anchor(anchor)
-    anchor_memberships.each do |name, value|
-      git_config_write("--unset branch.#{sh(name)}.stackAnchor") if value == anchor
+    AnchorMemberships.load.branches_on(anchor).each do |name|
+      git_config_write("--unset branch.#{sh(name)}.stackAnchor")
     end
     nil
   end

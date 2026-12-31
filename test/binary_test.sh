@@ -373,7 +373,7 @@ run sync
 show "feat-a behind origin/main" "rev-list --count feat-a..origin/main"
 show "main behind origin/main (untouched)" "rev-list --count main..origin/main"
 
-# Anchors: the branch -> anchor Hash from `anchor_memberships`, the `select`s
+# Anchors: the branch -> anchor Hash in `AnchorMemberships`, the `select`s
 # that pick each anchor's stacks for `tree` and `up`, and `follow_anchor`'s
 # `update-ref` -- reached only under CRuby in the snapshot tests.
 section "anchors: tree, up from an anchor, and sync moving the anchor up"

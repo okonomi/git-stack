@@ -56,7 +56,8 @@ module GitStack
       end
 
       def anchor_roots
-        GitStack.anchor_stacks(Repository.load_topology(@trunks), GitStack.anchor_memberships, @branch)
+        topology = Repository.load_topology(@trunks)
+        AnchorMemberships.load.stacks_on(@branch, topology)
       end
 
       # The branches the menu offers: the recorded children, plus, for a trunk, the
