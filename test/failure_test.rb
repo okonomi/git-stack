@@ -89,6 +89,14 @@ setup("chmod +x .git/hooks/pre-rebase")
 run("restack")
 show("rebase left behind", "test -d .git/rebase-merge && echo yes || echo no")
 
+# A hook stands in for a git that translates "hint:", which not every machine has: like
+# git, it leaves the hint out when told to.
+section "git's hints are left out in any language"
+stack_behind_main
+setup("(printf '#!/bin/sh\\necho \"feat-a is frozen\" >&2\\n[ \"$GIT_ADVICE\" = 0 ] || echo \"ヒント : git rebase --no-verify\" >&2\\nexit 1\\n' > .git/hooks/pre-rebase)")
+setup("chmod +x .git/hooks/pre-rebase")
+run("restack")
+
 # `git status` does not show a skip-worktree change, so only the checkout trips on it.
 section "a fast-forward stopped by a hidden local change says which file"
 new_repo

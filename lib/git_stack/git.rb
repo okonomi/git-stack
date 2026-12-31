@@ -38,15 +38,19 @@ module GitStack
 
   # `git <subcmd>`'s own words when it fails, or "" on success. Never "" on
   # failure: a caller tells the two apart by it.
+  #
+  # `GIT_ADVICE=0` leaves out git's hints, which `git_says` cannot tell by their
+  # "hint:" once git translates it.
   def self.git_error(subcmd)
-    err = `git #{subcmd} 2>&1 >/dev/null`
+    err = `GIT_ADVICE=0 git #{subcmd} 2>&1 >/dev/null`
     return "" if $? == 0
 
     err.strip.empty? ? "git #{subcmd} failed" : err.strip
   end
 
   # `err` from `git_error`, indented under a message of ours. git's hints name git
-  # commands that would sidestep the stack, so they are left out.
+  # commands that would sidestep the stack, so they are left out -- here for a git too
+  # old to know `GIT_ADVICE`.
   def self.git_says(err)
     lines = unpack_lines(err).reject { |line| line.start_with?("hint:") }
     "git says:\n#{lines.map { |line| "    #{line}" }.join("\n")}"
