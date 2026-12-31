@@ -287,3 +287,13 @@ $ git stack tree
     feat-a (1 commit(s))
       feat-b (1 commit(s))
 [exit 0]
+
+### plant and fell leave a trunk whose branch is gone out of the list
+$ git stack plant
+configured trunk 'develop' no longer exists; ignoring it
+trunk(s): main
+[exit 0]
+$ git stack fell
+configured trunk 'develop' no longer exists; ignoring it
+trunk(s): main
+[exit 0]

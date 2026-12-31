@@ -332,3 +332,11 @@ show("feat-a stackParent (kept)", "git config --get branch.feat-a.stackParent")
 run("tree")
 run("fell feat-a")
 run("tree")
+
+section "plant and fell leave a trunk whose branch is gone out of the list"
+new_repo
+setup("git branch develop")
+gsq("init main develop")
+setup("git branch -D develop")
+run("plant")
+run("fell")
