@@ -34,9 +34,23 @@ jobs:
   # Compile with Spinel and check what CRuby cannot see: `spin test`, the
   # static type-health check, the shipped binary run over a fixture, and the
   # emitted types. Spinel is not packaged, so it is built from source.
+  #
+  # The three slow checks run side by side, two of them over half the test files
+  # each. On machines of their own, not as background processes of one: two
+  # `spinel-doctor` at once mix their results through shared temp files.
   spinel:
-    name: Compiled test (Spinel)
+    name: Compiled ${{ matrix.check }}${{ matrix.half && format(' {0}/2', matrix.half) }} (Spinel)
     runs-on: ubuntu-latest
+    strategy:
+      # One check failing says nothing about the others.
+      fail-fast: false
+      matrix:
+        include:
+          - { check: test, half: 1 }
+          - { check: test, half: 2 }
+          - { check: doctor, half: 1 }
+          - { check: doctor, half: 2 }
+          - { check: binary }
     env:
       # The source of truth for the pinned Spinel revision. The SessionStart hook
       # and Formula/spinel.rb repeat it, and the first step fails if they disagree:
@@ -99,12 +113,23 @@ jobs:
           path: ${{ env.SPINEL_PREFIX }}
           key: spinel-${{ runner.os }}-${{ env.SPINEL_REF }}
 
-      - name: Run spin test
+      - name: Put Spinel on PATH
         run: |
           echo "$SPINEL_PREFIX/bin" >> "$GITHUB_PATH"
-          export PATH="$SPINEL_PREFIX/bin:$PATH"
-          spin --version
-          spin test
+          "$SPINEL_PREFIX/bin/spin" --version
+
+      # Every other file, so that a new test lands in one half or the other by itself.
+      - name: Pick this half's test files
+        if: matrix.half
+        run: |
+          set -euo pipefail
+          files="$(printf '%s\n' test/*_test.rb | awk 'NR % 2 == ${{ matrix.half }} % 2' | tr '\n' ' ')"
+          echo "$files"
+          echo "TEST_FILES=$files" >> "$GITHUB_ENV"
+
+      - name: Run spin test
+        if: matrix.check == 'test'
+        run: spin test $TEST_FILES
 
       # spinel-doctor flags a method the Spinel runtime cannot dispatch on an
       # untyped receiver (Array#sort and its poly-array siblings) from a compile
@@ -121,6 +146,8 @@ jobs:
       # The guard turns a ref that stops shipping doctor into a failure rather
       # than a skipped "command not found".
       - name: Type-health check (spinel-doctor)
+        # In the half whose test files take less time.
+        if: matrix.check == 'doctor' && matrix.half == 2
         run: |
           command -v spinel-doctor >/dev/null || {
             echo "spinel-doctor not on PATH: the pinned Spinel build no longer ships it (see SPINEL_REF)" >&2
@@ -136,10 +163,14 @@ jobs:
             printf '%s\n' "$ours" >&2
             exit 1
           fi
-          # `behavior` runs the program under CRuby and compiled, and compares. For a
-          # test file that is the whole test, twice, and the cruby job and `spin
-          # test` already hold both to the same snapshot.
-          for f in test/*_test.rb; do
+
+      # `behavior` runs the program under CRuby and compiled, and compares. For a
+      # test file that is the whole test, twice, and the cruby job and `spin test`
+      # already hold both to the same snapshot.
+      - name: Type-health check of the test files (spinel-doctor)
+        if: matrix.check == 'doctor'
+        run: |
+          for f in $TEST_FILES; do
             spinel-doctor --skip behavior "$f"
           done
 
@@ -147,6 +178,7 @@ jobs:
       # cruby job ever executes the compiled binary; see test/binary_test.sh for
       # what only it can catch.
       - name: Run compiled binary against fixture
+        if: matrix.check == 'binary'
         run: |
           spin build
           test/binary_test.sh | diff -u test/binary_test.sh.expected -
@@ -160,6 +192,7 @@ jobs:
       # from rbs/: Spinel infers `String?` where a pin says `String`, and pinning
       # only some signatures widens their callers to untyped.
       - name: Check emitted RBS against golden file
+        if: matrix.check == 'binary'
         run: |
           spinel --emit-rbs bin/git-stack.rb --output=/tmp/emitted.rbs
           diff -u test/git-stack.rbs.expected /tmp/emitted.rbs
@@ -172,6 +205,7 @@ jobs:
       # A block's return type is dropped before counting: `untyped` there says the
       # method ignores what the block returns, not that a value widened.
       - name: Check the untyped ratchet has not risen
+        if: matrix.check == 'binary'
         run: |
           RATCHET=0
           rows="$(sed 's/ -> untyped }/ }/' test/git-stack.rbs.expected | grep untyped || true)"
