@@ -44,6 +44,7 @@ class GitStack::Git
 end
 
 class GitStack::Git::Config
+  def self.get_all: (String) -> Array[String]
   def self.set: (String, String?) -> bool
   def self.add_value: (String, String) -> bool
   def self.unset: (String) -> bool
@@ -103,6 +104,7 @@ end
 
 class GitStack::Github
   def self.api: (String) -> String
+  def self.owner: () -> String
   def self.open_pr: (String, String) -> String
   def self.pr_fill_title: (String, String) -> String?
   def self.pr_fill_body: (String) -> String
@@ -114,6 +116,7 @@ class GitStack::Github
   def self.register!: (GitStack::Stack::Topology, Array[String]) -> nil
   def self.command: () -> String
   def self.available?: () -> bool
+  def self.require_cli!: () -> nil
   def self.refuse_fork!: (GitStack::Stack::Topology, String?, String) -> nil
 end
 

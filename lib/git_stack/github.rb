@@ -23,6 +23,11 @@ module GitStack
 
     REPO = "repos/{owner}/{repo}"
 
+    # The account or organization the repository belongs to.
+    def self.owner
+      api("#{REPO} --jq .owner.login")
+    end
+
     # The open pull request whose head is `branch`, as "<number>\t<base>", or "".
     def self.open_pr(owner, branch)
       out = api("-X GET #{REPO}/pulls -f #{Git.sh("head=#{owner}:#{branch}")} -f state=open " \
@@ -150,8 +155,8 @@ module GitStack
     # one GitHub stack (ADR 0001 D4). Only the run from the bottom that has them
     # counts: a GitHub stack cannot skip a layer, and `submit` opens the rest.
     def self.register!(topology, members)
-      owner = api("#{REPO} --jq .owner.login")
-      found = members.map { |name| open_pr(owner, name) }
+      login = owner
+      found = members.map { |name| open_pr(login, name) }
       count = found.index { |row| row.empty? }
       count = found.length if count.nil?
       numbers = found[0...count].map { |row| Rows.head(row) }
@@ -177,6 +182,13 @@ module GitStack
     def self.available?
       system("#{Git.sh(command)} --version >/dev/null 2>&1")
       $? == 0
+    end
+
+    def self.require_cli!
+      return nil if available?
+
+      Output.die("github mode needs the GitHub CLI; install gh (https://cli.github.com) and run 'gh auth login'")
+      nil
     end
 
     # Dies if stacking a new branch on `parent` would fork a github stack. GitHub's

@@ -27,7 +27,7 @@ module GitStack
           Output.info "warning: skipping github stack '#{@root}': fetching its remote failed"
           return Rows.pack(@topology.order_branches(@root))
         end
-        @owner = Github.api("#{Github::REPO} --jq .owner.login")
+        @owner = Github.owner
         @topology.order_branches(@root).each do |branch|
           take_in_branch!(branch) if @topology.branch?(branch)
         end

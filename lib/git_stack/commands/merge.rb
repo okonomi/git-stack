@@ -15,7 +15,7 @@ module GitStack
         path = github_path_to(branch)
         refuse_unpushed!(path)
 
-        pr = Github.open_pr(Github.api("#{Github::REPO} --jq .owner.login"), branch)
+        pr = Github.open_pr(Github.owner, branch)
         die("'#{branch}' has no open pull request; run '#{PROG} submit' first") if pr.empty?
         number = Rows.head(pr)
         status = ask_to_merge!(number, branch)
@@ -37,7 +37,7 @@ module GitStack
         unless Stack::Config.sync_mode_of(root) == "github"
           die("'#{PROG} merge' needs a github stack; merge on your hosting service, then run '#{PROG} sync'")
         end
-        die("github mode needs the GitHub CLI; install gh (https://cli.github.com) and run 'gh auth login'") unless Github.available?
+        Github.require_cli!
 
         path = topology.order_branches(root)
         path[0..path.index(branch).to_i]
