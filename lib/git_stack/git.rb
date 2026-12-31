@@ -55,8 +55,8 @@ module GitStack
     # commands that would sidestep the stack, so they are left out -- here for a git too
     # old to know `GIT_ADVICE`.
     def self.says(err)
-      lines = Rows.unpack(err).reject { |line| line.start_with?("hint:") }
-      "git says:\n#{lines.map { |line| "    #{line}" }.join("\n")}"
+      lines = Rows.unpack(err).reject { it.start_with?("hint:") }
+      "git says:\n#{lines.map { "    #{it}" }.join("\n")}"
     end
 
     def self.run(subcmd)

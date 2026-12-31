@@ -21,7 +21,7 @@ module GitStack
       # `group`'s branches as the batch's ref arguments.
       def self.refs(group)
         branches = Rows.unpack(group).map { |pl| Rows.head(pl) }.reject(&:empty?)
-        branches.map { |branch| " #{Branches.ref(branch)}" }.join
+        branches.map { " #{Branches.ref(it)}" }.join
       end
 
       # branch -> the for-each-ref column holding its counts, built once per batch.
@@ -79,7 +79,7 @@ module GitStack
         # Each base is already a full ref (see `Stack::TrunkRefs#ref_of`), left
         # unquoted: the atom sits inside `fmt`, which is `Git.sh`-quoted whole, so
         # inner quotes would nest and break it.
-        atoms = bases.split("\n").map { |b| "\t%(ahead-behind:#{b})" }
+        atoms = bases.split("\n").map { "\t%(ahead-behind:#{it})" }
         fmt = "%(refname)#{atoms.join}"
 
         out = Git.out("for-each-ref --format=#{Git.sh(fmt)}#{refs}")

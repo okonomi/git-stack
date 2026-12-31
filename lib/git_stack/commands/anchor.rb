@@ -73,7 +73,7 @@ module GitStack
           up = Rows.field(row, 1)
           known << up if Git.ok?("rev-parse --verify --quiet #{Git.sh(up)}")
         end
-        own = Git.out("rev-list --count #{Git::Branches.ref(name)} --not #{known.map { |ref| Git.sh(ref) }.join(" ")}")
+        own = Git.out("rev-list --count #{Git::Branches.ref(name)} --not #{known.map { Git.sh(it) }.join(" ")}")
         return nil if own == "0"
 
         die("'#{name}' has #{own} commit(s) that '#{parent}' does not, so it cannot be an anchor; " \
@@ -94,7 +94,7 @@ module GitStack
 
           Stack::Config.set_sync_mode(child, mode)
         end
-        members.each { |name| Stack::Config.set_anchor(name, anchor) }
+        members.each { Stack::Config.set_anchor(it, anchor) }
         Stack::Config.untrack!(anchor)
         return nil if members.empty?
 

@@ -30,10 +30,10 @@ module GitStack
       # as it is.
       def change!(branch, topology)
         root = topology.stack_root(branch)
-        members = topology.order_branches(root).select { |name| topology.branch?(name) }
+        members = topology.order_branches(root).select { topology.branch?(it) }
         refuse_github!(root, members, topology) if @want == "github"
         was = Stack::Config.sync_mode_of(branch)
-        members.each { |name| Stack::Config.set_sync_mode(name, @want) }
+        members.each { Stack::Config.set_sync_mode(it, @want) }
         info "stack rooted at #{cyan(root)} is now #{green(@want)}"
         Github.follow_trunk_upstream if @want == "github"
         Github.register!(topology, members) if @want == "github" && was != "github"

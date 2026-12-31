@@ -35,7 +35,7 @@ module GitStack
       # has to draw it somewhere.
       def place_roots(trunks)
         @roots = @snapshot.topology.detached_roots
-        @root_homes = @roots.map { |root| trunks.containing(root) }
+        @root_homes = @roots.map { trunks.containing(it) }
         nil
       end
 
@@ -43,7 +43,7 @@ module GitStack
       # are, with the stacks that record them one level further in.
       def place_anchors(trunks)
         @anchors = Stack::Anchors.live
-        @anchor_homes = @anchors.map { |anchor| trunks.containing(anchor) }
+        @anchor_homes = @anchors.map { trunks.containing(it) }
         @memberships = Stack::AnchorMemberships.load
         nil
       end
@@ -61,7 +61,7 @@ module GitStack
 
           mine = stacks.select { |root| @memberships.anchor_of(root) == anchor }
           print_anchor_row(anchor, trunk, !mine.empty?)
-          mine.each { |root| print_order(root, 2) }
+          mine.each { print_order(it, 2) }
         end
         nil
       end

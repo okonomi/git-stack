@@ -15,7 +15,7 @@ module GitStack
       return out.strip if $? == 0
 
       lines = Rows.unpack(out)
-      reasons = lines.select { |line| line.start_with?("gh: ") }
+      reasons = lines.select { it.start_with?("gh: ") }
       reasons = lines if reasons.empty?
       Output.die("gh api failed: #{reasons.empty? ? args : reasons.last.strip}")
       ""
@@ -52,7 +52,7 @@ module GitStack
     # stays.
     def self.pr_fill_body(range)
       subjects = Rows.unpack(Git.out("log --reverse --format=%s #{range}"))
-      return subjects.map { |subject| "- #{subject}" }.join("\n") if subjects.length != 1
+      return subjects.map { "- #{it}" }.join("\n") if subjects.length != 1
 
       body = Git.out("log -1 --format=%b #{range}")
       trailers = Rows.unpack(Git.out("log -1 #{Git.sh("--format=%(trailers:only,unfold)")} #{range}"))
@@ -60,7 +60,7 @@ module GitStack
 
       paragraphs = body.split("\n\n")
       last = Rows.unpack(paragraphs.last)
-      return body unless last.reject { |line| trailers.include?(line.strip) }.empty?
+      return body unless last.reject { trailers.include?(it.strip) }.empty?
 
       paragraphs[0...(paragraphs.length - 1)].join("\n\n").strip
     end
@@ -87,7 +87,7 @@ module GitStack
     end
 
     def self.pr_list(numbers)
-      numbers.map { |number| "##{number}" }.join(", ")
+      numbers.map { "##{it}" }.join(", ")
     end
 
     # Make `numbers` -- this stack's pull requests, bottom first -- one GitHub
@@ -102,7 +102,7 @@ module GitStack
       if stack.empty?
         return nil if numbers.length < 2
 
-        fields = numbers.map { |number| " -F #{Git.sh("pull_requests[]=#{number}")}" }.join
+        fields = numbers.map { " -F #{Git.sh("pull_requests[]=#{it}")}" }.join
         stack = api("-X POST #{REPO}/stacks#{fields} --jq .number")
         Output.info "created GitHub stack ##{stack}: #{pr_list(numbers)}"
         return nil
@@ -114,7 +114,7 @@ module GitStack
 
       if have.length < numbers.length && numbers[0...have.length] == have
         rest = numbers[have.length..]
-        fields = rest.map { |number| " -F #{Git.sh("pull_requests[]=#{number}")}" }.join
+        fields = rest.map { " -F #{Git.sh("pull_requests[]=#{it}")}" }.join
         api("-X POST #{REPO}/stacks/#{stack}/add#{fields} --jq .number")
         Output.info "added #{pr_list(rest)} to GitHub stack ##{stack}"
         return nil
@@ -156,8 +156,8 @@ module GitStack
     # counts: a GitHub stack cannot skip a layer, and `submit` opens the rest.
     def self.register!(topology, members)
       login = owner
-      found = members.map { |name| open_pr(login, name) }
-      count = found.index { |row| row.empty? }
+      found = members.map { open_pr(login, it) }
+      count = found.index(&:empty?)
       count = found.length if count.nil?
       numbers = found[0...count].map { |row| Rows.head(row) }
       numbers.each_with_index do |number, i|

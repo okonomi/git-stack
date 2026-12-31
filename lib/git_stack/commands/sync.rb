@@ -30,7 +30,7 @@ module GitStack
         # A github stack is moved to its remote's tips, with a check of its own, and
         # learns from GitHub what has merged. The others are replayed here.
         @roots = scope.roots
-        @replayed = @roots.reject { |root| Stack::Config.sync_mode_of(root) == "github" }
+        @replayed = @roots.reject { Stack::Config.sync_mode_of(it) == "github" }
         drop_merged!
         skipped = update_stacks!(fetches)
 
@@ -54,7 +54,7 @@ module GitStack
           before = @workspace.topology
           # Pruning may have moved off a deleted branch.
           @workspace = @workspace.reload(Git::Head.branch)
-          github = @roots.reject { |root| @replayed.include?(root) }
+          github = @roots.reject { @replayed.include?(it) }
           @replayed = surviving_roots(before, homes)
           @roots = @replayed + github
         end
@@ -63,7 +63,7 @@ module GitStack
       end
 
       def tell_how_to_prune(homes)
-        names = homes.keys.map { |branch| Git.sh(branch) }.join(" ")
+        names = homes.keys.map { Git.sh(it) }.join(" ")
         info "the branches are kept; delete them with: git branch -D #{names}"
         nil
       end

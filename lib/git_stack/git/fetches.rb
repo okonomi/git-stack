@@ -19,7 +19,7 @@ module GitStack
       # with nothing to fetch.
       def fetch_trunks(rows)
         remotes = rows.map { |row| Rows.field(row, 2) }
-        remotes.reject { |remote| remote.empty? || remote == "." }.uniq.each do |remote|
+        remotes.reject { it.empty? || it == "." }.uniq.each do |remote|
           Output.info "fetching #{Output.cyan(remote)}"
           err = Git.error("fetch --quiet #{Git.sh(remote)}")
           @results[remote] = err.empty? ? "ok" : "failed"

@@ -67,7 +67,7 @@ module GitStack
       # `Set#find` is on Spinel's poly path and would widen every caller.
       def self.names
         out = Git.out!("for-each-ref --format='%(refname)' refs/heads/")
-        Rows.unpack(out).map { |name| name.delete_prefix("refs/heads/") }
+        Rows.unpack(out).map { it.delete_prefix("refs/heads/") }
       end
 
       # A full ref as the user would type it: `main`, `origin/main`.

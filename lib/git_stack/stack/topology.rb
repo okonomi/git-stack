@@ -182,7 +182,7 @@ module GitStack
       # and `Trunks#containing` would hand it to the primary trunk. A named query rather
       # than a filter at each caller, so the next caller cannot forget it (#85).
       def live_detached_roots
-        detached_roots.select { |root| branch?(root) }
+        detached_roots.select { branch?(it) }
       end
 
       # Every existing branch whose recorded parent's ref is gone: what `sync` heals,
@@ -208,7 +208,7 @@ module GitStack
       def with_roots(roots, extra)
         acc = roots.dup
         covered = Set.new
-        roots.each { |root| covered.merge(order_branches(root)) }
+        roots.each { covered.merge(order_branches(it)) }
         extra.each do |name|
           next if covered.include?(name)
 
