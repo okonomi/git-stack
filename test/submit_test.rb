@@ -136,3 +136,22 @@ gsq("anchor wt-x")
 run("submit")
 setup("git checkout -q wt-x")
 run("submit")
+
+section "submit refuses an untracked branch"
+new_repo
+add_origin
+setup("git checkout -q -b loose")
+run("submit")
+
+section "submit leaves out a branch whose ref is gone"
+stack_repo
+setup("git checkout -q feat-a && git update-ref -d refs/heads/feat-b")
+run("submit")
+
+section "submit refuses an anchor that records a parent"
+new_repo
+add_origin
+setup("git branch wt-x")
+gsq("anchor wt-x")
+setup("git checkout -q wt-x && git config branch.wt-x.stackParent main")
+run("submit")

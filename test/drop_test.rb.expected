@@ -73,3 +73,28 @@ dropped feat-a; reparented children onto main
 feat-a stackParent (untracked): 
 feat-b stackParent: main
 HEAD: feat-a
+
+### dropping an unmerged branch passes its commits on, and returns to where it ran
+$ git stack drop feat-a
+dropped feat-a; reparented children onto main
+restacking feat-b onto main
+[exit 0]
+feat-b above main: b1 a1
+HEAD: main
+
+### drop with no argument needs a branch checked out
+$ git stack drop
+error: you are in 'detached HEAD' state; check out a branch first
+[exit 1]
+
+### drop --delete fails when git keeps the branch, which is spliced all the same
+exit: 1
+feat-a stackParent (untracked): 
+
+### drop --delete of the current branch does not bring it back from its remote
+$ git stack drop --delete
+dropped feat-a; reparented children onto main
+deleted branch feat-a
+[exit 0]
+feat-a exists: no
+HEAD: main

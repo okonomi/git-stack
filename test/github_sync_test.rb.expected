@@ -26,6 +26,25 @@ $ git stack merge
 error: 'feat-c' has commits git-stack has not pushed; run 'git stack submit' first
 [exit 1]
 
+### merge from a lower branch does not mind what is above it
+$ git stack merge
+asked GitHub to merge #1 (feat-a): pending
+it merges in the background; run 'git stack sync' to take in the result
+[exit 0]
+
+### merge refuses a pushed branch with no pull request
+$ git stack merge
+error: 'feat-c' has no open pull request; run 'git stack submit' first
+[exit 1]
+
+### merge needs a branch of a stack, and gh
+$ git stack merge
+error: github mode needs the GitHub CLI; install gh (https://cli.github.com) and run 'gh auth login'
+[exit 1]
+$ git stack merge
+error: 'main' is not in a stack; check out a branch of a github stack to merge
+[exit 1]
+
 ### sync takes in a merge: drops the merged branch, follows GitHub's rebase
 $ git stack sync
 fetching origin
