@@ -4,6 +4,8 @@ module GitStack
   module Commands
     # Track the current branch on top of the parent named, or of its trunk.
     class Track < Command
+      def max_operands = 1
+
       def initialize(args)
         @named_parent = Operands.arg0(args)
       end

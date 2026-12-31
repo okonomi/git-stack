@@ -5,6 +5,8 @@ module GitStack
     # Register anchors alongside the existing ones; with no arguments, list them.
     # Shaped like `Plant`.
     class Anchor < Command
+      def max_operands = -1
+
       def initialize(args)
         @names = args
       end

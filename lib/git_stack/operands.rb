@@ -17,9 +17,9 @@ module GitStack
     # to untyped.
     def self.first_operand(args) = args.find { operand?(it) } || ""
 
-    # The one definition of a positional, shared with `Cli#validate_args!` so a command
-    # line is never rejected for an argument the command would not read. `""` names
-    # no branch.
+    # The one definition of a positional, shared with `Commands::Command#check_args!` so
+    # a command line is never rejected for an argument the command would not read. `""`
+    # names no branch.
     def self.operand?(arg) = !arg.empty? && !arg.start_with?("-")
   end
 end

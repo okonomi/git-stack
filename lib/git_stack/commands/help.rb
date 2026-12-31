@@ -3,6 +3,8 @@
 module GitStack
   module Commands
     class Help < Command
+      def needs_repo? = false
+
       def run
         puts <<~HELP
           #{bold(PROG)} -- manage stacked branches with plain git

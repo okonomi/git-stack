@@ -3,6 +3,8 @@
 module GitStack
   module Commands
     class Version < Command
+      def needs_repo? = false
+
       def run
         puts "#{PROG} #{VERSION}"
         return unless RUBY_ENGINE == "spinel"

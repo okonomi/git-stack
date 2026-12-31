@@ -9,6 +9,9 @@ module GitStack
     #
     # Rewrites config only; `--delete` also removes the ref.
     class Drop < Command
+      def max_operands = 1
+      def accepts?(flag) = flag == "--delete"
+
       def initialize(args)
         @delete = Operands.flag?(args, "--delete")
         @operand = Operands.first_operand(args)

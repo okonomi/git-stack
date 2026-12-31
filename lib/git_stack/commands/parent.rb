@@ -4,6 +4,8 @@ module GitStack
   module Commands
     # Show the current branch's parent, or set it to the one named.
     class Parent < Command
+      def max_operands = 1
+
       def initialize(args)
         @new_parent = Operands.arg0(args)
       end

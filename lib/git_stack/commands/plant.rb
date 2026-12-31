@@ -13,6 +13,8 @@ module GitStack
     # A planted branch keeps its `stackParent`. Every reader ignores a trunk's parent,
     # and keeping it makes `fell` an exact undo.
     class Plant < Command
+      def max_operands = -1
+
       def initialize(args)
         @names = args
       end
