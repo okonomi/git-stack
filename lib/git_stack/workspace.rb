@@ -30,7 +30,7 @@ module GitStack
     # HEAD is asked, not `@home`: a replay leaves HEAD on the last branch it rebased, and
     # a `reset` meant for `@home` would then move that one.
     def path_of(branch)
-      branch == Head.branch_or_empty ? Git.out("rev-parse --show-toplevel") : @worktrees.holder_of(branch)
+      branch == Git::Head.branch_or_empty ? Git.out("rev-parse --show-toplevel") : @worktrees.holder_of(branch)
     end
   end
 end

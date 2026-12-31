@@ -20,8 +20,8 @@ module GitStack
 
       def run
         # HEAD read once, for both the default branch and where to return.
-        @original = Head.branch_or_empty
-        @branch = @operand.empty? ? Head.require_branch(@original) : @operand
+        @original = Git::Head.branch_or_empty
+        @branch = @operand.empty? ? Git::Head.require_branch(@original) : @operand
         trunks = Trunks.load
         die("cannot drop trunk '#{@branch}'") if trunks.member?(@branch)
 
@@ -30,7 +30,7 @@ module GitStack
 
         parent = new_parent(topology)
         moved = topology.children_of(@branch)
-        workspace = Workspace.new(topology, Worktrees.load(@original), TrunkRefs.load(trunks), @original)
+        workspace = Workspace.new(topology, Git::Worktrees.load(@original), TrunkRefs.load(trunks), @original)
         Restacker.new(workspace, false, "drop").refuse_uncommitted!(moved, parent)
         # Merged, its commits are the trunk's now; unmerged, they pass to the children.
         merged = !moved.empty? && MergedBranches.new(workspace).landed([@branch]).key?(@branch)
@@ -88,8 +88,8 @@ module GitStack
 
       def delete_ref!(parent)
         # The checked-out branch cannot be deleted.
-        Git.ok?("checkout #{Git.sh(parent)}") if Head.branch_or_empty == @branch
-        # Bare: `branch -D` only sees branches (see `Branches.ref`).
+        Git.ok?("checkout #{Git.sh(parent)}") if Git::Head.branch_or_empty == @branch
+        # Bare: `branch -D` only sees branches (see `Git::Branches.ref`).
         err = Git.error("branch -D #{Git.sh(@branch)}")
         die("dropped '#{@branch}' but failed to delete its ref. #{Git.says(err)}") unless err.empty?
         info "deleted branch #{green(@branch)}"
@@ -100,8 +100,8 @@ module GitStack
       # `@original`, and `checkout` would then create it again from a remote's branch
       # of that name.
       def return_to_original
-        return nil if @original.empty? || @original == Head.branch_or_empty
-        return nil unless Branches.exist?(@original)
+        return nil if @original.empty? || @original == Git::Head.branch_or_empty
+        return nil unless Git::Branches.exist?(@original)
 
         Git.ok?("checkout #{Git.sh(@original)}")
         nil

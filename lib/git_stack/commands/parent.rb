@@ -10,7 +10,7 @@ module GitStack
       end
 
       def run
-        branch = Head.branch
+        branch = Git::Head.branch
         trunks = Trunks.load
         if @new_parent.empty?
           show(branch, trunks)

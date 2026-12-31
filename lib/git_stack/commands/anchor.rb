@@ -36,7 +36,7 @@ module GitStack
       # Dies unless every name can become an anchor, before any of them does. Returns
       # the trunks it read.
       def check_names!(anchors)
-        refs = Branches.all
+        refs = Git::Branches.all
         trunks = Trunks.load
         topology = Repository.load_topology(trunks)
         @names.each do |name|
@@ -73,7 +73,7 @@ module GitStack
           up = Rows.field(row, 1)
           known << up if Git.ok?("rev-parse --verify --quiet #{Git.sh(up)}")
         end
-        own = Git.out("rev-list --count #{Branches.ref(name)} --not #{known.map { |ref| Git.sh(ref) }.join(" ")}")
+        own = Git.out("rev-list --count #{Git::Branches.ref(name)} --not #{known.map { |ref| Git.sh(ref) }.join(" ")}")
         return nil if own == "0"
 
         die("'#{name}' has #{own} commit(s) that '#{parent}' does not, so it cannot be an anchor; " \

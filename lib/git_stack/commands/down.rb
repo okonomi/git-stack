@@ -5,7 +5,7 @@ module GitStack
     # Check out the current branch's parent.
     class Down < Command
       def run
-        branch = Head.branch
+        branch = Git::Head.branch
         trunks = Trunks.load
         parent = StackConfig.effective_parent(branch, trunks)
         # A stack's root steps down to its anchor rather than the trunk: the trunk is
@@ -14,11 +14,11 @@ module GitStack
         parent = anchor_or(parent, branch) if parent != branch && trunks.member?(parent)
         # Every trunk, and a branch hand-configured as its own parent.
         die("already at the bottom of the stack") if parent == branch
-        die("parent branch '#{parent}' no longer exists") unless Branches.exist?(parent)
+        die("parent branch '#{parent}' no longer exists") unless Git::Branches.exist?(parent)
         # An untracked parent has no row in `tree`; say so before moving HEAD there
         # (#85).
         ParentNote.show(branch, trunks)
-        Head.checkout!(parent)
+        Git::Head.checkout!(parent)
         nil
       end
 
@@ -27,7 +27,7 @@ module GitStack
       # The live anchor `branch`'s stack belongs to, or `parent` when it has none.
       def anchor_or(parent, branch)
         anchor = StackConfig.anchor_of(branch)
-        usable = !anchor.empty? && Branches.exist?(anchor) && Anchors.configured.include?(anchor)
+        usable = !anchor.empty? && Git::Branches.exist?(anchor) && Anchors.configured.include?(anchor)
         usable ? anchor : parent
       end
     end

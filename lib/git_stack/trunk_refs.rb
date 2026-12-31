@@ -25,7 +25,7 @@ module GitStack
 
     # trunk -> upstream ref. A trunk whose upstream is not there (never fetched, or
     # deleted on the remote) keeps its local ref, and says so. Apart from
-    # `from_rows` for the reason `Worktrees.other_checkouts` is.
+    # `from_rows` for the reason `Git::Worktrees.other_checkouts` is.
     def self.present_upstreams(rows)
       upstreams = {}
       rows.each do |row|
@@ -34,7 +34,7 @@ module GitStack
         if Git.ok?("rev-parse --verify --quiet #{Git.sh(up)}")
           upstreams[trunk] = up
         else
-          Output.info "warning: trunk '#{trunk}' has no '#{Branches.label(up)}' yet; using the local branch"
+          Output.info "warning: trunk '#{trunk}' has no '#{Git::Branches.label(up)}' yet; using the local branch"
         end
       end
       upstreams
@@ -66,7 +66,7 @@ module GitStack
     # tag named after the trunk makes it ambiguous (#96), and `refs/heads/main@{u}`
     # is not accepted either.
     def self.upstream_rows(trunks)
-      refs = trunks.map { |trunk| " #{Branches.ref(trunk)}" }.join("")
+      refs = trunks.map { |trunk| " #{Git::Branches.ref(trunk)}" }.join("")
       out = Git.out("for-each-ref --format='%(refname)%09%(upstream)%09%(upstream:remotename)'#{refs}")
       # The pattern also matches a level down (`main` finds `main/x`), hence the
       # exact-name test.

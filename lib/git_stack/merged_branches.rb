@@ -35,8 +35,8 @@ module GitStack
           while @topology.tracked?(below) && @topology.branch?(below) && !@topology.trunk?(below) && !seen.key?(below)
             seen[below] = true
             # In the trunk already, it is a standby branch, not one that landed.
-            if AheadBehind.of(ref, below)[1] > 0 && !own_base(below, ref).empty? &&
-               Git.ancestor?(Branches.ref(below), Branches.ref(branch))
+            if Git::AheadBehind.of(ref, below)[1] > 0 && !own_base(below, ref).empty? &&
+               Git.ancestor?(Git::Branches.ref(below), Git::Branches.ref(branch))
               merged[below] = part
             end
             below = @topology.parent_of(below)
@@ -74,7 +74,7 @@ module GitStack
           StackConfig.untrack!(branch)
           above[branch] = parent
           homes[branch] = anchor.empty? ? parent : anchor
-          Output.info "'#{branch}': already in '#{Branches.label(@trunk_refs.ref_of(trunk))}'; dropped it from the stack"
+          Output.info "'#{branch}': already in '#{Git::Branches.label(@trunk_refs.ref_of(trunk))}'; dropped it from the stack"
         end
       end
       homes
@@ -91,7 +91,7 @@ module GitStack
       roots.each do |root|
         @topology.order_branches(root).each do |branch|
           next if !gone.include?(branch) || @topology.trunk?(branch)
-          next unless AheadBehind.of(@trunk_refs.ref_of(landing_trunk(branch)), branch)[1] == 0
+          next unless Git::AheadBehind.of(@trunk_refs.ref_of(landing_trunk(branch)), branch)[1] == 0
 
           Output.info "note: '#{branch}' has no commits of its own and its upstream is gone; " \
                       "if it is finished, run '#{PROG} drop #{branch} --delete'"
@@ -106,13 +106,13 @@ module GitStack
     # merge or a squash merge: "all" up to its tip, its "own" commits, or "" when
     # neither, or when it has none. Asked of git alone, so it needs no host and no `gh`.
     def landed_part(branch, ref)
-      behind, ahead = AheadBehind.of(ref, branch)
+      behind, ahead = Git::AheadBehind.of(ref, branch)
       return "" if behind == 0
 
       base = own_base(branch, ref)
       return "" if base.empty?
 
-      tip = Branches.ref(branch)
+      tip = Git::Branches.ref(branch)
       if ahead == 0
         # A standby branch moved up to its trunk by hand looks the same, its base being
         # older. A merge commit leaves the branch off the trunk's own line; moving up
@@ -140,7 +140,7 @@ module GitStack
     # Counted from the recorded base. Without that, a branch just created on a parent
     # that then lands would be dropped before its first commit.
     def own_base(branch, ref)
-      tip = Branches.ref(branch)
+      tip = Git::Branches.ref(branch)
       base = StackConfig.base_of(branch)
       base = Git.out("merge-base #{tip} #{Git.sh(ref)}") if base.empty? || !Git.ancestor?(Git.sh(base), tip)
       return "" if base.empty? || Git.out("rev-list --count #{Git.sh(base)}..#{tip}") == "0"

@@ -18,9 +18,9 @@ module GitStack
 
     def self.save(anchors)
       # Fails when the key is absent, which is fine.
-      GitConfig.unset_all("stack.anchor")
+      Git::Config.unset_all("stack.anchor")
       anchors.each do |anchor|
-        GitConfig.add_value("stack.anchor", anchor)
+        Git::Config.add_value("stack.anchor", anchor)
       end
     end
 
@@ -28,7 +28,7 @@ module GitStack
     # stops being one. Its stacks stay, as ordinary stacks on the trunk.
     def self.release(anchor)
       AnchorMemberships.load.branches_on(anchor).each do |name|
-        GitConfig.unset("branch.#{name}.stackAnchor")
+        Git::Config.unset("branch.#{name}.stackAnchor")
       end
       nil
     end
@@ -41,7 +41,7 @@ module GitStack
       anchors = configured
       return nil if anchors.empty?
 
-      live = anchors.select { |anchor| Branches.exist?(anchor) }
+      live = anchors.select { |anchor| Git::Branches.exist?(anchor) }
       return nil if live.length == anchors.length
 
       save(live)
@@ -54,7 +54,7 @@ module GitStack
 
     # The registered anchors whose branch still exists.
     def self.live
-      configured.select { |anchor| Branches.exist?(anchor) }
+      configured.select { |anchor| Git::Branches.exist?(anchor) }
     end
 
     # Dies unless `candidate` may become a parent. An anchor is not a graph node.
