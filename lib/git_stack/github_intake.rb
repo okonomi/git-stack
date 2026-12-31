@@ -23,10 +23,9 @@ module GitStack
       @moved_to = {}
     end
 
-    # Returns the skipped branches, packed, for `report_skipped!`. `fetched` is the
-    # run's fetch record (see `fetch_once`).
-    def take_in!(fetched)
-      unless !@remote.empty? && GitStack.fetch_once(@remote, fetched)
+    # Returns the skipped branches, packed, for `report_skipped!`.
+    def take_in!(fetches)
+      unless !@remote.empty? && fetches.fetch_once(@remote)
         GitStack.info "warning: skipping github stack '#{@root}': fetching its remote failed"
         return GitStack.pack_lines(@topology.order_branches(@root))
       end

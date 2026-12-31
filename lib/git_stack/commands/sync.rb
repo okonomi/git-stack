@@ -25,8 +25,8 @@ module GitStack
         scope = Scope.for_sync(@topology, @original, @all)
         @worktrees = Worktrees.load(@original)
         upstreams = GitStack.trunk_upstream_rows(@topology.trunks.names)
-        # remote -> "ok"/"failed", shared by every fetch below (see `fetch_once`).
-        fetched = GitStack.fetch_trunk_remotes(upstreams)
+        fetches = Fetches.new
+        fetches.fetch_trunks(upstreams)
         @trunk_refs = TrunkRefs.from_rows(upstreams)
 
         # A github stack is moved to its remote's tips, with a check of its own, and
@@ -34,7 +34,7 @@ module GitStack
         @roots = scope.roots
         @replayed = @roots.reject { |root| GitStack.sync_mode_of(root) == "github" }
         drop_merged!
-        skipped = update_stacks!(fetched)
+        skipped = update_stacks!(fetches)
 
         GitStack.return_home!(@original, "sync")
         advance_anchor(scope)
@@ -101,7 +101,7 @@ module GitStack
       end
 
       # Returns the skipped branches, one per line, as `Restacker#restack` does.
-      def update_stacks!(fetched)
+      def update_stacks!(fetches)
         restacker = Restacker.new(@topology, @worktrees, @trunk_refs, @original, true, "sync")
         restacker.refuse_uncommitted!(@replayed, "")
 
@@ -110,7 +110,7 @@ module GitStack
           info "syncing stack rooted at #{cyan(root)}"
           if GitStack.sync_mode_of(root) == "github"
             intake = GithubIntake.new(root, @topology, @worktrees, @trunk_refs, @original)
-            skipped = "#{skipped}#{intake.take_in!(fetched)}"
+            skipped = "#{skipped}#{intake.take_in!(fetches)}"
           else
             skipped = "#{skipped}#{restacker.restack(root)}"
           end

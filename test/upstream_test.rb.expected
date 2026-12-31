@@ -43,6 +43,23 @@ done.
 feat-a contains o1: 1
 local main has o1 (untouched): 0
 
+### sync fetches a remote two trunks share once
+$ git stack sync
+fetching origin
+syncing stack rooted at feat-a
+done.
+[exit 0]
+
+### sync does not fetch for a trunk that tracks a local branch
+$ git stack tree
+  main (trunk, restacks onto upstream)
+  * feat-a (1 commit(s))
+[exit 0]
+$ git stack sync
+syncing stack rooted at feat-a
+done.
+[exit 0]
+
 ### sync without stack.trunkUpstream does not fetch
 $ git stack sync
 syncing stack rooted at feat-a

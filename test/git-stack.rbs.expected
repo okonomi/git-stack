@@ -40,8 +40,6 @@ module GitStack
   def self.trunk_upstream_rows: (Array[String]) -> Array[String]
   def self.upstream_rows: (Array[String]) -> Array[String]
   def self.tab_field: (String?, Integer) -> String?
-  def self.fetch_trunk_remotes: (Array[String]) -> Hash[String, String]
-  def self.fetch_once: (String?, Hash[String, String]) -> bool
   def self.ref_label: (String?) -> String
   def self.configured_anchors: () -> Array[String]
   def self.set_anchors: (Array[String]) -> Array[String]
@@ -147,6 +145,13 @@ class GitStack::TrunkRefs
   def self.present_upstreams: (Array[String]) -> Hash[String, String]
 end
 
+class GitStack::Fetches
+  @results: Hash[String, String]
+  def initialize: () -> void
+  def fetch_trunks: (Array[String]) -> nil
+  def fetch_once: (String?) -> bool
+end
+
 class GitStack::GithubIntake
   @root: String
   @topology: GitStack::Topology
@@ -159,7 +164,7 @@ class GitStack::GithubIntake
   @blocked: Hash[String, String]
   @moved_to: Hash[String, String]
   def initialize: (String, GitStack::Topology?, GitStack::Worktrees?, GitStack::TrunkRefs?, String) -> void
-  def take_in!: (Hash[String, String]) -> String
+  def take_in!: (GitStack::Fetches) -> String
   def take_in_branch!: (String) -> nil
   def parent_now: (String) -> String?
   def skip!: (String, String) -> nil
@@ -418,7 +423,7 @@ class GitStack::Commands::Sync < GitStack::Commands::Command
   private def tell_how_to_prune: (Hash[String, String]) -> nil
   private def prune!: (Hash[String, String]) -> nil
   private def surviving_roots: (GitStack::Topology, Hash[String, String]) -> Array[String]
-  private def update_stacks!: (Hash[String, String]) -> String
+  private def update_stacks!: (GitStack::Fetches) -> String
   private def advance_anchor: (GitStack::Scope) -> nil
   private def follow_anchor: (String, String) -> nil
 end
