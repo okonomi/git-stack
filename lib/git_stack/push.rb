@@ -41,7 +41,7 @@ module GitStack
       # up-to-date ref ("=") from a pushed one.
       out = `LC_ALL=C git push --porcelain#{upstream} #{lease} #{Git.sh(remote)} #{Git.sh("#{dst}:#{dst}")} 2>&1`
       if $? == 0
-        GitConfig.set("branch.#{branch}.stackPushed", Git.out("rev-parse #{Branches.ref(branch)}"))
+        Git::Config.set("branch.#{branch}.stackPushed", Git.out("rev-parse #{Git::Branches.ref(branch)}"))
         status = Rows.unpack(out).find { |line| line.include?("\t#{dst}:#{dst}\t") }
         flag = status.nil? ? "" : status[0, 1]
         if flag == "="

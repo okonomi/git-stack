@@ -12,7 +12,7 @@ module GitStack
     # the command with nothing pushed.
     class Submit < Command
       def run
-        branch = Head.branch
+        branch = Git::Head.branch
         trunks = Trunks.load
         if trunks.member?(branch) || Anchors.configured.include?(branch)
           die("'#{branch}' is not in a stack; check out a branch of the stack to submit")
@@ -81,7 +81,7 @@ module GitStack
       # "<parent>..<branch>" as quoted revs: the commits `branch` adds over the parent
       # it is restacked onto (see `TrunkRefs#ref_of`).
       def own_range(branch)
-        "#{Git.sh(@trunk_refs.ref_of(@topology.parent_of(branch)))}..#{Branches.ref(branch)}"
+        "#{Git.sh(@trunk_refs.ref_of(@topology.parent_of(branch)))}..#{Git::Branches.ref(branch)}"
       end
     end
   end

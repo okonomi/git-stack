@@ -181,9 +181,9 @@ module GitStack
       roots
     end
 
-    # `detached_roots` whose ref still exists, for callers that move to a root
-    # rather than draw it. A phantom would fail in `Head.checkout!` with git's words, and
-    # `Trunks#containing` would hand it to the primary trunk. A named query rather
+    # `detached_roots` whose ref still exists, for callers that move to a root rather
+    # than draw it. A phantom would fail in `Git::Head.checkout!` with git's words,
+    # and `Trunks#containing` would hand it to the primary trunk. A named query rather
     # than a filter at each caller, so the next caller cannot forget it (#85).
     def live_detached_roots
       detached_roots.select { |root| branch?(root) }

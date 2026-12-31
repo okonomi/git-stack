@@ -15,7 +15,7 @@ module GitStack
 
       def run
         die("usage: #{PROG} create <branch-name> [parent]") if @name.empty?
-        die("branch '#{@name}' already exists") if Branches.name_taken?(@name)
+        die("branch '#{@name}' already exists") if Git::Branches.name_taken?(@name)
 
         @below = branch_below
         # On an anchor the stack rests on the anchor's trunk; elsewhere the new branch
@@ -30,7 +30,7 @@ module GitStack
         make_branch!(parent, start)
         join_anchor(anchor) unless anchor.empty?
         StackConfig.set_sync_mode(@name, mode) unless mode.empty?
-        where = @on_anchor ? "#{cyan(parent)} (anchor #{cyan(@below)})" : cyan(Branches.label(start))
+        where = @on_anchor ? "#{cyan(parent)} (anchor #{cyan(@below)})" : cyan(Git::Branches.label(start))
         info "created #{green(@name)} on top of #{where}"
         nil
       end
@@ -40,9 +40,9 @@ module GitStack
       # HEAD is read only when no parent is named, so that naming one works from a
       # detached HEAD.
       def branch_below
-        return Head.branch if @named_parent.empty?
+        return Git::Head.branch if @named_parent.empty?
 
-        die("branch '#{@named_parent}' does not exist") unless Branches.exist?(@named_parent)
+        die("branch '#{@named_parent}' does not exist") unless Git::Branches.exist?(@named_parent)
         @named_parent
       end
 

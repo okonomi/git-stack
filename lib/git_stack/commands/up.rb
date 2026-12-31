@@ -14,7 +14,7 @@ module GitStack
       end
 
       def run
-        @branch = Head.branch
+        @branch = Git::Head.branch
         @trunks = Trunks.load
         # An anchor has no children in the graph; its stacks stand in for them.
         @anchored = Anchors.configured.include?(@branch)
@@ -35,7 +35,7 @@ module GitStack
         # would have worked.
         die("no branch stacked on top of '#{@branch}'") if children.empty?
         die("'#{@want}' is not stacked directly on '#{@branch}'") unless children.include?(@want)
-        Head.checkout!(@want)
+        Git::Head.checkout!(@want)
         nil
       end
 
@@ -44,7 +44,7 @@ module GitStack
         die("no branch stacked on top of '#{@branch}'") if children.empty?
 
         if children.length == 1
-          Head.checkout!(children[0])
+          Git::Head.checkout!(children[0])
           return nil
         end
 
@@ -66,8 +66,9 @@ module GitStack
       # `Tree` places them, or `up` from `main` would check out a stack built on
       # `develop` (#91).
       #
-      # Live roots only: a phantom would reach `Head.checkout!` and fail in git's words,
-      # not ours. `Trunks#containing` runs last because it costs a `rev-list` per trunk.
+      # Live roots only: a phantom would reach `Git::Head.checkout!` and fail in git's
+      # words, not ours. `Trunks#containing` runs last because it costs a `rev-list`
+      # per trunk.
       #
       # `select`/`concat` are safe here only because both receivers are inferred as
       # `Array[String]`. Off a concrete receiver they compile and pass

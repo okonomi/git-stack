@@ -6,7 +6,7 @@ module GitStack
     class Tree < Command
       def run
         trunks = Trunks.load
-        @cur = Head.branch_or_empty
+        @cur = Git::Head.branch_or_empty
         @snapshot = Repository.load_snapshot(trunks)
         place_roots(trunks)
         place_anchors(trunks)
@@ -50,7 +50,7 @@ module GitStack
 
       def print_trunk_row(trunk)
         up = @snapshot.upstream_of(trunk)
-        label = up.empty? ? "(trunk)" : "(trunk, restacks onto #{Branches.label(up)})"
+        label = up.empty? ? "(trunk)" : "(trunk, restacks onto #{Git::Branches.label(up)})"
         puts "#{marker(trunk)} #{styled_name(trunk, "36")} #{dim(label)}"
         nil
       end
@@ -91,7 +91,7 @@ module GitStack
       # deleted looks exactly like one nobody has stacked on yet.
       def print_anchor_row(anchor, trunk, has_stacks)
         up = @snapshot.upstream_of(trunk)
-        behind, _ahead = AheadBehind.of(up.empty? ? "refs/heads/#{trunk}" : up, anchor)
+        behind, _ahead = Git::AheadBehind.of(up.empty? ? "refs/heads/#{trunk}" : up, anchor)
         label = dim("(anchor)")
         if !has_stacks && StackConfig.anchor_used?(anchor)
           label = green("(anchor, done)")
@@ -136,7 +136,7 @@ module GitStack
         behind, ahead = @snapshot.ahead_behind_of(branch)
         # git without the batched atom: ask per branch.
         if behind < 0
-          behind, ahead = AheadBehind.of(@snapshot.parent_ref_of(branch), branch)
+          behind, ahead = Git::AheadBehind.of(@snapshot.parent_ref_of(branch), branch)
         end
         return yellow("(needs restack: #{behind} behind)") if behind > 0
         return dim("(#{ahead} commit(s))") if ahead > 0

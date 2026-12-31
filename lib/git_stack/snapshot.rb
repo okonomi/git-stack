@@ -14,7 +14,7 @@ module GitStack
     def initialize(topology, trunk_refs)
       @topology = topology
       @trunk_refs = trunk_refs
-      @ab = AheadBehind.index(scan_ahead_behind)
+      @ab = Git::AheadBehind.index(scan_ahead_behind)
       nil
     end
 
@@ -52,8 +52,8 @@ module GitStack
       end
 
       result = ""
-      Rows.unpack(pairs).each_slice(AheadBehind::CHUNK) do |chunk|
-        result = "#{result}#{AheadBehind.batch(Rows.pack(chunk))}"
+      Rows.unpack(pairs).each_slice(Git::AheadBehind::CHUNK) do |chunk|
+        result = "#{result}#{Git::AheadBehind.batch(Rows.pack(chunk))}"
       end
       result
     end

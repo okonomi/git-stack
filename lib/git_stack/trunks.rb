@@ -48,9 +48,9 @@ module GitStack
     # Replace the trunk list with exactly `trunks`.
     def self.save(trunks)
       # Fails when the key is absent, which is fine.
-      GitConfig.unset_all("stack.trunk")
+      Git::Config.unset_all("stack.trunk")
       trunks.each do |trunk|
-        GitConfig.add_value("stack.trunk", trunk)
+        Git::Config.add_value("stack.trunk", trunk)
       end
     end
 
@@ -67,13 +67,13 @@ module GitStack
       name = Git.out("symbolic-ref --quiet refs/remotes/origin/HEAD").delete_prefix("refs/remotes/origin/")
       # Resolved, not merely checked: `origin/HEAD` may say `Develop` where git stores
       # `develop` (#108). The empty guard only saves listing every branch twice.
-      stored = name.empty? ? "" : Branches.stored_name(name)
+      stored = name.empty? ? "" : Git::Branches.stored_name(name)
       return stored unless stored.empty?
 
       # Exact, unlike `origin/HEAD` above. That one is the remote's fact; these are our
       # guess, and folding a guess would accept anything that folds to `main` (#101).
-      return "main" if Branches.exist?("main")
-      return "master" if Branches.exist?("master")
+      return "main" if Git::Branches.exist?("main")
+      return "master" if Git::Branches.exist?("master")
 
       ""
     end
@@ -86,14 +86,14 @@ module GitStack
     end
 
     # The configured trunks that still exist, announcing each that doesn't. A `git`
-    # call per trunk rather than a `Branches.all` scan: there is rarely more
+    # call per trunk rather than a `Git::Branches.all` scan: there is rarely more
     # than one.
     #
     # `select` on a concrete receiver (see `configured`). If this widens,
     # `load` hands out two array representations and the cast segfaults.
     def self.live(configured)
       configured.select do |trunk|
-        live = Branches.exist?(trunk)
+        live = Git::Branches.exist?(trunk)
         Output.info "configured trunk '#{trunk}' no longer exists; ignoring it" unless live
         live
       end
@@ -160,7 +160,7 @@ module GitStack
       best = @names[0]
       best_count = -1
       @names.each do |trunk|
-        out = Git.out("rev-list --count #{Branches.ref(trunk)}..#{Branches.ref(branch)}")
+        out = Git.out("rev-list --count #{Git::Branches.ref(trunk)}..#{Git::Branches.ref(branch)}")
         # Empty when the range failed to resolve; skipped, or `"".to_i`'s 0 would win.
         next if out.empty?
 

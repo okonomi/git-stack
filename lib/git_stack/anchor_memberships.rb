@@ -9,7 +9,7 @@ module GitStack
       new(recorded_anchors)
     end
 
-    # branch -> anchor. Apart from `load` for the reason `Worktrees.other_checkouts`
+    # branch -> anchor. Apart from `load` for the reason `Git::Worktrees.other_checkouts`
     # is.
     def self.recorded_anchors
       anchors = {}

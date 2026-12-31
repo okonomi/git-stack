@@ -13,11 +13,11 @@ module GitStack
     end
 
     def self.set_parent(branch, parent)
-      GitConfig.set("branch.#{branch}.stackParent", parent)
+      Git::Config.set("branch.#{branch}.stackParent", parent)
     end
 
     def self.clear_parent(branch)
-      GitConfig.unset("branch.#{branch}.stackParent")
+      Git::Config.unset("branch.#{branch}.stackParent")
     end
 
     # Every `branch.<name>.stackParent` in one scan, so traversals read children in
@@ -47,11 +47,11 @@ module GitStack
     end
 
     def self.set_base(branch, sha)
-      GitConfig.set("branch.#{branch}.stackBase", sha)
+      Git::Config.set("branch.#{branch}.stackBase", sha)
     end
 
     def self.clear_base(branch)
-      GitConfig.unset("branch.#{branch}.stackBase")
+      Git::Config.unset("branch.#{branch}.stackBase")
     end
 
     # The base for a branch sitting exactly on `onto`'s tip (after `create` or a
@@ -66,7 +66,7 @@ module GitStack
     # tip, since the branch may already have diverged. With no common ancestor it is
     # left unset, and `restack` computes a merge-base itself.
     def self.record_reparent_base(branch, parent)
-      base = Git.out("merge-base #{Branches.ref(branch)} #{Branches.ref(parent)}")
+      base = Git.out("merge-base #{Git::Branches.ref(branch)} #{Git::Branches.ref(parent)}")
       if base.empty?
         Output.info "warning: no common ancestor of '#{branch}' and '#{parent}'; stack base not recorded"
         return
@@ -104,13 +104,13 @@ module GitStack
     end
 
     def self.set_anchor(branch, anchor)
-      GitConfig.set("branch.#{branch}.stackAnchor", anchor)
+      Git::Config.set("branch.#{branch}.stackAnchor", anchor)
     end
 
     # Kept on the anchor itself, so it tells "every stack here was deleted" from
     # "no stack yet", and goes with the anchor when that is deleted.
     def self.mark_anchor_used(anchor)
-      GitConfig.set("branch.#{anchor}.stackAnchorUsed", "true")
+      Git::Config.set("branch.#{anchor}.stackAnchorUsed", "true")
     end
 
     # True once a stack was created on `anchor` (see `mark_anchor_used`).
@@ -141,7 +141,7 @@ module GitStack
     end
 
     def self.set_sync_mode(branch, mode)
-      GitConfig.set("branch.#{branch}.stackSync", mode)
+      Git::Config.set("branch.#{branch}.stackSync", mode)
     end
 
     # The SHA git-stack last pushed `branch` at, or "".
@@ -155,8 +155,8 @@ module GitStack
       clear_parent(branch)
       clear_base(branch)
       # Fails when the key is absent, which is fine.
-      GitConfig.unset("branch.#{branch}.stackAnchor")
-      GitConfig.unset("branch.#{branch}.stackSync")
+      Git::Config.unset("branch.#{branch}.stackAnchor")
+      Git::Config.unset("branch.#{branch}.stackSync")
       nil
     end
   end

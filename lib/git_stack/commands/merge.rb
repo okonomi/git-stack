@@ -11,7 +11,7 @@ module GitStack
     # since.
     class Merge < Command
       def run
-        branch = Head.branch
+        branch = Git::Head.branch
         path = github_path_to(branch)
         refuse_unpushed!(path)
 
@@ -45,7 +45,7 @@ module GitStack
 
       def refuse_unpushed!(path)
         path.each do |name|
-          tip = Git.out("rev-parse #{Branches.ref(name)}")
+          tip = Git.out("rev-parse #{Git::Branches.ref(name)}")
           die("'#{name}' has commits git-stack has not pushed; run '#{PROG} submit' first") unless tip == StackConfig.pushed_of(name)
         end
         nil
