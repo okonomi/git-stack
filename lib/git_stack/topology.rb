@@ -21,7 +21,7 @@ module GitStack
     def initialize(branches, trunks)
       @parents = {}
       @branches = branches
-      @trunks = Set.new(trunks)
+      @trunks = trunks
       @children = {}
       # Explicit nil, or Spinel infers `-> String` from the last assignment.
       nil
@@ -56,8 +56,12 @@ module GitStack
       nil
     end
 
+    def trunks
+      @trunks
+    end
+
     def trunk?(name)
-      @trunks.include?(name)
+      @trunks.member?(name)
     end
 
     # True when `name` records a parent. Says nothing about the ref (that is
@@ -181,7 +185,7 @@ module GitStack
 
     # `detached_roots` whose ref still exists, for callers that move to a root
     # rather than draw it. A phantom would fail in `checkout!` with git's words, and
-    # `containing_trunk` would hand it to the primary trunk. A named query rather
+    # `Trunks#containing` would hand it to the primary trunk. A named query rather
     # than a filter at each caller, so the next caller cannot forget it (#85).
     def live_detached_roots
       detached_roots.select { |root| branch?(root) }
@@ -245,7 +249,7 @@ module GitStack
 
     # True when a dropped branch's children cannot reconnect to its parent (none
     # recorded, or its ref is gone), so a trunk has to stand in. Callers ask before
-    # paying for `containing_trunk`.
+    # paying for `Trunks#containing`.
     def reconnect_needs_trunk?(branch)
       parent = parent_of(branch)
       parent.empty? || !branch?(parent)

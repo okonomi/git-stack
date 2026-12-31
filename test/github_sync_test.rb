@@ -236,6 +236,14 @@ setup("git config branch.feat-a.stackParent gone")
 run("sync")
 show("feat-a parent", "git config --get branch.feat-a.stackParent")
 
+section "the trunk it goes to is the one its history rests on"
+submitted_stack
+setup("git branch develop feat-a")
+gsq("init main develop")
+setup("git branch -D feat-a")
+run("sync")
+show("feat-b parent", "git config --get branch.feat-b.stackParent")
+
 section "uncommitted changes do not stop a sync that has only a github stack to look at"
 submitted_stack
 setup("git checkout -q main"); commit("m.txt", "m1")

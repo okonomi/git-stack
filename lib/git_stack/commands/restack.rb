@@ -9,12 +9,12 @@ module GitStack
     class Restack < Command
       def run
         original = GitStack.current_branch
-        trunks = GitStack.trunk_branches
+        trunks = Trunks.load
         topology = Repository.load_topology(trunks)
         root = topology.stack_root(original)
         worktrees = Worktrees.load(original)
         trunk_refs = TrunkRefs.load(trunks)
-        restacker = Restacker.new(trunks, topology, worktrees, trunk_refs, original, false, "restack")
+        restacker = Restacker.new(topology, worktrees, trunk_refs, original, false, "restack")
         restacker.refuse_uncommitted!([root], "")
 
         # A github stack is replayed too: asked for by name, it is the user's call, and

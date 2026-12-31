@@ -12,14 +12,14 @@ module GitStack
     # own orphans. The orphans of other worktrees are left to them, unless `all`:
     # their stacks may be mid-edit there, and healing them rebases branches this
     # worktree never touched.
-    def self.for_sync(topology, branch, trunks, all)
+    def self.for_sync(topology, branch, all)
       anchor = GitStack.scope_anchor(branch, GitStack.live_anchors)
       return new(topology.rebase_roots(topology.stack_root(branch)), "", 0) if anchor.empty?
 
       members = GitStack.anchor_memberships
       orphans = topology.orphan_roots
       mine = orphans.select { |name| all || members[name] == anchor }
-      roots = topology.with_roots(GitStack.anchor_stacks(topology, members, anchor, trunks), mine)
+      roots = topology.with_roots(GitStack.anchor_stacks(topology, members, anchor), mine)
       new(roots, anchor, orphans.length - mine.length)
     end
 

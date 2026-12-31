@@ -10,7 +10,7 @@ module GitStack
     # the very branch you wanted gone.
     #
     # Reads `configured_trunks`, not the live list, so a dead name can still be
-    # felled: when it is the last name and nothing is detectable, `trunk_branches`
+    # felled: when it is the last name and nothing is detectable, `Trunks.load`
     # dies before it can prune it.
     class Fell < Command
       def initialize(args)
@@ -49,7 +49,7 @@ module GitStack
 
       def refuse_unregistered!(trunks, detected)
         @names.each do |name|
-          next if GitStack.is_trunk?(name, trunks)
+          next if trunks.include?(name)
 
           # An unset key is what asks for detection, so "removing" the detected trunk
           # would change nothing. Point at registering the one wanted instead.

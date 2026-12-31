@@ -5,7 +5,7 @@ module GitStack
     # Register trunks alongside the existing ones. `init` needs the whole list
     # retyped, and a name left out silently unregisters that trunk.
     #
-    # Reads `configured_trunks`, not `trunk_branches`, so it never auto-detects: that
+    # Reads `configured_trunks`, not `Trunks.load`, so it never auto-detects: that
     # dies in a repo with no main/master -- exactly where `plant my-base` is needed --
     # and elsewhere would plant `main` beside the name asked for.
     #
@@ -27,7 +27,7 @@ module GitStack
           # them would change which error `plant <a-trunk> <no-such-branch>` gets.
           die("branch '#{name}' does not exist") unless refs.include?(name)
           # Not a silent no-op: the list is a set, so planting again cannot be meant.
-          die("'#{name}' is already a trunk") if GitStack.is_trunk?(name, trunks)
+          die("'#{name}' is already a trunk") if trunks.include?(name)
         end
         GitStack.check_trunk_repeats!(@names)
 

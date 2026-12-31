@@ -121,6 +121,18 @@ done.
 [exit 0]
 feat-b stackParent: main
 
+### a stack left only in config is drawn under the primary trunk
+$ git stack tree
+* main (trunk)
+    ghost (parent 'gone' missing; run `git stack sync`)
+  develop (trunk)
+[exit 0]
+
+### a trunk whose history cannot be read is not taken for the nearest
+$ git stack track
+tracking 'feat-a' on top of 'main'
+[exit 0]
+
 ### a trunk's recorded parent is ignored by tree and restack
 develop before: 9c14d11533ceeff640ccce21d69b461cac6386cc
 $ git stack tree

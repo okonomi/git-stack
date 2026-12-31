@@ -23,14 +23,14 @@ module GitStack
       # Unlike `report_trunks`, registers a detection: recording the trunk is `init`'s
       # job.
       def list_trunks
-        info "trunk(s): #{GitStack.trunk_branches.join(", ")}"
+        info "trunk(s): #{Trunks.load.names.join(", ")}"
         nil
       end
 
       def replace_trunks!
         # Exact stored names (see `branch_ref_exists?`): a loose match let
         # `init main Main` store one branch as two trunks. Not deduped by commit
-        # either, since `containing_trunk` supports trunks at the same commit.
+        # either, since `Trunks#containing` supports trunks at the same commit.
         refs = GitStack.existing_branches
         @names.each do |name|
           die("branch '#{name}' does not exist") unless refs.include?(name)

@@ -34,6 +34,14 @@ restacking stack rooted at feat-a
 done.
 [exit 0]
 
+### nor when the trunk an orphan goes to has nothing new for it
+$ git stack sync
+syncing stack rooted at feat-b
+'feat-b': parent 'feat-a' no longer exists; reparenting onto trunk 'develop'
+done.
+[exit 0]
+feat-b parent: develop
+
 ### an untracked file does not count as an uncommitted change
 $ git stack restack
 restacking stack rooted at feat-a

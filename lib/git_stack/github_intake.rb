@@ -7,9 +7,8 @@ module GitStack
   #
   # `worktrees`, `trunk_refs` and `home` are as in `Restacker`.
   class GithubIntake
-    def initialize(root, trunks, topology, worktrees, trunk_refs, home)
+    def initialize(root, topology, worktrees, trunk_refs, home)
       @root = root
-      @trunks = trunks
       @topology = topology
       @worktrees = worktrees
       @trunk_refs = trunk_refs
@@ -64,7 +63,7 @@ module GitStack
     # the recorded one no longer exists.
     def parent_now(branch)
       parent = @topology.parent_of(branch)
-      parent = GitStack.containing_trunk(branch, @trunks) if !@topology.trunk?(parent) && !@topology.branch?(parent)
+      parent = @topology.trunks.containing(branch) if !@topology.trunk?(parent) && !@topology.branch?(parent)
       # `to_s` here and in `leave_stack!`: without them `parent` and `@moved_to` widen
       # each other to untyped.
       parent = @moved_to[parent].to_s while @moved_to.key?(parent)

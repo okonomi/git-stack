@@ -66,7 +66,7 @@ module GitStack
   end
 
   # Unregister every anchor whose branch is gone and release its stacks, saying
-  # so. Checked on every command, as `trunk_branches` checks the trunks: the
+  # so. Checked on every command, as `Trunks.load` checks the trunks: the
   # worktree tool deletes the anchor without telling git-stack, and a stack left
   # naming it would be scoped and drawn under nothing.
   def self.prune_vanished_anchors

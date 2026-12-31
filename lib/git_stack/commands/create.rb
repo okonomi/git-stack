@@ -21,7 +21,7 @@ module GitStack
         # On an anchor the stack rests on the anchor's trunk; elsewhere the new branch
         # joins whatever anchor its parent belongs to.
         @on_anchor = GitStack.configured_anchors.include?(@below)
-        parent = @on_anchor ? GitStack.containing_trunk(@below, GitStack.trunk_branches) : @below
+        parent = @on_anchor ? Trunks.load.containing(@below) : @below
         anchor = @on_anchor ? @below : GitStack.get_anchor(@below)
         refuse_fork!
         mode = GitStack.git_out("config --get branch.#{GitStack.sh(@below)}.stackSync")
@@ -51,15 +51,15 @@ module GitStack
       def refuse_fork!
         return nil if @on_anchor || GitStack.get_parent(@below).empty?
 
-        GitStack.refuse_github_fork!(Repository.load_topology(GitStack.trunk_branches), @below, "")
+        GitStack.refuse_github_fork!(Repository.load_topology(Trunks.load), @below, "")
         nil
       end
 
       # A named trunk is read as `restack` reads it, through its upstream. Without a
       # name the branch is cut from HEAD, where the user is standing.
       def start_ref
-        if !@named_parent.empty? && GitStack.is_trunk?(@below, GitStack.trunk_branches)
-          return TrunkRefs.load([@below]).ref_of(@below)
+        if !@named_parent.empty? && Trunks.load.member?(@below)
+          return TrunkRefs.load(Trunks.new([@below])).ref_of(@below)
         end
 
         "refs/heads/#{@below}"

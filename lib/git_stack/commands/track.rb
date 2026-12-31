@@ -11,11 +11,11 @@ module GitStack
 
       def run
         branch = GitStack.current_branch
-        trunks = GitStack.trunk_branches
-        die("cannot track trunk '#{branch}'") if GitStack.is_trunk?(branch, trunks)
+        trunks = Trunks.load
+        die("cannot track trunk '#{branch}'") if trunks.member?(branch)
         GitStack.refuse_anchor_child!(branch, "track")
         # The trunk its history rests on, not just the primary.
-        parent = @named_parent.empty? ? GitStack.containing_trunk(branch, trunks) : @named_parent
+        parent = @named_parent.empty? ? trunks.containing(branch) : @named_parent
         GitStack.refuse_anchor_parent!(parent)
         topology = Repository.load_topology(trunks)
         GitStack.refuse_github_fork!(topology, parent, branch)

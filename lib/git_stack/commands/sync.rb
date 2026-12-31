@@ -9,11 +9,10 @@ module GitStack
       def initialize(args)
         @all = GitStack.has_flag?(args, "--all")
         @prune = GitStack.has_flag?(args, "--prune")
-        # The branch to end on, the trunks, the stacks to update and those of them
-        # replayed here. `run` fills these in, with the topology, the worktrees and the
-        # trunk refs; `drop_merged!` replaces what dropping a branch makes stale.
+        # The branch to end on, the stacks to update and those of them replayed here.
+        # `run` fills these in, with the topology, the worktrees and the trunk refs;
+        # `drop_merged!` replaces what dropping a branch makes stale.
         @original = ""
-        @trunks = [""]
         @roots = [""]
         @replayed = [""]
         nil
@@ -21,12 +20,11 @@ module GitStack
 
       def run
         @original = GitStack.current_branch
-        @trunks = GitStack.trunk_branches
         # Planned from one pre-heal snapshot; the heal rewrites config only.
-        @topology = Repository.load_topology(@trunks)
-        scope = Scope.for_sync(@topology, @original, @trunks, @all)
+        @topology = Repository.load_topology(Trunks.load)
+        scope = Scope.for_sync(@topology, @original, @all)
         @worktrees = Worktrees.load(@original)
-        upstreams = GitStack.trunk_upstream_rows(@trunks)
+        upstreams = GitStack.trunk_upstream_rows(@topology.trunks.names)
         # remote -> "ok"/"failed", shared by every fetch below (see `fetch_once`).
         fetched = GitStack.fetch_trunk_remotes(upstreams)
         @trunk_refs = TrunkRefs.from_rows(upstreams)
@@ -52,18 +50,18 @@ module GitStack
       # must read those and not a copy made before. `run`'s `scope` stays as planned:
       # only its anchor and its count of orphans are read later.
       def drop_merged!
-        homes = MergedBranches.new(@trunks, @topology, @trunk_refs).drop!(@replayed)
+        homes = MergedBranches.new(@topology, @trunk_refs).drop!(@replayed)
         unless homes.empty?
           @prune ? prune!(homes) : tell_how_to_prune(homes)
           # Pruning may have moved off a deleted branch.
           @original = GitStack.current_branch
           before = @topology
-          @topology = Repository.load_topology(@trunks)
+          @topology = Repository.load_topology(before.trunks)
           github = @roots.reject { |root| @replayed.include?(root) }
           @replayed = surviving_roots(before, homes)
           @roots = @replayed + github
         end
-        MergedBranches.new(@trunks, @topology, @trunk_refs).note_finished(@replayed)
+        MergedBranches.new(@topology, @trunk_refs).note_finished(@replayed)
         nil
       end
 
@@ -104,14 +102,14 @@ module GitStack
 
       # Returns the skipped branches, one per line, as `Restacker#restack` does.
       def update_stacks!(fetched)
-        restacker = Restacker.new(@trunks, @topology, @worktrees, @trunk_refs, @original, true, "sync")
+        restacker = Restacker.new(@topology, @worktrees, @trunk_refs, @original, true, "sync")
         restacker.refuse_uncommitted!(@replayed, "")
 
         skipped = ""
         @roots.each do |root|
           info "syncing stack rooted at #{cyan(root)}"
           if GitStack.sync_mode_of(root) == "github"
-            intake = GithubIntake.new(root, @trunks, @topology, @worktrees, @trunk_refs, @original)
+            intake = GithubIntake.new(root, @topology, @worktrees, @trunk_refs, @original)
             skipped = "#{skipped}#{intake.take_in!(fetched)}"
           else
             skipped = "#{skipped}#{restacker.restack(root)}"
@@ -126,7 +124,7 @@ module GitStack
         anchor = scope.anchor
         return nil if anchor.empty?
 
-        follow_anchor(anchor, @trunk_refs.ref_of(GitStack.containing_trunk(anchor, @trunks)))
+        follow_anchor(anchor, @trunk_refs.ref_of(@topology.trunks.containing(anchor)))
         if scope.outside > 0
           info "note: left #{scope.outside} orphaned stack(s) outside anchor '#{anchor}' alone; run '#{PROG} sync --all' to heal them too"
         end

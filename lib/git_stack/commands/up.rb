@@ -8,14 +8,14 @@ module GitStack
         @want = GitStack.arg0(args)
         # Where the command starts; `run` fills these in.
         @branch = ""
-        @trunks = [""]
+        @trunks = Trunks.new([""])
         @anchored = false
         nil
       end
 
       def run
         @branch = GitStack.current_branch
-        @trunks = GitStack.trunk_branches
+        @trunks = Trunks.load
         # An anchor has no children in the graph; its stacks stand in for them.
         @anchored = GitStack.configured_anchors.include?(@branch)
 
@@ -56,17 +56,17 @@ module GitStack
       end
 
       def anchor_roots
-        GitStack.anchor_stacks(Repository.load_topology(@trunks), GitStack.anchor_memberships, @branch, @trunks)
+        GitStack.anchor_stacks(Repository.load_topology(@trunks), GitStack.anchor_memberships, @branch)
       end
 
       # The branches the menu offers: the recorded children, plus, for a trunk, the
       # detached roots `tree` draws under it -- stacks whose parent was untracked or
-      # deleted (#85). Only the roots `containing_trunk` assigns to this trunk, as
+      # deleted (#85). Only the roots `Trunks#containing` assigns to this trunk, as
       # `Tree` places them, or `up` from `main` would check out a stack built on
       # `develop` (#91).
       #
       # Live roots only: a phantom would reach `checkout!` and fail in git's words, not
-      # ours. `containing_trunk` runs last because it costs a `rev-list` per trunk.
+      # ours. `Trunks#containing` runs last because it costs a `rev-list` per trunk.
       #
       # `select`/`concat` are safe here only because both receivers are inferred as
       # `Array[String]`. Off a concrete receiver they compile and pass
@@ -75,20 +75,20 @@ module GitStack
       def menu_children
         topology = Repository.load_topology(@trunks)
         children = topology.children_of(@branch)
-        return children unless GitStack.is_trunk?(@branch, @trunks)
+        return children unless @trunks.member?(@branch)
 
-        ours = topology.live_detached_roots.select { |root| GitStack.containing_trunk(root, @trunks) == @branch }
+        ours = topology.live_detached_roots.select { |root| @trunks.containing(root) == @branch }
         children.concat(ours)
       end
 
       # What `up <name>` accepts: the menu's list plus every other trunk's detached
       # roots. Naming a branch is not the silent jump the menu's
-      # `containing_trunk` gate prevents, and refusing a row `tree` drew would bring
+      # `Trunks#containing` gate prevents, and refusing a row `tree` drew would bring
       # #85 back.
       def named_children
         topology = Repository.load_topology(@trunks)
         children = topology.children_of(@branch)
-        return children unless GitStack.is_trunk?(@branch, @trunks)
+        return children unless @trunks.member?(@branch)
 
         children.concat(topology.live_detached_roots)
       end

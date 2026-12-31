@@ -70,12 +70,12 @@ new_repo
 setup("git branch develop main")
 gsq("init main develop")
 # develop gains a commit of its own, so a branch stacked on it is strictly
-# further from main -- the distance containing_trunk compares
+# further from main -- the distance Trunks#containing compares
 setup("git checkout -q develop"); commit("d.txt", "d1")
 gsq("create feat-a"); commit("a.txt", "a1")
 gsq("create feat-b"); commit("b.txt", "b1")
 # untracking feat-a leaves feat-b a detached root, the shape that sends `up`
-# through containing_trunk to decide which trunk's menu it belongs on
+# through Trunks#containing to decide which trunk's menu it belongs on
 setup("git checkout -q feat-a"); gsq("untrack")
 setup("git tag feat-b main")
 setup("git checkout -q main")
@@ -89,7 +89,7 @@ setup("git checkout -q develop")
 run("up")
 show("HEAD", "git branch --show-current")
 # Deleting feat-a makes feat-b an orphan, sending `sync` through
-# containing_trunk. Run from develop, not feat-b, so the HEAD-reading hazard
+# Trunks#containing. Run from develop, not feat-b, so the HEAD-reading hazard
 # further down cannot hide this one.
 setup("git branch -D feat-a")
 setup("git checkout -q develop")
