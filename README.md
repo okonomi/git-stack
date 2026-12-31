@@ -1,5 +1,7 @@
 # git-stack
 
+English | [日本語](README.ja.md)
+
 Manage **stacked branches** with plain git — no server, no database, no
 dependencies beyond `git` and `ruby`.
 
