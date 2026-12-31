@@ -7,6 +7,8 @@ module GitStack
   # Trunks are peers. The first configured one is the primary: the fallback when a
   # branch's own trunk cannot be told (see `containing`).
   class Trunks
+    attr_reader :names
+
     # Every trunk, auto-detecting and caching one on first use.
     #
     # Configured names are re-checked here, for every command, because a trunk
@@ -31,10 +33,6 @@ module GitStack
     def initialize(names)
       @names = names
       nil
-    end
-
-    def names
-      @names
     end
 
     # Not `include?`: Spinel then types it by every `include?` in the program, and it

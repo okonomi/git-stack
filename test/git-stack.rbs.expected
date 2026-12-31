@@ -126,8 +126,8 @@ end
 
 class GitStack::Trunks
   @names: Array[String]
+  attr_reader names: Array[String]
   def initialize: (Array[String]) -> void
-  def names: () -> Array[String]
   def member?: (String?) -> bool
   def containing: (String?) -> String?
   def self.load: () -> GitStack::Trunks
@@ -194,9 +194,9 @@ class GitStack::Topology
   @branches: Set
   @trunks: GitStack::Trunks
   @children: Hash[String, String]
+  attr_reader trunks: GitStack::Trunks
   def initialize: (Set, GitStack::Trunks) -> void
   def load: (String) -> nil
-  def trunks: () -> GitStack::Trunks
   def trunk?: (String?) -> bool
   def tracked?: (String?) -> bool
   def index_children: () -> nil
@@ -231,8 +231,8 @@ class GitStack::Snapshot
   @topology: GitStack::Topology
   @trunk_refs: GitStack::TrunkRefs
   @ab: Hash[String, String]
+  attr_reader topology: GitStack::Topology
   def initialize: (GitStack::Topology, GitStack::TrunkRefs) -> void
-  def topology: () -> GitStack::Topology
   def parent_ref_of: (String) -> String
   def upstream_of: (String) -> String
   def ahead_behind_of: (String) -> Array[Integer]
@@ -249,11 +249,11 @@ class GitStack::Workspace
   @worktrees: GitStack::Worktrees
   @trunk_refs: GitStack::TrunkRefs
   @home: String
+  attr_reader topology: GitStack::Topology
+  attr_reader worktrees: GitStack::Worktrees
+  attr_reader trunk_refs: GitStack::TrunkRefs
+  attr_reader home: String
   def initialize: (GitStack::Topology, GitStack::Worktrees, GitStack::TrunkRefs, String) -> void
-  def topology: () -> GitStack::Topology
-  def worktrees: () -> GitStack::Worktrees
-  def trunk_refs: () -> GitStack::TrunkRefs
-  def home: () -> String
   def reload: (String) -> GitStack::Workspace
   def path_of: (String) -> String
 end
@@ -418,10 +418,10 @@ class GitStack::Scope
   @roots: Array[String]
   @anchor: String
   @outside: Integer
+  attr_reader roots: Array[String]
+  attr_reader anchor: String
+  attr_reader outside: Integer
   def initialize: (Array[String], String, Integer) -> void
-  def roots: () -> Array[String]
-  def anchor: () -> String
-  def outside: () -> Integer
   def self.for_sync: (GitStack::Topology, String, bool) -> GitStack::Scope
 end
 

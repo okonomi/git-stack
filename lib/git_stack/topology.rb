@@ -12,6 +12,8 @@ module GitStack
   #   @branches  the set of existing local branches
   #   @children  parent -> "<child>\n<child>\n..."    (packed, see pack_lines)
   class Topology
+    attr_reader :trunks
+
     def self.from_scan(branches, trunks, scan)
       topology = new(branches, trunks)
       topology.load(scan)
@@ -54,10 +56,6 @@ module GitStack
       end
       index_children
       nil
-    end
-
-    def trunks
-      @trunks
     end
 
     def trunk?(name)

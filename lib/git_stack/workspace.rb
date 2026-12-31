@@ -8,28 +8,14 @@ module GitStack
   # Never changed once built: a command that rewrites the stack asks for a `reload`
   # and hands that on, so what is built from the new one reads no old topology.
   class Workspace
+    attr_reader :topology, :worktrees, :trunk_refs, :home
+
     def initialize(topology, worktrees, trunk_refs, home)
       @topology = topology
       @worktrees = worktrees
       @trunk_refs = trunk_refs
       @home = home
       nil
-    end
-
-    def topology
-      @topology
-    end
-
-    def worktrees
-      @worktrees
-    end
-
-    def trunk_refs
-      @trunk_refs
-    end
-
-    def home
-      @home
     end
 
     # The same with the topology read again, and `home` to end on. The worktrees and
