@@ -74,6 +74,16 @@ Deal with that, then re-run 'git stack restack'.
 [exit 1]
 rebase left behind: no
 
+### git's hints are left out in any language
+$ git stack restack
+restacking stack rooted at feat-a
+restacking feat-a onto main
+error: could not rebase 'feat-a' onto 'main'; it is where it was. git says:
+    feat-a is frozen
+    error: The pre-rebase hook refused to rebase.
+Deal with that, then re-run 'git stack restack'.
+[exit 1]
+
 ### a fast-forward stopped by a hidden local change says which file
 $ git stack restack
 restacking stack rooted at standby
@@ -81,6 +91,5 @@ fast-forwarding standby to main
 error: failed to fast-forward 'standby' to 'main'. git says:
     error: Your local changes to the following files would be overwritten by merge:
     	file.txt
-    Please commit your changes or stash them before you merge.
     Aborting
 [exit 1]
