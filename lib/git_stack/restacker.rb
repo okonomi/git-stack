@@ -3,22 +3,18 @@
 module GitStack
   # One replay of stacks onto their parents, and what stays fixed while it runs.
   #
-  # `topology` stays valid throughout, as nothing here creates or deletes refs and a
+  # The topology stays valid throughout, as nothing here creates or deletes refs and a
   # healed orphan roots its own subtree. A caller that rewrites the stack first must
-  # load it again and build a new restacker.
-  #
-  # `worktrees` leaves out the branch checked out here (see `Worktrees`), and
-  # `trunk_refs` says what a trunk's children go onto (see `TrunkRefs`). `home` is
-  # the branch the command was run from, or "".
+  # reload the workspace and build a new restacker.
   #
   # `verb` is the command messages name, passed rather than derived from
   # `heal_orphans`: `drop` heals nothing but must send the user to `restack`.
   class Restacker
-    def initialize(topology, worktrees, trunk_refs, home, heal_orphans, verb)
-      @topology = topology
-      @worktrees = worktrees
-      @trunk_refs = trunk_refs
-      @home = home
+    def initialize(workspace, heal_orphans, verb)
+      @topology = workspace.topology
+      @worktrees = workspace.worktrees
+      @trunk_refs = workspace.trunk_refs
+      @home = workspace.home
       @heal_orphans = heal_orphans
       @verb = verb
     end

@@ -162,16 +162,15 @@ end
 
 class GitStack::GithubIntake
   @root: String
+  @workspace: GitStack::Workspace
   @topology: GitStack::Topology
-  @worktrees: GitStack::Worktrees
   @trunk_refs: GitStack::TrunkRefs
-  @home: String
   @remote: String
   @owner: String
   @skipped: String
   @blocked: Hash[String, String]
   @moved_to: Hash[String, String]
-  def initialize: (String, GitStack::Topology?, GitStack::Worktrees?, GitStack::TrunkRefs?, String) -> void
+  def initialize: (String, GitStack::Workspace?) -> void
   def take_in!: (GitStack::Fetches) -> String
   def take_in_branch!: (String) -> nil
   def parent_now: (String) -> String?
@@ -243,6 +242,20 @@ end
 class GitStack::Repository
   def self.load_topology: (GitStack::Trunks) -> GitStack::Topology
   def self.load_snapshot: (GitStack::Trunks) -> GitStack::Snapshot
+end
+
+class GitStack::Workspace
+  @topology: GitStack::Topology
+  @worktrees: GitStack::Worktrees
+  @trunk_refs: GitStack::TrunkRefs
+  @home: String
+  def initialize: (GitStack::Topology, GitStack::Worktrees, GitStack::TrunkRefs, String) -> void
+  def topology: () -> GitStack::Topology
+  def worktrees: () -> GitStack::Worktrees
+  def trunk_refs: () -> GitStack::TrunkRefs
+  def home: () -> String
+  def reload: (String) -> GitStack::Workspace
+  def path_of: (String) -> String
 end
 
 module GitStack::Commands
@@ -382,7 +395,7 @@ end
 class GitStack::MergedBranches
   @topology: GitStack::Topology
   @trunk_refs: GitStack::TrunkRefs
-  def initialize: (GitStack::Topology?, GitStack::TrunkRefs?) -> void
+  def initialize: (GitStack::Workspace?) -> void
   def landed: (Array[String]) -> Hash[String, String]
   def landing_trunk: (String) -> String?
   def drop!: (Array[String]) -> Hash[String, String]
@@ -396,7 +409,7 @@ class GitStack::Restacker
   @home: String
   @heal_orphans: bool
   @verb: String
-  def initialize: (GitStack::Topology?, GitStack::Worktrees?, GitStack::TrunkRefs?, String, bool, String) -> void
+  def initialize: (GitStack::Workspace?, bool, String) -> void
   def restack: (String) -> String
   def refuse_uncommitted!: (Array[String], String?) -> nil
 end
@@ -409,7 +422,7 @@ class GitStack::Scope
   def roots: () -> Array[String]
   def anchor: () -> String
   def outside: () -> Integer
-  def self.for_sync: (GitStack::Topology?, String, bool) -> GitStack::Scope
+  def self.for_sync: (GitStack::Topology, String, bool) -> GitStack::Scope
 end
 
 class GitStack::Commands::Restack < GitStack::Commands::Command
@@ -419,12 +432,9 @@ end
 class GitStack::Commands::Sync < GitStack::Commands::Command
   @all: bool
   @prune: bool
-  @original: String
   @roots: Array[String]
   @replayed: Array[String]
-  @topology: GitStack::Topology
-  @worktrees: GitStack::Worktrees
-  @trunk_refs: GitStack::TrunkRefs
+  @workspace: GitStack::Workspace
   def initialize: (Array[String]?) -> void
   def run: () -> nil
   private def drop_merged!: () -> nil
@@ -441,12 +451,11 @@ class GitStack::Commands::Drop < GitStack::Commands::Command
   @operand: String
   @branch: String
   @original: String
-  @trunks: GitStack::Trunks
   def initialize: (Array[String]?) -> void
   def run: () -> nil
   private def new_parent: (GitStack::Topology) -> String?
   private def splice_out!: (Array[String], String?, bool) -> nil
-  private def restack: (Array[String], GitStack::Worktrees, GitStack::TrunkRefs) -> String
+  private def restack: (Array[String], GitStack::Workspace) -> String
   private def delete_ref!: (String?) -> nil
   private def return_to_original: () -> nil
 end

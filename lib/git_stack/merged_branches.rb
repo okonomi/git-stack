@@ -4,12 +4,12 @@ module GitStack
   # Which stack branches have landed in their trunk, and taking those out of the
   # stack. What makes one branch count as landed is in `landed_part`.
   #
-  # Answers for the `topology` it was given: after a rewrite, load that again and
-  # build a new one. `trunk_refs` is as in `Restacker`.
+  # Answers for the topology of the workspace it was given: after a rewrite, reload
+  # that and build a new one.
   class MergedBranches
-    def initialize(topology, trunk_refs)
-      @topology = topology
-      @trunk_refs = trunk_refs
+    def initialize(workspace)
+      @topology = workspace.topology
+      @trunk_refs = workspace.trunk_refs
     end
 
     # The branches in `roots`' subtrees that have landed, as the keys of a Hash.
