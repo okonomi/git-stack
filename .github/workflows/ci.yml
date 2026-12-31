@@ -22,12 +22,14 @@ jobs:
           ruby-version: .ruby-version
       - name: Diff transcripts against snapshots
         run: |
-          set -uo pipefail
-          status=0
-          for f in test/*_test.rb; do
-            ruby "$f" | diff -u "$f.expected" - || status=1
-          done
-          exit $status
+          # Each test builds repositories of its own, so they can run side by side.
+          # A diff is held back until its test ends, to keep it in one piece.
+          printf '%s\0' test/*_test.rb | xargs -0 -P "$(nproc)" -n 1 bash -c '
+            set -o pipefail
+            out="$(ruby "$0" | diff -u "$0.expected" -)" && exit 0
+            printf "%s\n" "$out"
+            exit 1
+          '
 
   # Compile with Spinel and check what CRuby cannot see: `spin test`, the
   # static type-health check, the shipped binary run over a fixture, and the
@@ -134,8 +136,11 @@ jobs:
             printf '%s\n' "$ours" >&2
             exit 1
           fi
+          # `behavior` runs the program under CRuby and compiled, and compares. For a
+          # test file that is the whole test, twice, and the cruby job and `spin
+          # test` already hold both to the same snapshot.
           for f in test/*_test.rb; do
-            spinel-doctor "$f"
+            spinel-doctor --skip behavior "$f"
           done
 
       # Neither `spin test` (whose harness runs `ruby bin/git-stack.rb`) nor the

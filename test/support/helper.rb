@@ -33,7 +33,8 @@ ENV["GIT_COMMITTER_DATE"] = "2001-02-03T04:05:06 +0000"
 ENV["LANGUAGE"] = "en"
 
 $gs = ENV["GIT_STACK"]
-$gs = "ruby #{$root}/bin/git-stack.rb" if $gs.nil? || $gs == ""
+# git-stack uses no gems, and loading RubyGems is half of its start-up time.
+$gs = "ruby --disable-gems #{$root}/bin/git-stack.rb" if $gs.nil? || $gs == ""
 # The transcript must not depend on the terminal.
 $gs = "NO_COLOR=1 #{$gs}"
 
