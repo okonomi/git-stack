@@ -15,7 +15,7 @@ module GitStack
     # their stacks may be mid-edit there, and healing them rebases branches this
     # worktree never touched.
     def self.for_sync(topology, branch, all)
-      anchor = GitStack.scope_anchor(branch, GitStack.live_anchors)
+      anchor = GitStack.scope_anchor(branch, Anchors.live)
       return new(topology.rebase_roots(topology.stack_root(branch)), "", 0) if anchor.empty?
 
       memberships = AnchorMemberships.load
@@ -33,12 +33,12 @@ module GitStack
   end
 
   # The anchor whose scope `sync` runs in from `branch`: the anchor itself, or the
-  # one `branch`'s stack records. "" outside any. `anchors` is `live_anchors`, so
+  # one `branch`'s stack records. "" outside any. `anchors` is `Anchors.live`, so
   # a stack still naming an unregistered anchor is not scoped by it.
   def self.scope_anchor(branch, anchors)
     return branch if anchors.include?(branch)
 
-    anchor = get_anchor(branch)
+    anchor = StackConfig.anchor_of(branch)
     anchors.include?(anchor) ? anchor : ""
   end
 end

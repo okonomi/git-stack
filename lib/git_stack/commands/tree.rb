@@ -42,7 +42,7 @@ module GitStack
       # Anchors are drawn under the trunk their history rests on, as detached roots
       # are, with the stacks that record them one level further in.
       def place_anchors(trunks)
-        @anchors = GitStack.live_anchors
+        @anchors = Anchors.live
         @anchor_homes = @anchors.map { |anchor| trunks.containing(anchor) }
         @memberships = AnchorMemberships.load
         nil
@@ -93,7 +93,7 @@ module GitStack
         up = @snapshot.upstream_of(trunk)
         behind, _ahead = GitStack.ahead_behind(up.empty? ? "refs/heads/#{trunk}" : up, anchor)
         label = dim("(anchor)")
-        if !has_stacks && GitStack.anchor_used?(anchor)
+        if !has_stacks && StackConfig.anchor_used?(anchor)
           label = green("(anchor, done)")
         elsif behind > 0
           label = yellow("(anchor, #{behind} behind; run `#{PROG} sync`)")
@@ -106,7 +106,7 @@ module GitStack
       def print_order(root, base)
         @snapshot.topology.each_preorder(root) do |branch, depth|
           # Only a root says its mode: every branch below shares it.
-          tag = depth == 0 && GitStack.sync_mode_of(branch) == "github" ? cyan("[github]") : ""
+          tag = depth == 0 && StackConfig.sync_mode_of(branch) == "github" ? cyan("[github]") : ""
           print_branch_row(branch, depth + base, tag)
         end
         nil

@@ -41,7 +41,7 @@ module GitStack
         if @heal_orphans && @topology.parent_missing?(branch)
           trunk = @topology.trunks.containing(branch)
           Output.info "'#{branch}': parent '#{parent}' no longer exists; reparenting onto trunk '#{trunk}'"
-          Output.die("failed to reparent '#{branch}'") unless GitStack.set_parent(branch, trunk)
+          Output.die("failed to reparent '#{branch}'") unless StackConfig.set_parent(branch, trunk)
           parent = trunk
         end
 
@@ -78,7 +78,7 @@ module GitStack
             end
           end
           # Every path above ends on the parent's tip, skips, or dies.
-          GitStack.record_tip_base(branch, ref)
+          StackConfig.record_tip_base(branch, ref)
         end
       end
       skipped

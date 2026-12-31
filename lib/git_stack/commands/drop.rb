@@ -64,13 +64,13 @@ module GitStack
       def splice_out!(moved, parent, merged)
         moved.each do |child|
           if merged
-            GitStack.reparent_past!(child, @branch, parent)
+            StackConfig.reparent_past!(child, @branch, parent)
           else
-            GitStack.reparent!(child, parent, "failed to reparent '#{child}' onto '#{parent}'")
+            StackConfig.reparent!(child, parent, "failed to reparent '#{child}' onto '#{parent}'")
           end
         end
 
-        GitStack.untrack!(@branch)
+        StackConfig.untrack!(@branch)
         info "dropped #{green(@branch)}; reparented children onto #{cyan(parent)}"
         nil
       end

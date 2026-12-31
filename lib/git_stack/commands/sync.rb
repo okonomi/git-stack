@@ -22,7 +22,7 @@ module GitStack
         topology = Repository.load_topology(Trunks.load)
         scope = Scope.for_sync(topology, original, @all)
         worktrees = Worktrees.load(original)
-        upstreams = GitStack.trunk_upstream_rows(topology.trunks.names)
+        upstreams = TrunkRefs.rows(topology.trunks.names)
         fetches = Fetches.new
         fetches.fetch_trunks(upstreams)
         @workspace = Workspace.new(topology, worktrees, TrunkRefs.from_rows(upstreams), original)
@@ -30,7 +30,7 @@ module GitStack
         # A github stack is moved to its remote's tips, with a check of its own, and
         # learns from GitHub what has merged. The others are replayed here.
         @roots = scope.roots
-        @replayed = @roots.reject { |root| GitStack.sync_mode_of(root) == "github" }
+        @replayed = @roots.reject { |root| StackConfig.sync_mode_of(root) == "github" }
         drop_merged!
         skipped = update_stacks!(fetches)
 
@@ -105,7 +105,7 @@ module GitStack
         skipped = ""
         @roots.each do |root|
           info "syncing stack rooted at #{cyan(root)}"
-          if GitStack.sync_mode_of(root) == "github"
+          if StackConfig.sync_mode_of(root) == "github"
             intake = GithubIntake.new(root, @workspace)
             skipped = "#{skipped}#{intake.take_in!(fetches)}"
           else

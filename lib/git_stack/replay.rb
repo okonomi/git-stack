@@ -15,7 +15,7 @@ module GitStack
   #
   # `onto` is the parent's full ref (see `TrunkRefs#ref_of`).
   def self.resolve_stack_base(branch, onto)
-    base = get_base(branch)
+    base = StackConfig.base_of(branch)
     if base.empty?
       Output.info "'#{branch}': no recorded stack base; rebasing onto '#{Branches.label(onto)}'"
       return ""

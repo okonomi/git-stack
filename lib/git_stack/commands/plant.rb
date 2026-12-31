@@ -5,7 +5,7 @@ module GitStack
     # Register trunks alongside the existing ones. `init` needs the whole list
     # retyped, and a name left out silently unregisters that trunk.
     #
-    # Reads `configured_trunks`, not `Trunks.load`, so it never auto-detects: that
+    # Reads `Trunks.configured`, not `Trunks.load`, so it never auto-detects: that
     # dies in a repo with no main/master -- exactly where `plant my-base` is needed --
     # and elsewhere would plant `main` beside the name asked for.
     #
@@ -18,10 +18,10 @@ module GitStack
       end
 
       def run
-        return GitStack.report_trunks if @names.empty?
+        return Trunks.report if @names.empty?
 
         refs = Branches.all
-        trunks = GitStack.configured_trunks
+        trunks = Trunks.configured
         @names.each do |name|
           # Not shared with `Init`'s loop: the per-name checks differ, and splitting
           # them would change which error `plant <a-trunk> <no-such-branch>` gets.
@@ -29,14 +29,14 @@ module GitStack
           # Not a silent no-op: the list is a set, so planting again cannot be meant.
           die("'#{name}' is already a trunk") if trunks.include?(name)
         end
-        GitStack.check_trunk_repeats!(@names)
+        Trunks.check_repeats!(@names)
 
         # Appended: config order is precedence, so the primary trunk stays first. Only
         # live names are carried over, or a dead one would look confirmed in the
-        # summary. `live_trunks` re-asks existence rather than taking `refs`, which
+        # summary. `Trunks.live` re-asks existence rather than taking `refs`, which
         # would put a Set in a signature that is concrete today.
-        planted = GitStack.live_trunks(trunks) + @names
-        GitStack.set_trunks(planted)
+        planted = Trunks.live(trunks) + @names
+        Trunks.save(planted)
         info "planted #{green(@names.join(", "))}; trunk(s): #{planted.join(", ")}"
         nil
       end

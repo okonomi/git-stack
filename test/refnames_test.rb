@@ -178,7 +178,7 @@ show("feat-b commits", "git log --format=%s refs/heads/feat-b | tr '\\n' ' '")
 show("feat-b stackBase == feat-a tip",
      'test "$(git config --get branch.feat-b.stackBase)" = "$(git rev-parse refs/heads/feat-a)" && echo yes || echo no')
 
-# `record_reparent_base`'s `merge-base` is a bare-name site the restack above
+# `StackConfig.record_reparent_base`'s `merge-base` is a bare-name site the restack above
 # never reaches. The tag's commit would record a base below the real fork,
 # the range a later restack replays from.
 section "reparenting anchors the base to the parent branch, not a tag that shadows it"

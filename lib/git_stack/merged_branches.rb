@@ -69,9 +69,9 @@ module GitStack
           parent = @topology.parent_missing?(branch) ? trunk : @topology.parent_of(branch)
           parent = trunk if parent.empty?
           parent = above[parent] if above.key?(parent)
-          @topology.children_of(branch).each { |child| GitStack.reparent_past!(child, branch, parent) }
-          anchor = GitStack.get_anchor(branch)
-          GitStack.untrack!(branch)
+          @topology.children_of(branch).each { |child| StackConfig.reparent_past!(child, branch, parent) }
+          anchor = StackConfig.anchor_of(branch)
+          StackConfig.untrack!(branch)
           above[branch] = parent
           homes[branch] = anchor.empty? ? parent : anchor
           Output.info "'#{branch}': already in '#{Branches.label(@trunk_refs.ref_of(trunk))}'; dropped it from the stack"

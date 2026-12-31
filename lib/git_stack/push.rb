@@ -19,11 +19,6 @@ module GitStack
     remotes.length == 1 ? remotes[0] : ""
   end
 
-  # The SHA git-stack last pushed `branch` at, or "".
-  def self.get_pushed(branch)
-    Git.out("config --get branch.#{Git.sh(branch)}.stackPushed")
-  end
-
   # Push `branch` to the same name on `remote`, never with a bare `--force`.
   # Returns "" on success, else why not.
   #
@@ -36,7 +31,7 @@ module GitStack
   # status is only `$? == 0` under Spinel (see `Git.ok?`).
   def self.push_branch(branch, remote)
     dst = "refs/heads/#{branch}"
-    pushed = get_pushed(branch)
+    pushed = StackConfig.pushed_of(branch)
     lease = pushed.empty? ? "--force-with-lease=#{Git.sh(dst)} --force-if-includes" : "--force-with-lease=#{Git.sh("#{dst}:#{pushed}")}"
     # Only when there is none: an upstream the user chose stays theirs.
     upstream = Git.out("config --get branch.#{Git.sh(branch)}.merge").empty? ? " --set-upstream" : ""

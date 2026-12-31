@@ -14,7 +14,7 @@ module GitStack
       def run
         branch = Head.branch
         trunks = Trunks.load
-        if trunks.member?(branch) || GitStack.configured_anchors.include?(branch)
+        if trunks.member?(branch) || Anchors.configured.include?(branch)
           die("'#{branch}' is not in a stack; check out a branch of the stack to submit")
         end
         @topology = Repository.load_topology(trunks)
@@ -23,7 +23,7 @@ module GitStack
         root = @topology.stack_root(branch)
         branches = @topology.order_branches(root).select { |name| @topology.branch?(name) }
         remotes = remotes_of(branches)
-        github = GitStack.sync_mode_of(root) == "github"
+        github = StackConfig.sync_mode_of(root) == "github"
         @trunk_refs = TrunkRefs.load(trunks)
         check_github_ready!(branches) if github
 

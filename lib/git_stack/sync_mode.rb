@@ -1,32 +1,6 @@
 # frozen_string_literal: true
 
 module GitStack
-  # A stack's sync-mode says whether git-stack also keeps it in step with a
-  # GitHub stack of pull requests (`github`) or leaves the remote to the user
-  # (`local`, the default). Recorded on every branch of the stack, as `stackAnchor`
-  # is, so deleting a merged root does not drop the rest back to local.
-  SYNC_MODES = ["local", "github"].freeze
-
-  # `branch`'s mode: its own `stackSync`, else `stack.defaultSync`, else local. A
-  # value that is neither dies rather than reading as local, which would quietly
-  # stop syncing a stack meant for GitHub.
-  def self.sync_mode_of(branch)
-    key = "branch.#{branch}.stackSync"
-    value = Git.out("config --get #{Git.sh(key)}")
-    if value.empty?
-      key = "stack.defaultSync"
-      value = Git.out("config --get stack.defaultSync")
-    end
-    return "local" if value.empty?
-
-    Output.die("#{key} must be local or github, not '#{value}'") unless SYNC_MODES.include?(value)
-    value
-  end
-
-  def self.set_sync_mode(branch, mode)
-    Git.config_write("branch.#{Git.sh(branch)}.stackSync #{Git.sh(mode)}")
-  end
-
   # The command run as `gh`: GIT_STACK_GH when set, for the tests' stand-in.
   def self.gh_command
     gh = ENV["GIT_STACK_GH"]
@@ -46,7 +20,7 @@ module GitStack
 
     others = topology.children_of(parent).reject { |child| child == moving }
     return nil if others.empty?
-    return nil unless sync_mode_of(parent) == "github"
+    return nil unless StackConfig.sync_mode_of(parent) == "github"
 
     Output.die("'#{parent}' is in a github stack and already has '#{others[0]}' on it; a github stack must stay linear")
     nil

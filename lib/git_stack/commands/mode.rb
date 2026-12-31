@@ -15,10 +15,10 @@ module GitStack
         die("'#{branch}' is not in a stack; check out a branch of a stack to see or set its mode") unless topology.tracked?(branch)
 
         if @want.empty?
-          puts GitStack.sync_mode_of(branch)
+          puts StackConfig.sync_mode_of(branch)
           return nil
         end
-        die("mode must be local or github, not '#{@want}'") unless SYNC_MODES.include?(@want)
+        die("mode must be local or github, not '#{@want}'") unless StackConfig::SYNC_MODES.include?(@want)
 
         change!(branch, topology)
         nil
@@ -32,8 +32,8 @@ module GitStack
         root = topology.stack_root(branch)
         members = topology.order_branches(root).select { |name| topology.branch?(name) }
         refuse_github!(root, members, topology) if @want == "github"
-        was = GitStack.sync_mode_of(branch)
-        members.each { |name| GitStack.set_sync_mode(name, @want) }
+        was = StackConfig.sync_mode_of(branch)
+        members.each { |name| StackConfig.set_sync_mode(name, @want) }
         info "stack rooted at #{cyan(root)} is now #{green(@want)}"
         GitStack.follow_trunk_upstream_for_github if @want == "github"
         GitStack.github_register!(topology, members) if @want == "github" && was != "github"

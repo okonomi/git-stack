@@ -20,7 +20,7 @@ module GitStack
 
       private
 
-      # Unlike `report_trunks`, registers a detection: recording the trunk is `init`'s
+      # Unlike `Trunks.report`, registers a detection: recording the trunk is `init`'s
       # job.
       def list_trunks
         info "trunk(s): #{Trunks.load.names.join(", ")}"
@@ -35,9 +35,9 @@ module GitStack
         @names.each do |name|
           die("branch '#{name}' does not exist") unless refs.include?(name)
         end
-        GitStack.check_trunk_repeats!(@names)
+        Trunks.check_repeats!(@names)
 
-        GitStack.set_trunks(@names)
+        Trunks.save(@names)
         info "trunk set to #{@names.join(", ")}"
         nil
       end

@@ -13,7 +13,7 @@ module GitStack
     end
 
     # The first fetch of the run: each remote a trunk's upstream lives on, `rows` being
-    # `trunk_upstream_rows`. A failed fetch only warns: offline, the last fetched
+    # `TrunkRefs.rows`. A failed fetch only warns: offline, the last fetched
     # upstream is still a better base than giving up. Remote "." is this repository,
     # with nothing to fetch.
     def fetch_trunks(rows)
