@@ -17,7 +17,7 @@
 #
 #     GIT_STACK="$PWD/build/bin/git-stack" ruby test/sync_test.rb
 #
-# Written in the same Spinel subset as bin/git-stack.rb: backticks and `system`,
+# Written in the same Spinel subset as git-stack itself: backticks and `system`,
 # no File/Dir/tmpdir.
 
 # Captured up front, because each scenario cd's into its own repo.

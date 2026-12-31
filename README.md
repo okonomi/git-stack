@@ -17,7 +17,7 @@ parent of each branch and does that replay for you.
 ## Install
 
 `git-stack` is a small Ruby program: `bin/git-stack.rb` is the entry point and
-loads the rest from `lib/git_stack/`. It shells out to `git` for everything (via
+loads the rest from `lib/`. It shells out to `git` for everything (via
 `system()` and backticks), so it needs nothing beyond `git` and a Ruby
 interpreter.
 
@@ -51,7 +51,7 @@ git stack help
 ```
 
 Keep the checkout: the link runs the script from there. A copy of
-`bin/git-stack.rb` alone does not work, because it needs `lib/git_stack/`.
+`bin/git-stack.rb` alone does not work, because it needs `lib/`.
 
 (You can also run `ruby bin/git-stack.rb ...` directly from a checkout.)
 
