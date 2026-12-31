@@ -120,8 +120,8 @@ git_q branch -d feat-x
 section "tree renders siblings, nesting, and the orphan"
 run tree
 
-# `children_of` builds the trunk's list at run time (`select`/`concat`), and
-# `cmd_up` reads it with `include?` / `length` / `[0]` -- a shape only the
+# `Commands::Up` builds the trunk's list at run time (`select`/`concat`), and
+# reads it with `include?` / `length` / `[0]` -- a shape only the
 # shipped binary can prove. Ambiguous on purpose: what matters is that
 # `feat-x-child`, the orphan `tree` just drew, is offered at all.
 section "up from the trunk offers the orphan's root alongside feat-a (issue #85)"
@@ -141,7 +141,7 @@ run track feat-b1         # same cycle, reached through track
 run parent feat-b
 run parent no-such-branch
 
-# `cmd_up`'s only bare `exit 1` outside `die`, straight after a block -- the
+# `Commands::Up`'s only bare `exit 1` outside `die`, straight after a block -- the
 # shape of the codegen bug above.
 section "up with multiple children exits non-zero"
 git_q checkout -q feat-a

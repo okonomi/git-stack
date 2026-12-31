@@ -5,7 +5,7 @@ module GitStack
   def self.paint: (String, String?) -> String?
   def self.bold: (String?) -> String?
   def self.dim: (String) -> String?
-  def self.green: (String) -> String?
+  def self.green: (String?) -> String?
   def self.yellow: (String) -> String?
   def self.cyan: (String?) -> String?
   def self.red: (String) -> String?
@@ -26,7 +26,7 @@ module GitStack
   def self.stored_refname: (String) -> String
   def self.current_branch: () -> String
   def self.require_branch: (String) -> String
-  def self.branch_name_taken?: (String) -> bool
+  def self.branch_name_taken?: (String?) -> bool
   def self.branch_ref_exists?: (String?) -> bool
   def self.ahead_behind: (String, String) -> Array[Integer]
   def self.configured_trunks: () -> Array[String]
@@ -36,7 +36,7 @@ module GitStack
   def self.live_trunks: (Array[String]) -> Array[String]
   def self.trunk_branches: () -> Array[String]
   def self.is_trunk?: (String?, Array[String]) -> bool
-  def self.containing_trunk: (String, Array[String]) -> String?
+  def self.containing_trunk: (String?, Array[String]) -> String?
   def self.trunk_upstream_enabled?: () -> bool
   def self.trunk_upstream_rows: (Array[String]) -> Array[String]
   def self.upstream_rows: (Array[String]) -> Array[String]
@@ -46,8 +46,8 @@ module GitStack
   def self.ref_label: (String?) -> String
   def self.configured_anchors: () -> Array[String]
   def self.set_anchors: (Array[String]) -> Array[String]
-  def self.get_anchor: (String) -> String
-  def self.set_anchor: (String, String) -> bool
+  def self.get_anchor: (String?) -> String
+  def self.set_anchor: (String?, String) -> bool
   def self.mark_anchor_used: (String) -> bool
   def self.anchor_memberships: () -> Hash[String, String]
   def self.release_anchor: (String) -> nil
@@ -59,7 +59,7 @@ module GitStack
   def self.get_pushed: (String) -> String
   def self.push_branch: (String, String?) -> String
   def self.sync_mode_of: (String?) -> String
-  def self.set_sync_mode: (String, String?) -> bool
+  def self.set_sync_mode: (String?, String?) -> bool
   def self.gh_command: () -> String
   def self.gh_available?: () -> bool
   def self.refuse_github_fork!: (GitStack::StackTopology, String?, String) -> nil
@@ -81,21 +81,19 @@ module GitStack
   def self.worktree_git_path: (String, String?) -> String
   def self.worktree_path_exists?: (String, String?) -> bool
   def self.worktree_busy_reason: (String) -> String
-  def self.get_parent: (String) -> String
-  def self.set_parent: (String, String?) -> bool
-  def self.clear_parent: (String) -> bool
+  def self.get_parent: (String?) -> String
+  def self.set_parent: (String?, String?) -> bool
+  def self.clear_parent: (String?) -> bool
   def self.get_base: (String) -> String
-  def self.set_base: (String, String) -> bool
-  def self.clear_base: (String) -> bool
+  def self.set_base: (String?, String) -> bool
+  def self.clear_base: (String?) -> bool
   def self.record_reparent_base: (String, String?) -> nil
-  def self.record_tip_base: (String, String) -> nil
+  def self.record_tip_base: (String?, String) -> nil
   def self.reparent!: (String, String?, String) -> nil
-  def self.untrack!: (String) -> nil
+  def self.untrack!: (String?) -> nil
   def self.scan_stack_config: () -> String
   def self.existing_branches: () -> Set
   def self.branch_names: () -> Array[String]
-  def self.children_of: (String, Array[String]) -> Array[String]
-  def self.named_children_of: (String, Array[String]) -> Array[String]
   def self.anchor_stacks: (GitStack::StackTopology, Hash[String, String], String, Array[String]) -> Array[String]
   def self.effective_parent: (String, Array[String]) -> String?
   def self.tree_marker: (String, String) -> String
@@ -130,13 +128,6 @@ module GitStack
   def self.adopt_stacks!: (String, String, GitStack::StackTopology) -> nil
   def self.cmd_anchor: (Array[String]?) -> nil
   def self.cmd_unanchor: (Array[String]?) -> nil
-  def self.cmd_create: (Array[String]?) -> nil
-  def self.cmd_mode: (Array[String]?) -> nil
-  def self.cmd_parent: (Array[String]?) -> nil
-  def self.cmd_track: (Array[String]?) -> nil
-  def self.cmd_untrack: (Array[String]?) -> nil
-  def self.cmd_down: (Array[String]?) -> nil
-  def self.cmd_up: (Array[String]?) -> nil
   def self.resolve_stack_base: (String, String) -> String
   def self.worktree_suffix: (String) -> String
   def self.worktree_at: (String) -> String
@@ -156,8 +147,6 @@ module GitStack
   def self.cmd_restack: (Array[String]?) -> nil
   def self.cmd_sync: (Array[String]?) -> nil
   def self.cmd_drop: (Array[String]?) -> nil
-  def self.cmd_version: (Array[String]?) -> nil
-  def self.cmd_help: (Array[String]?) -> nil
   def self.flag_owner: (String) -> String?
   def self.command_flag?: (String) -> bool
   def self.max_operands: (String?) -> Integer
@@ -261,6 +250,77 @@ class GitStack::StackSnapshot
   def scan_ahead_behind: () -> String
 end
 
+module GitStack::Commands
+end
+
+class GitStack::Commands::Command
+  def initialize: (Array[String]?) -> void
+  def info: (String) -> nil
+  def die: (String) -> nil
+  def bold: (String) -> String?
+  def green: (String?) -> String?
+  def cyan: (String?) -> String?
+end
+
+class GitStack::Commands::Create < GitStack::Commands::Command
+  @name: String
+  @named_parent: String
+  @below: String
+  @on_anchor: bool
+  def initialize: (Array[String]?) -> void
+  def run: () -> nil
+  private def branch_below: () -> String?
+  private def refuse_fork!: () -> nil
+  private def start_ref: () -> String
+  private def make_branch!: (String?, String) -> nil
+  private def join_anchor: (String) -> nil
+end
+
+class GitStack::Commands::Mode < GitStack::Commands::Command
+  @want: String
+  def initialize: (Array[String]?) -> void
+  def run: () -> nil
+  private def change!: (String, GitStack::StackTopology) -> nil
+  private def refuse_github!: (String, Array[String], GitStack::StackTopology) -> nil
+end
+
+class GitStack::Commands::Up < GitStack::Commands::Command
+  @want: String
+  @branch: String
+  @trunks: Array[String]
+  @anchored: bool
+  def initialize: (Array[String]?) -> void
+  def run: () -> nil
+  private def step_up_to_named: () -> nil
+  private def step_up: () -> nil
+  private def anchor_roots: () -> Array[String]
+  private def menu_children: () -> Array[String]
+  private def named_children: () -> Array[String]
+end
+
+class GitStack::Commands::Down < GitStack::Commands::Command
+  def run: () -> nil
+  private def anchor_or: (String?, String) -> String?
+end
+
+class GitStack::Commands::Parent < GitStack::Commands::Command
+  @new_parent: String
+  def initialize: (Array[String]?) -> void
+  def run: () -> nil
+  private def show: (String, Array[String]) -> nil
+  private def change!: (String, Array[String]) -> nil
+end
+
+class GitStack::Commands::Track < GitStack::Commands::Command
+  @named_parent: String
+  def initialize: (Array[String]?) -> void
+  def run: () -> nil
+end
+
+class GitStack::Commands::Untrack < GitStack::Commands::Command
+  def run: () -> nil
+end
+
 class GitStack::MergedBranches
   @trunks: Array[String]
   @topology: GitStack::StackTopology
@@ -295,5 +355,13 @@ class GitStack::StackScope
   def outside: () -> Integer
   def self.current_stack: (GitStack::StackTopology, String) -> GitStack::StackScope
   def self.for_sync: (GitStack::StackTopology, String, Array[String], bool) -> GitStack::StackScope
+end
+
+class GitStack::Commands::Version < GitStack::Commands::Command
+  def run: () -> nil
+end
+
+class GitStack::Commands::Help < GitStack::Commands::Command
+  def run: () -> nil
 end
 
