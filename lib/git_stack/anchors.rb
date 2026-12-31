@@ -101,4 +101,13 @@ module GitStack
     die("'#{candidate}' is an anchor, not a stack branch; check it out and run '#{PROG} create <name>' on it instead")
     nil
   end
+
+  # Dies if `branch`, about to be given a parent, is an anchor: it would then be
+  # listed twice, as an anchor and as a stack branch.
+  def self.refuse_anchor_child!(branch, action)
+    return nil unless configured_anchors.include?(branch)
+
+    die("cannot #{action} anchor '#{branch}'; to make it a stack branch, run '#{PROG} unanchor #{branch}' first")
+    nil
+  end
 end

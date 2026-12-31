@@ -13,6 +13,7 @@ module GitStack
         branch = GitStack.current_branch
         trunks = GitStack.trunk_branches
         die("cannot track trunk '#{branch}'") if GitStack.is_trunk?(branch, trunks)
+        GitStack.refuse_anchor_child!(branch, "track")
         # The trunk its history rests on, not just the primary.
         parent = @named_parent.empty? ? GitStack.containing_trunk(branch, trunks) : @named_parent
         GitStack.refuse_anchor_parent!(parent)
