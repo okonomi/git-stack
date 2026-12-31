@@ -67,7 +67,7 @@ module GitStack
   end
 
   # Delete the refs of the `homes` branches, or with `prune` off say how to.
-  def self.prune_merged!(homes, prune, held)
+  def self.prune_merged!(homes, prune, worktrees)
     return nil if homes.empty?
 
     unless prune
@@ -77,7 +77,7 @@ module GitStack
     end
 
     homes.keys.each do |branch|
-      wt = worktree_of(held, branch)
+      wt = worktrees.holder_of(branch)
       unless wt.empty?
         info "warning: kept '#{branch}': worktree '#{wt}' has it checked out"
         next

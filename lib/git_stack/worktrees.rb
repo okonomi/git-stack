@@ -5,23 +5,44 @@ module GitStack
   # holds. Such a branch is rewritten from inside its worktree (`git -C <path>`),
   # which needs no checkout at all.
 
-  # branch -> worktree path, for every branch another worktree holds. `here` is the
-  # current worktree's branch, which the usual checkout-and-rebase handles.
-  #
-  # Not keyed by path: `worktree list` answers the resolved path, which need not
-  # match the one this process was started in (a symlinked /tmp).
-  def self.other_worktree_checkouts(here)
-    held = {}
-    path = ""
-    unpack_lines(git_out("worktree list --porcelain")).each do |line|
-      if line.start_with?("worktree ")
-        path = line.delete_prefix("worktree ")
-      else
-        name = worktree_line_branch(line, path)
-        held[name] = path unless name.empty? || name == here
-      end
+  # Which branches other worktrees hold, as of when it was loaded.
+  class Worktrees
+    # `here` is the current worktree's branch, left out because the usual
+    # checkout-and-rebase handles it.
+    def self.load(here)
+      new(other_checkouts(here))
     end
-    held
+
+    # branch -> worktree path. A method of its own because a `{}` filled and passed
+    # to `new` in one body widens to untyped under Spinel.
+    #
+    # Not keyed by path: `worktree list` answers the resolved path, which need not
+    # match the one this process was started in (a symlinked /tmp).
+    def self.other_checkouts(here)
+      held = {}
+      path = ""
+      GitStack.unpack_lines(GitStack.git_out("worktree list --porcelain")).each do |line|
+        if line.start_with?("worktree ")
+          path = line.delete_prefix("worktree ")
+        else
+          name = GitStack.worktree_line_branch(line, path)
+          held[name] = path unless name.empty? || name == here
+        end
+      end
+      held
+    end
+
+    def initialize(held)
+      @held = held
+      nil
+    end
+
+    # The path of the other worktree holding `branch`, or "" when it is free to
+    # check out here.
+    def holder_of(branch)
+      path = @held[branch]
+      path.nil? ? "" : path
+    end
   end
 
   # The branch a `worktree list --porcelain` line says `path` holds, or "".
@@ -89,11 +110,5 @@ module GitStack
     return "has uncommitted changes" unless dirty.empty?
 
     ""
-  end
-
-  # `held[branch]`, or "" when the branch is free to check out here.
-  def self.worktree_of(held, branch)
-    path = held[branch]
-    path.nil? ? "" : path
   end
 end

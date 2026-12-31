@@ -23,20 +23,20 @@ module GitStack
     scope = heal_orphans ? StackScope.for_sync(topology, original, trunks, all) : StackScope.current_stack(topology, original)
     # Replaced below when merged branches are dropped; `scope` stays as it was.
     roots = scope.roots
-    held = other_worktree_checkouts(original)
+    worktrees = Worktrees.load(original)
     # Only `sync` fetches: `restack` has never touched the network.
     upstreams = trunk_upstream_rows(trunks)
     # remote -> "ok"/"failed", shared by every fetch below (see `fetch_once`).
     fetched = fetch_trunk_remotes(upstreams, heal_orphans)
-    onto = trunk_onto_refs(upstreams)
+    trunk_refs = TrunkRefs.from_rows(upstreams)
 
     # A github stack is moved to its remote's tips, with a check of its own, and
     # learns from GitHub what has merged.
     replayed = roots.reject { |stack| heal_orphans && sync_mode_of(stack) == "github" }
     if heal_orphans
-      homes = MergedBranches.new(trunks, topology, onto).drop!(replayed)
+      homes = MergedBranches.new(trunks, topology, trunk_refs).drop!(replayed)
       unless homes.empty?
-        prune_merged!(homes, prune, held)
+        prune_merged!(homes, prune, worktrees)
         original = current_branch
         before = topology
         topology = StackRepository.load_topology(trunks)
@@ -44,10 +44,10 @@ module GitStack
         replayed = surviving_roots(replayed, before, topology, homes)
         roots = replayed + github
       end
-      MergedBranches.new(trunks, topology, onto).note_finished(replayed)
+      MergedBranches.new(trunks, topology, trunk_refs).note_finished(replayed)
     end
     # Only now: dropping merged branches may have replaced `topology` and `original`.
-    restacker = StackRestacker.new(trunks, topology, held, onto, original, heal_orphans, verb)
+    restacker = StackRestacker.new(trunks, topology, worktrees, trunk_refs, original, heal_orphans, verb)
     restacker.refuse_uncommitted!(replayed, "")
 
     skipped = ""
@@ -56,14 +56,14 @@ module GitStack
       # `restack` still replays a github stack: asked for by name, it is the user's
       # call, and `submit` then pushes the result.
       if heal_orphans && sync_mode_of(stack) == "github"
-        skipped = "#{skipped}#{GithubIntake.new(stack, trunks, topology, held, onto, original).take_in!(fetched)}"
+        skipped = "#{skipped}#{GithubIntake.new(stack, trunks, topology, worktrees, trunk_refs, original).take_in!(fetched)}"
         next
       end
       skipped = "#{skipped}#{restacker.restack(stack)}"
     end
 
     return_home!(original, verb)
-    advance_anchor(scope, trunks, onto, original, held)
+    advance_anchor(scope, trunks, trunk_refs, original, worktrees)
     report_skipped!(skipped, verb)
     info green("done.")
     nil
@@ -81,11 +81,11 @@ module GitStack
 
   # Move the anchor `scope` runs under, if any, up to its trunk, and say how
   # many orphans were left out.
-  def self.advance_anchor(scope, trunks, onto, home, held)
+  def self.advance_anchor(scope, trunks, trunk_refs, home, worktrees)
     anchor = scope.anchor
     return nil if anchor.empty?
 
-    follow_anchor(anchor, parent_ref(containing_trunk(anchor, trunks), onto), home, held)
+    follow_anchor(anchor, trunk_refs.ref_of(containing_trunk(anchor, trunks)), home, worktrees)
     if scope.outside > 0
       info "note: left #{scope.outside} orphaned stack(s) outside anchor '#{anchor}' alone; run '#{PROG} sync --all' to heal them too"
     end
@@ -103,7 +103,7 @@ module GitStack
   # it is merged there, since git refuses to move a branch under a worktree.
   # Otherwise `update-ref` with the old value, which fails rather than clobbers a
   # concurrent move.
-  def self.follow_anchor(anchor, ref, here, held)
+  def self.follow_anchor(anchor, ref, here, worktrees)
     behind, ahead = ahead_behind(ref, anchor)
     return nil if behind == 0
 
@@ -113,7 +113,7 @@ module GitStack
       return nil
     end
 
-    wt = anchor == here ? git_out("rev-parse --show-toplevel") : worktree_of(held, anchor)
+    wt = anchor == here ? git_out("rev-parse --show-toplevel") : worktrees.holder_of(anchor)
     if wt.empty?
       info "fast-forwarding anchor #{cyan(anchor)} to #{cyan(target)}"
       old = git_out("rev-parse #{branch_ref(anchor)}")

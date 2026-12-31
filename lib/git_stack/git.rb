@@ -197,7 +197,8 @@ module GitStack
     unpack_lines(rows).include?("refs/heads/#{name}")
   end
 
-  # [behind, ahead] of `branch` relative to `onto`, a full ref (see `parent_ref`).
+  # [behind, ahead] of `branch` relative to `onto`, a full ref (see
+  # `TrunkRefs#ref_of`).
   # The per-branch form, for `restack` and for `tree` on a git without the batched
   # atom (see scan_ahead_behind).
   def self.ahead_behind(onto, branch)

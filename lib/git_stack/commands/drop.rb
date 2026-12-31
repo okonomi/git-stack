@@ -33,11 +33,11 @@ module GitStack
     parent = topology.reconnect_target(branch, trunk)
 
     moved = topology.children_of(branch)
-    held = other_worktree_checkouts(original)
-    onto = trunk_onto_refs(trunk_upstream_rows(trunks))
-    StackRestacker.new(trunks, topology, held, onto, original, false, "drop").refuse_uncommitted!(moved, parent)
+    worktrees = Worktrees.load(original)
+    trunk_refs = TrunkRefs.load(trunks)
+    StackRestacker.new(trunks, topology, worktrees, trunk_refs, original, false, "drop").refuse_uncommitted!(moved, parent)
     # Merged, its commits are the trunk's now; unmerged, they pass to the children.
-    merged = !moved.empty? && MergedBranches.new(trunks, topology, onto).landed([branch]).key?(branch)
+    merged = !moved.empty? && MergedBranches.new(trunks, topology, trunk_refs).landed([branch]).key?(branch)
     moved.each do |child|
       if merged
         reparent_past!(child, branch, parent)
@@ -51,7 +51,7 @@ module GitStack
 
     topology = StackRepository.load_topology(trunks)
     # "restack", not "drop", on conflict: the splice is already in config.
-    restacker = StackRestacker.new(trunks, topology, held, onto, original, false, "restack")
+    restacker = StackRestacker.new(trunks, topology, worktrees, trunk_refs, original, false, "restack")
     skipped = ""
     moved.each do |child|
       skipped = "#{skipped}#{restacker.restack(child)}"

@@ -25,7 +25,7 @@ module GitStack
     # name the branch is cut from HEAD, where the user is standing.
     start = "refs/heads/#{below}"
     if !named.empty? && is_trunk?(below, trunk_branches)
-      start = parent_ref(below, trunk_onto_refs(trunk_upstream_rows([below])))
+      start = TrunkRefs.load([below]).ref_of(below)
     end
     # `--no-track`: git would make a remote start point the new branch's upstream.
     from = named.empty? ? "" : " --no-track #{sh(start)}"

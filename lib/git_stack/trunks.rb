@@ -176,23 +176,6 @@ module GitStack
     index < fields.length ? fields[index] : ""
   end
 
-  # trunk -> the upstream ref its children restack onto. A trunk whose upstream
-  # is not there (never fetched, or deleted on the remote) keeps its local ref,
-  # and says so.
-  def self.trunk_onto_refs(rows)
-    onto = {}
-    rows.each do |row|
-      trunk = tab_field(row, 0)
-      up = tab_field(row, 1)
-      if git_ok("rev-parse --verify --quiet #{sh(up)}")
-        onto[trunk] = up
-      else
-        info "warning: trunk '#{trunk}' has no '#{ref_label(up)}' yet; using the local branch"
-      end
-    end
-    onto
-  end
-
   # `sync`'s fetch, of each remote a trunk's upstream lives on. A failed fetch
   # only warns: offline, the last fetched upstream is still a better base than
   # giving up. Remote "." is this repository, with nothing to fetch.
@@ -225,13 +208,6 @@ module GitStack
       fetched[remote] = git_ok("fetch --quiet #{sh(remote)}") ? "ok" : "failed"
     end
     fetched[remote] == "ok"
-  end
-
-  # The full ref `parent` is restacked onto and measured against: the trunk's
-  # upstream when `onto` has one, else the branch itself.
-  def self.parent_ref(parent, onto)
-    up = onto[parent]
-    up.nil? ? "refs/heads/#{parent}" : up
   end
 
   # A full ref as the user would type it: `main`, `origin/main`.

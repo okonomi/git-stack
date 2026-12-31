@@ -5,14 +5,14 @@ module GitStack
   # (ADR 0001 D5), since GitHub rebases the stack itself when its bottom merges,
   # and a local restack on top would only fight it.
   #
-  # `held`, `onto` and `home` are as in `StackRestacker`.
+  # `worktrees`, `trunk_refs` and `home` are as in `StackRestacker`.
   class GithubIntake
-    def initialize(root, trunks, topology, held, onto, home)
+    def initialize(root, trunks, topology, worktrees, trunk_refs, home)
       @root = root
       @trunks = trunks
       @topology = topology
-      @held = held
-      @onto = onto
+      @worktrees = worktrees
+      @trunk_refs = trunk_refs
       @home = home
       @remote = GitStack.push_remote_for(root)
       @owner = ""
@@ -111,7 +111,7 @@ module GitStack
     # return "" or why it could not. `reset --keep` there, not `--hard`: it refuses
     # rather than discards a local change the move would touch.
     def move_ref!(branch, sha, old)
-      wt = branch == @home ? GitStack.git_out("rev-parse --show-toplevel") : GitStack.worktree_of(@held, branch)
+      wt = branch == @home ? GitStack.git_out("rev-parse --show-toplevel") : @worktrees.holder_of(branch)
       if wt.empty?
         return "" if GitStack.git_ok("update-ref #{GitStack.sh("refs/heads/#{branch}")} #{GitStack.sh(sha)} #{GitStack.sh(old)}")
 
@@ -128,7 +128,7 @@ module GitStack
     # would replay from a base GitHub's rebase left behind.
     def record_tip(branch, parent, tip)
       GitStack.git_config_write("branch.#{GitStack.sh(branch)}.stackPushed #{GitStack.sh(tip)}")
-      ref = GitStack.parent_ref(parent, @onto)
+      ref = @trunk_refs.ref_of(parent)
       on_parent = GitStack.git_ok("merge-base --is-ancestor #{GitStack.sh(ref)} #{GitStack.sh(tip)}")
       base = on_parent ? "rev-parse #{GitStack.sh(ref)}" : "merge-base #{GitStack.sh(ref)} #{GitStack.sh(tip)}"
       GitStack.set_base(branch, GitStack.git_out(base))

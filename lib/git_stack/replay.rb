@@ -13,7 +13,7 @@ module GitStack
   # the merge-base the upstream and turns off git's patch-id skip: the old copies
   # of a parent rebased outside git-stack are then re-applied and conflict.
   #
-  # `onto` is the parent's full ref (see `parent_ref`).
+  # `onto` is the parent's full ref (see `TrunkRefs#ref_of`).
   def self.resolve_stack_base(branch, onto)
     base = get_base(branch)
     if base.empty?
@@ -44,7 +44,7 @@ module GitStack
   # Replay `branch`'s own commits onto `parent`, or die with the recovery command.
   # `verb` is the command to re-run after resolving a conflict. `wt` is the other
   # worktree holding `branch`, or "". `onto` is the parent's full ref (see
-  # `parent_ref`). `home` is the branch the command was run from, or "".
+  # `TrunkRefs#ref_of`). `home` is the branch the command was run from, or "".
   def self.replay_onto!(branch, onto, verb, wt, home)
     parent = ref_label(onto)
     info "restacking #{cyan(branch)} onto #{cyan(parent)}#{worktree_suffix(wt)}"

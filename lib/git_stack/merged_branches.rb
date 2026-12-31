@@ -5,12 +5,12 @@ module GitStack
   # stack. What makes one branch count as landed is in `landed_part`.
   #
   # Answers for the `topology` it was given: after a rewrite, load that again and
-  # build a new one. `onto` is as in `StackRestacker`.
+  # build a new one. `trunk_refs` is as in `StackRestacker`.
   class MergedBranches
-    def initialize(trunks, topology, onto)
+    def initialize(trunks, topology, trunk_refs)
       @trunks = trunks
       @topology = topology
-      @onto = onto
+      @trunk_refs = trunk_refs
     end
 
     # The branches in `roots`' subtrees that have landed, as the keys of a Hash.
@@ -24,7 +24,7 @@ module GitStack
         @topology.order_branches(root).each do |branch|
           next if GitStack.is_trunk?(branch, @trunks) || !@topology.branch?(branch)
 
-          ref = GitStack.parent_ref(landing_trunk(branch), @onto)
+          ref = @trunk_refs.ref_of(landing_trunk(branch))
           part = GitStack.landed_part(branch, ref)
           next if part.empty?
 
@@ -75,7 +75,7 @@ module GitStack
           GitStack.untrack!(branch)
           above[branch] = parent
           homes[branch] = anchor.empty? ? parent : anchor
-          GitStack.info "'#{branch}': already in '#{GitStack.ref_label(GitStack.parent_ref(trunk, @onto))}'; dropped it from the stack"
+          GitStack.info "'#{branch}': already in '#{GitStack.ref_label(@trunk_refs.ref_of(trunk))}'; dropped it from the stack"
         end
       end
       homes
@@ -92,7 +92,7 @@ module GitStack
       roots.each do |root|
         @topology.order_branches(root).each do |branch|
           next if !gone.include?(branch) || GitStack.is_trunk?(branch, @trunks)
-          next unless GitStack.ahead_behind(GitStack.parent_ref(landing_trunk(branch), @onto), branch)[1] == 0
+          next unless GitStack.ahead_behind(@trunk_refs.ref_of(landing_trunk(branch)), branch)[1] == 0
 
           GitStack.info "note: '#{branch}' has no commits of its own and its upstream is gone; " \
                         "if it is finished, run '#{PROG} drop #{branch} --delete'"
