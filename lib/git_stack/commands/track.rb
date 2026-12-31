@@ -6,7 +6,6 @@ module GitStack
     class Track < Command
       def initialize(args)
         @named_parent = Operands.arg0(args)
-        nil
       end
 
       def run

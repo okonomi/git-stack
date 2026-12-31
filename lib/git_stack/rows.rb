@@ -29,18 +29,12 @@ module GitStack
     # The `split` in `unpack` re-introduces the concrete element type that `map`,
     # `reject`, `sort` and `each_slice` downstream need. `pack([])` is "", not "\n", so
     # a round trip is a no-op.
-    def self.pack(lines)
-      lines.map { "#{it}\n" }.join
-    end
+    def self.pack(lines) = lines.map { "#{it}\n" }.join
 
-    def self.unpack(packed)
-      packed.split("\n").reject(&:empty?)
-    end
+    def self.unpack(packed) = packed.split("\n").reject(&:empty?)
 
     # Field `index` of a tab-separated row, or "" past its end. One field at a time,
     # not `split` mapped over the rows: an array of arrays widens under Spinel.
-    def self.field(row, index)
-      row.split("\t")[index] || ""
-    end
+    def self.field(row, index) = row.split("\t")[index] || ""
   end
 end

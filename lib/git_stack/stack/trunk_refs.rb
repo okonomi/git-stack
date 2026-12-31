@@ -20,9 +20,7 @@ module GitStack
 
       # From what `TrunkRefs.rows` returned, for `Commands::Sync`, which fetches between
       # the two.
-      def self.from_rows(rows)
-        new(present_upstreams(rows))
-      end
+      def self.from_rows(rows) = new(present_upstreams(rows))
 
       # trunk -> upstream ref. A trunk whose upstream is not there (never fetched, or
       # deleted on the remote) keeps its local ref, and says so. Apart from
@@ -57,9 +55,7 @@ module GitStack
       end
 
       # The rows of `upstream_rows`, or none unless `stack.trunkUpstream` is on.
-      def self.rows(trunks)
-        upstream_enabled? ? upstream_rows(trunks) : []
-      end
+      def self.rows(trunks) = upstream_enabled? ? upstream_rows(trunks) : []
 
       # "<trunk>\t<upstream ref>\t<remote>" for every trunk with an upstream.
       #
@@ -78,13 +74,10 @@ module GitStack
 
       def initialize(upstreams)
         @upstreams = upstreams
-        nil
       end
 
       # The upstream `trunk`'s children restack onto, or "" for the local branch.
-      def upstream_of(trunk)
-        @upstreams[trunk] || ""
-      end
+      def upstream_of(trunk) = @upstreams[trunk] || ""
 
       # The full ref a child of `parent` is restacked onto and measured against. Only a
       # trunk has an upstream here; any other parent is its own branch.

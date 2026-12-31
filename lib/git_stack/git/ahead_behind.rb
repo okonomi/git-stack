@@ -108,7 +108,7 @@ module GitStack
         parts = out.split("\t")
         return [0, 0] if parts.length != 2
 
-        [parts[0].to_i, parts[1].to_i]
+        parts.map(&:to_i)
       end
     end
   end

@@ -25,29 +25,12 @@ module GitStack
       "\033[#{code}m#{text}\033[0m"
     end
 
-    def self.bold(text)
-      paint("1", text)
-    end
-
-    def self.dim(text)
-      paint("2", text)
-    end
-
-    def self.green(text)
-      paint("32", text)
-    end
-
-    def self.yellow(text)
-      paint("33", text)
-    end
-
-    def self.cyan(text)
-      paint("36", text)
-    end
-
-    def self.red(text)
-      paint("31", text)
-    end
+    def self.bold(text) = paint("1", text)
+    def self.dim(text) = paint("2", text)
+    def self.green(text) = paint("32", text)
+    def self.yellow(text) = paint("33", text)
+    def self.cyan(text) = paint("36", text)
+    def self.red(text) = paint("31", text)
 
     def self.die(msg)
       $stderr.puts "#{red("error:")} #{msg}"

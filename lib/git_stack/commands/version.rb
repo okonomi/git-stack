@@ -5,7 +5,7 @@ module GitStack
     class Version < Command
       def run
         puts "#{PROG} #{VERSION}"
-        return nil unless RUBY_ENGINE == "spinel"
+        return unless RUBY_ENGINE == "spinel"
 
         # 12 characters, matching `spinel --version`'s short rev.
         rev = SPINEL_REF.empty? ? "unknown" : SPINEL_REF[0...12]

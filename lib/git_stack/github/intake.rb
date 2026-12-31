@@ -48,7 +48,7 @@ module GitStack
         tip = Git.out("rev-parse --verify --quiet #{Git.sh("refs/remotes/#{@remote}/#{branch}")}")
         if tip.empty?
           Output.info "warning: '#{@remote}/#{branch}' does not exist; leaving '#{branch}' as it is"
-          return nil
+          return
         end
         why = follow_remote!(branch, tip)
         return skip!(branch, why) unless why.empty?

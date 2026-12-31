@@ -11,7 +11,6 @@ module GitStack
     class Command
       # For the commands that take no arguments.
       def initialize(_args)
-        nil
       end
 
       def info(msg)
@@ -24,25 +23,11 @@ module GitStack
         nil
       end
 
-      def bold(text)
-        Output.bold(text)
-      end
-
-      def green(text)
-        Output.green(text)
-      end
-
-      def cyan(text)
-        Output.cyan(text)
-      end
-
-      def yellow(text)
-        Output.yellow(text)
-      end
-
-      def dim(text)
-        Output.dim(text)
-      end
+      def bold(text) = Output.bold(text)
+      def green(text) = Output.green(text)
+      def cyan(text) = Output.cyan(text)
+      def yellow(text) = Output.yellow(text)
+      def dim(text) = Output.dim(text)
     end
   end
 end

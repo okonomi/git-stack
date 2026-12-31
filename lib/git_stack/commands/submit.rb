@@ -63,7 +63,7 @@ module GitStack
           info "warning: not pushing '#{name}': #{why}"
           failed << name
         end
-        return nil if failed.empty?
+        return if failed.empty?
 
         die("submit failed for #{failed.length} branch(es): #{failed.join(", ")}\n" \
             "Deal with the branches warned about above, then re-run '#{PROG} submit'.")

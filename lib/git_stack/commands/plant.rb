@@ -15,7 +15,6 @@ module GitStack
     class Plant < Command
       def initialize(args)
         @names = args
-        nil
       end
 
       def run

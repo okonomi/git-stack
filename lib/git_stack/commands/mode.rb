@@ -6,7 +6,6 @@ module GitStack
     class Mode < Command
       def initialize(args)
         @want = Operands.arg0(args)
-        nil
       end
 
       def run
@@ -16,7 +15,7 @@ module GitStack
 
         if @want.empty?
           puts Stack::Config.sync_mode_of(branch)
-          return nil
+          return
         end
         die("mode must be local or github, not '#{@want}'") unless Stack::Config::SYNC_MODES.include?(@want)
 

@@ -6,7 +6,6 @@ module GitStack
     class Parent < Command
       def initialize(args)
         @new_parent = Operands.arg0(args)
-        nil
       end
 
       def run

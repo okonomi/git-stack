@@ -6,7 +6,6 @@ module GitStack
     class Init < Command
       def initialize(args)
         @names = args
-        nil
       end
 
       def run

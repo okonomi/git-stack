@@ -7,14 +7,13 @@ module GitStack
     class Anchor < Command
       def initialize(args)
         @names = args
-        nil
       end
 
       def run
         anchors = Stack::Anchors.configured
         if @names.empty?
           info(anchors.empty? ? "no anchor registered; run '#{PROG} anchor <branch>'" : "anchor(s): #{anchors.join(", ")}")
-          return nil
+          return
         end
 
         trunks = check_names!(anchors)
@@ -62,7 +61,7 @@ module GitStack
       # marks where stacks start. Anything of its own would leave the graph with it,
       # while its children, moved to the trunk, still carried it.
       def refuse_adoption!(name, parent, trunks)
-        return nil if parent.empty?
+        return if parent.empty?
 
         die("'#{name}' is stacked on '#{parent}', not on a trunk; run '#{PROG} untrack' on it first") unless trunks.member?(parent)
 
@@ -74,7 +73,7 @@ module GitStack
           known << up if Git.ok?("rev-parse --verify --quiet #{Git.sh(up)}")
         end
         own = Git.out("rev-list --count #{Git::Branches.ref(name)} --not #{known.map { Git.sh(it) }.join(" ")}")
-        return nil if own == "0"
+        return if own == "0"
 
         die("'#{name}' has #{own} commit(s) that '#{parent}' does not, so it cannot be an anchor; " \
             "update '#{parent}' if it is behind, or move them to a branch of their own")
@@ -96,7 +95,7 @@ module GitStack
         end
         members.each { Stack::Config.set_anchor(it, anchor) }
         Stack::Config.untrack!(anchor)
-        return nil if members.empty?
+        return if members.empty?
 
         Stack::Config.mark_anchor_used(anchor)
         info "moved #{green(children.join(", "))} from '#{anchor}' onto #{cyan(parent)}"

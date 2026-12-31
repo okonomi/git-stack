@@ -10,7 +10,6 @@ module GitStack
         @branch = ""
         @trunks = Stack::Trunks.new([""])
         @anchored = false
-        nil
       end
 
       def run
@@ -45,7 +44,7 @@ module GitStack
 
         if children.length == 1
           Git::Head.checkout!(children.first)
-          return nil
+          return
         end
 
         info "'#{@branch}' has multiple #{@anchored ? "stacks" : "children"}; pick one:"

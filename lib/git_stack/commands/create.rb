@@ -10,7 +10,6 @@ module GitStack
         # What the branch is cut from; `run` fills these in.
         @below = ""
         @on_anchor = false
-        nil
       end
 
       def run
@@ -49,7 +48,7 @@ module GitStack
       # Only a tracked branch can be in a github stack, so the topology's two scans
       # are skipped for the common `create` on a trunk.
       def refuse_fork!
-        return nil if @on_anchor || Stack::Config.parent_of(@below).empty?
+        return if @on_anchor || Stack::Config.parent_of(@below).empty?
 
         Github.refuse_fork!(Stack::Repository.load_topology(Stack::Trunks.load), @below, "")
         nil
@@ -74,7 +73,7 @@ module GitStack
         # `--no-track`: git would make a remote start point the new branch's upstream.
         from = @named_parent.empty? ? "" : " --no-track #{Git.sh(start)}"
         err = Git.error("checkout -b #{Git.sh(@name)}#{from}")
-        return nil if err.empty?
+        return if err.empty?
 
         Stack::Config.untrack!(@name)
         die("failed to create branch '#{@name}'. #{Git.says(err)}")

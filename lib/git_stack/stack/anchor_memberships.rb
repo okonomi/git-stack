@@ -19,20 +19,17 @@ module GitStack
           key, value = line.split(" ", 2)
           next if value.nil? || value.strip.empty?
 
-          anchors[key.sub(/^branch\./, "").sub(/\.stackanchor$/, "")] = value.strip
+          anchors[key.delete_prefix("branch.").delete_suffix(".stackanchor")] = value.strip
         end
         anchors
       end
 
       def initialize(anchors)
         @anchors = anchors
-        nil
       end
 
       # The anchor `branch` records, or "".
-      def anchor_of(branch)
-        @anchors[branch] || ""
-      end
+      def anchor_of(branch) = @anchors[branch] || ""
 
       # Every branch that records `anchor`, whether or not it still exists.
       def branches_on(anchor)

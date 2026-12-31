@@ -10,7 +10,6 @@ module GitStack
         # remote -> "ok"/"failed". Not booleans, which widen a Hash held in a field to
         # untyped.
         @results = {}
-        nil
       end
 
       # The first fetch of the run: each remote a trunk's upstream lives on, `rows` being
