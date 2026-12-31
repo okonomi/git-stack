@@ -29,6 +29,10 @@ set -u
 root="$(cd "$(dirname "$0")/.." && pwd)"
 GIT_STACK="${GIT_STACK:-$root/build/bin/git-stack}"
 
+# Holds every repository made below, so that one trap deletes them all.
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
 repo=""
 # $repo as git reports it, symlinks resolved; `run` prints it as <repo>.
 real=""
@@ -75,7 +79,7 @@ commit() { # commit <file> <message>
 }
 
 new_repo() {
-  repo="$(mktemp -d)"
+  repo="$(mktemp -d "$tmp/tmp.XXXXXX")"
   real="$(cd "$repo" && pwd -P)"
   git_q init -q -b main
   git_q config user.email test@example.com
@@ -431,7 +435,7 @@ new_repo
 git init -q --bare -b main "$repo-origin.git"
 git_q remote add origin "$repo-origin.git"
 git_q push -q -u origin main
-export GIT_STACK_GH="$root/test/support/fake-gh" FAKE_GH="$(mktemp -d)"
+export GIT_STACK_GH="$root/test/support/fake-gh" FAKE_GH="$(mktemp -d "$tmp/tmp.XXXXXX")"
 gsq create feat-a; commit a.txt a1
 gsq create feat-b; commit b.txt b1
 "$GIT_STACK_GH" --fake pr feat-a main >/dev/null
@@ -450,7 +454,7 @@ new_repo
 git init -q --bare -b main "$repo-origin.git"
 git_q remote add origin "$repo-origin.git"
 git_q push -q -u origin main
-export GIT_STACK_GH="$root/test/support/fake-gh" FAKE_GH="$(mktemp -d)"
+export GIT_STACK_GH="$root/test/support/fake-gh" FAKE_GH="$(mktemp -d "$tmp/tmp.XXXXXX")"
 gsq create feat-a; commit a.txt a1
 gsq create feat-b; commit b.txt b1
 gsq mode github

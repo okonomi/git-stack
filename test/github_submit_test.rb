@@ -15,7 +15,7 @@ ENV["GIT_STACK_GH"] = $fake
 # A fresh repo with a remote, and a fresh fake GitHub behind it.
 def github_repo
   new_repo
-  ENV["FAKE_GH"] = `mktemp -d`.strip
+  ENV["FAKE_GH"] = new_dir
   setup("git init -q --bare -b main #{$repo}-origin.git")
   setup("git remote add origin #{$repo}-origin.git")
   setup("git push -q -u origin main")
