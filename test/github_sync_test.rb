@@ -165,6 +165,18 @@ submitted_stack
 setup("git config remote.origin.url #{$repo}-gone.git")
 run("sync")
 
+section "sync fetches a github stack's remote when no trunk has it"
+submitted_stack
+setup("git config stack.trunkUpstream false")
+run("sync")
+setup("git config remote.origin.url #{$repo}-gone.git")
+run("sync")
+
+section "sync skips a github stack that has no remote"
+submitted_stack
+setup("git remote remove origin")
+run("sync")
+
 section "sync leaves a branch that is not on the remote, and goes on with the rest"
 submitted_stack
 gsq("create feat-c"); commit("c.txt", "c1")

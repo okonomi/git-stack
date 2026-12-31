@@ -94,6 +94,23 @@ run("sync")
 show("feat-a contains o1", "git log --oneline feat-a | grep -c ' o1$'")
 show("local main has o1 (untouched)", "git log --oneline main | grep -c ' o1$' || true")
 
+section "sync fetches a remote two trunks share once"
+new_repo
+add_origin
+setup("git checkout -q -b develop && git push -q -u origin develop")
+gsq("init main develop")
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git config stack.trunkUpstream true")
+run("sync")
+
+section "sync does not fetch for a trunk that tracks a local branch"
+new_repo
+setup("git branch upstream && git branch -q -u upstream main")
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git config stack.trunkUpstream true")
+run("tree")
+run("sync")
+
 section "sync without stack.trunkUpstream does not fetch"
 new_repo
 add_origin

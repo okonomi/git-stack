@@ -128,6 +128,28 @@ error: sync skipped 2 branch(es): feat-a, feat-b
 Deal with the branches warned about above, then re-run 'git stack sync'.
 [exit 1]
 
+### sync fetches a github stack's remote when no trunk has it
+$ git stack sync
+syncing stack rooted at feat-a
+fetching origin
+done.
+[exit 0]
+$ git stack sync
+syncing stack rooted at feat-a
+fetching origin
+warning: skipping github stack 'feat-a': fetching its remote failed
+error: sync skipped 2 branch(es): feat-a, feat-b
+Deal with the branches warned about above, then re-run 'git stack sync'.
+[exit 1]
+
+### sync skips a github stack that has no remote
+$ git stack sync
+syncing stack rooted at feat-a
+warning: skipping github stack 'feat-a': fetching its remote failed
+error: sync skipped 2 branch(es): feat-a, feat-b
+Deal with the branches warned about above, then re-run 'git stack sync'.
+[exit 1]
+
 ### sync leaves a branch that is not on the remote, and goes on with the rest
 $ git stack sync
 fetching origin
