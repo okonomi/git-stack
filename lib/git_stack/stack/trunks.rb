@@ -67,7 +67,7 @@ module GitStack
         ""
       end
 
-      def self.detect
+      private_class_method def self.detect
         name = detect_or_empty
         Output.die("cannot determine trunk branch; run '#{PROG} init <branch>'") if name.empty?
 

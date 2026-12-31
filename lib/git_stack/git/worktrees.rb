@@ -20,7 +20,7 @@ module GitStack
       #
       # Not keyed by path: `worktree list` answers the resolved path, which need not
       # match the one this process was started in (a symlinked /tmp).
-      def self.other_checkouts(here)
+      private_class_method def self.other_checkouts(here)
         held = {}
         path = ""
         Rows.unpack(Git.out("worktree list --porcelain")).each do |line|
@@ -45,7 +45,7 @@ module GitStack
       #
       # A worktree mid-rebase lists as `detached`, yet git still refuses the branch
       # being rebased, so that one is read from the rebase's own `head-name`.
-      def self.line_branch(line, path)
+      private_class_method def self.line_branch(line, path)
         return line.delete_prefix("branch refs/heads/") if line.start_with?("branch refs/heads/")
         return "" unless line == "detached"
 
@@ -57,7 +57,7 @@ module GitStack
       # The contents of `name` in `path`'s git dir, or "" when it is absent.
       #
       # `cat`, not `File.read`: Spinel's subset has no File.
-      def self.file(path, name)
+      private_class_method def self.file(path, name)
         file = git_path(path, name)
         return "" if file.empty?
 
@@ -66,7 +66,7 @@ module GitStack
 
       # `name` resolved in `path`'s own git dir, where a linked worktree keeps its
       # rebase and merge state -- not under `<path>/.git`, which is a file there.
-      def self.git_path(path, name)
+      private_class_method def self.git_path(path, name)
         Git.out("-C #{Git.sh(path)} rev-parse --path-format=absolute --git-path #{Git.sh(name)}")
       end
 

@@ -59,7 +59,7 @@ module GitStack
       #
       # Also exposed as an Array for `stored_name`, which has to search it:
       # `Set#find` is on Spinel's poly path and would widen every caller.
-      def self.names
+      private_class_method def self.names
         out = Git.out!("for-each-ref --format='%(refname)' refs/heads/")
         Rows.unpack(out).map { it.delete_prefix("refs/heads/") }
       end

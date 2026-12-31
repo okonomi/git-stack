@@ -17,7 +17,7 @@ module GitStack
         Git::Config.set("branch.#{branch}.stackParent", parent)
       end
 
-      def self.clear_parent(branch)
+      private_class_method def self.clear_parent(branch)
         Git::Config.unset("branch.#{branch}.stackParent")
       end
 
@@ -51,7 +51,7 @@ module GitStack
         Git::Config.set("branch.#{branch}.stackBase", sha)
       end
 
-      def self.clear_base(branch)
+      private_class_method def self.clear_base(branch)
         Git::Config.unset("branch.#{branch}.stackBase")
       end
 
@@ -66,7 +66,7 @@ module GitStack
       # The base for reparenting an existing branch: the merge-base, not the parent's
       # tip, since the branch may already have diverged. With no common ancestor it is
       # left unset, and `restack` computes a merge-base itself.
-      def self.record_reparent_base(branch, parent)
+      private_class_method def self.record_reparent_base(branch, parent)
         base = Git.out("merge-base #{Git::Branches.ref(branch)} #{Git::Branches.ref(parent)}")
         if base.empty?
           Output.info "warning: no common ancestor of '#{branch}' and '#{parent}'; stack base not recorded"

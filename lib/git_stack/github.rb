@@ -37,7 +37,7 @@ module GitStack
     # A new pull request's title and body, by `gh pr create --fill`'s rule: one
     # commit gives its subject and body, several give the branch name and their
     # subjects. `range` is "<parent>..<branch>" as revs.
-    def self.pr_fill_title(branch, range)
+    private_class_method def self.pr_fill_title(branch, range)
       subjects = Rows.unpack(Git.out("log --reverse --format=%s #{range}"))
       subjects.length == 1 ? subjects.first : branch
     end
@@ -48,7 +48,7 @@ module GitStack
     # lines are trailers is git's call (`%(trailers)`), not a pattern here: git
     # counts only a last paragraph made of them, so a "Key: value" line elsewhere
     # stays.
-    def self.pr_fill_body(range)
+    private_class_method def self.pr_fill_body(range)
       subjects = Rows.unpack(Git.out("log --reverse --format=%s #{range}"))
       return subjects.map { "- #{it}" }.join("\n") if subjects.length != 1
 
@@ -84,7 +84,7 @@ module GitStack
       number
     end
 
-    def self.pr_list(numbers) = numbers.map { "##{it}" }.join(", ")
+    private_class_method def self.pr_list(numbers) = numbers.map { "##{it}" }.join(", ")
 
     # Make `numbers` -- this stack's pull requests, bottom first -- one GitHub
     # stack: create it, or extend the one the bottom pull request is in.
@@ -170,12 +170,12 @@ module GitStack
     end
 
     # The command run as `gh`: GIT_STACK_GH when set, for the tests' stand-in.
-    def self.command
+    private_class_method def self.command
       gh = ENV["GIT_STACK_GH"] || ""
       gh.empty? ? "gh" : gh
     end
 
-    def self.available?
+    private_class_method def self.available?
       system("#{Git.sh(command)} --version >/dev/null 2>&1")
       $? == 0
     end

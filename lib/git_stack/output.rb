@@ -8,7 +8,7 @@ module GitStack
   class Output
     # Per the NO_COLOR spec (https://no-color.org/), the variable's mere presence --
     # even as an empty string -- disables colour.
-    def self.color_enabled?
+    private_class_method def self.color_enabled?
       return false unless ENV["NO_COLOR"].nil?
 
       # `STDOUT`, not `$stdout`: Spinel dispatches `$stdout.tty?` against `unknown`
@@ -30,7 +30,7 @@ module GitStack
     def self.green(text) = paint("32", text)
     def self.yellow(text) = paint("33", text)
     def self.cyan(text) = paint("36", text)
-    def self.red(text) = paint("31", text)
+    private_class_method def self.red(text) = paint("31", text)
 
     def self.die(msg)
       $stderr.puts "#{red("error:")} #{msg}"
