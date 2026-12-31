@@ -50,7 +50,7 @@ module GitStack
 
   # Set the parent and re-anchor the base together: a base left over from the old
   # parent replays the wrong range. `err` keeps each command's own wording.
-  # `StackRestacker#restack` does not come through here; it anchors on the tip after
+  # `Restacker#restack` does not come through here; it anchors on the tip after
   # rebasing.
   #
   # Parent first, everywhere: config has no multi-key transaction, and a run cut
@@ -107,7 +107,7 @@ module GitStack
   # The only place that resolves a trunk for a parentless branch; a snapshot cannot
   # afford `containing_trunk` per node (#73).
   #
-  # One hop only. "Where does this stack start" is `StackTopology#climb_to_root`'s
+  # One hop only. "Where does this stack start" is `Topology#climb_to_root`'s
   # question (#80).
   def self.effective_parent(branch, trunks)
     return branch if is_trunk?(branch, trunks)

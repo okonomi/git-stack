@@ -2,7 +2,7 @@
 
 module GitStack
   module Commands
-    # Bring the stacks `StackScope` names up to date with what they rest on: fetch,
+    # Bring the stacks `Scope` names up to date with what they rest on: fetch,
     # drop the merged branches, heal the orphans, restack, and move the anchor it runs
     # under up to its trunk.
     class Sync < Command
@@ -23,8 +23,8 @@ module GitStack
         @original = GitStack.current_branch
         @trunks = GitStack.trunk_branches
         # Planned from one pre-heal snapshot; the heal rewrites config only.
-        @topology = StackRepository.load_topology(@trunks)
-        scope = StackScope.for_sync(@topology, @original, @trunks, @all)
+        @topology = Repository.load_topology(@trunks)
+        scope = Scope.for_sync(@topology, @original, @trunks, @all)
         @worktrees = Worktrees.load(@original)
         upstreams = GitStack.trunk_upstream_rows(@trunks)
         # remote -> "ok"/"failed", shared by every fetch below (see `fetch_once`).
@@ -58,7 +58,7 @@ module GitStack
           # Pruning may have moved off a deleted branch.
           @original = GitStack.current_branch
           before = @topology
-          @topology = StackRepository.load_topology(@trunks)
+          @topology = Repository.load_topology(@trunks)
           github = @roots.reject { |root| @replayed.include?(root) }
           @replayed = surviving_roots(before, homes)
           @roots = @replayed + github
@@ -102,9 +102,9 @@ module GitStack
         left.keys.reject { |branch| left.key?(@topology.parent_of(branch)) }
       end
 
-      # Returns the skipped branches, one per line, as `StackRestacker#restack` does.
+      # Returns the skipped branches, one per line, as `Restacker#restack` does.
       def update_stacks!(fetched)
-        restacker = StackRestacker.new(@trunks, @topology, @worktrees, @trunk_refs, @original, true, "sync")
+        restacker = Restacker.new(@trunks, @topology, @worktrees, @trunk_refs, @original, true, "sync")
         restacker.refuse_uncommitted!(@replayed, "")
 
         skipped = ""

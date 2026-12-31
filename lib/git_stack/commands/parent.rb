@@ -33,7 +33,7 @@ module GitStack
         die("cannot set parent of trunk '#{branch}'") if GitStack.is_trunk?(branch, trunks)
         GitStack.refuse_anchor_child!(branch, "set parent of")
         GitStack.refuse_anchor_parent!(@new_parent)
-        topology = StackRepository.load_topology(trunks)
+        topology = Repository.load_topology(trunks)
         GitStack.refuse_github_fork!(topology, @new_parent, branch)
         topology.validate_new_parent!(branch, @new_parent, "setting it as parent")
         GitStack.reparent!(branch, @new_parent, "failed to set parent of '#{branch}'")

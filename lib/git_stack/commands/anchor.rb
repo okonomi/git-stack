@@ -23,7 +23,7 @@ module GitStack
         @names.each do |name|
           # Adopting one anchor rewrites parents, so the topology is loaded again. None
           # that passed `check_names!` can sit on another, so it reads the same here.
-          topology = StackRepository.load_topology(trunks)
+          topology = Repository.load_topology(trunks)
           parent = standby_parent(name, trunks, topology)
           adopt_stacks!(name, parent, topology) unless parent.empty?
         end
@@ -38,7 +38,7 @@ module GitStack
       def check_names!(anchors)
         refs = GitStack.existing_branches
         trunks = GitStack.trunk_branches
-        topology = StackRepository.load_topology(trunks)
+        topology = Repository.load_topology(trunks)
         @names.each do |name|
           die("branch '#{name}' does not exist") unless refs.include?(name)
           die("trunk '#{name}' cannot be an anchor") if GitStack.is_trunk?(name, trunks)

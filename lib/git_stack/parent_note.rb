@@ -20,7 +20,7 @@ module GitStack
   def self.print_parent_note(branch, trunks)
     return nil if get_parent(branch).empty?
 
-    note = parent_note(branch, StackRepository.load_topology(trunks))
+    note = parent_note(branch, Repository.load_topology(trunks))
     info note unless note.empty?
     nil
   end

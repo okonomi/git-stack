@@ -51,7 +51,7 @@ module GitStack
       def refuse_fork!
         return nil if @on_anchor || GitStack.get_parent(@below).empty?
 
-        GitStack.refuse_github_fork!(StackRepository.load_topology(GitStack.trunk_branches), @below, "")
+        GitStack.refuse_github_fork!(Repository.load_topology(GitStack.trunk_branches), @below, "")
         nil
       end
 

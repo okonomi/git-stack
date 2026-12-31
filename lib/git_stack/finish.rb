@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module GitStack
-  # Dies listing the branches `StackRestacker#restack` skipped, if any, in place of
+  # Dies listing the branches `Restacker#restack` skipped, if any, in place of
   # `done.`: a partial restack must not read as success to a script.
   def self.report_skipped!(skipped, verb)
     names = unpack_lines(skipped)

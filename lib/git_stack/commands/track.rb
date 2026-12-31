@@ -17,7 +17,7 @@ module GitStack
         # The trunk its history rests on, not just the primary.
         parent = @named_parent.empty? ? GitStack.containing_trunk(branch, trunks) : @named_parent
         GitStack.refuse_anchor_parent!(parent)
-        topology = StackRepository.load_topology(trunks)
+        topology = Repository.load_topology(trunks)
         GitStack.refuse_github_fork!(topology, parent, branch)
         topology.validate_new_parent!(branch, parent, "tracking it")
         GitStack.reparent!(branch, parent, "failed to track '#{branch}'")

@@ -11,7 +11,7 @@ module GitStack
 
       def run
         branch = GitStack.current_branch
-        topology = StackRepository.load_topology(GitStack.trunk_branches)
+        topology = Repository.load_topology(GitStack.trunk_branches)
         die("'#{branch}' is not in a stack; check out a branch of a stack to see or set its mode") unless topology.tracked?(branch)
 
         if @want.empty?
