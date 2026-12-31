@@ -4,7 +4,7 @@
 
 **Goal:** 渡し回している `held` と `onto` をオブジェクトにし、20 個のコマンドを 1 コマンド 1 クラス 1 ファイルにする。人が読む時の認知負荷を下げるのが目的で、挙動と出力は変えない。
 
-**Architecture:** 6 つの PR に分け、1 つずつマージしてから次へ進む。途中では関数とクラスのコマンドが混在するが、違うのは `main` の `case` の呼び先だけである。
+**Architecture:** 6 つの PR に分け、前の PR のブランチの上に次を積む。マージは待たない。途中では関数とクラスのコマンドが混在するが、違うのは `main` の `case` の呼び先だけである。
 
 **Tech Stack:** Ruby（Spinel が受け付けるサブセット）、Spinel 2026.12.22.1 (955e161b)
 
@@ -41,13 +41,13 @@ TrunkRefs.from_rows(rows)            # sync 用。rows を得た後、fetch し�
 module GitStack
   module Commands
     class Drop < Command
-      def initialize(args)   # 引数を読むだけ。git を呼ばない
+      def initialize(args)   # 引数を読むだけ。git を呼ばない。引数が無いコマンドは書かない
       def run                # 手順の見出しだけを並べる
       private                # 細部
 ```
 
 - インスタンス変数にするのは、2 つ以上のメソッドが使う値だけ。1 つのメソッドで済む値はローカル変数にする。
-- 親クラス `Command` に置くのは `info`、`die`、色付けだけ。git や設定に触る呼び出しには `GitStack.` を付け、リポジトリに触る行の目印にする。
+- 親クラス `Command` に置くのは `info`、`die`、色付けだけ。他の module の関数には `GitStack.` を付け、何に頼っているかが呼び出しの所で分かるようにする。
 - この短い名前を除き、クラスのメソッドに module のメソッドと同じ名前を付けない（#66）。
 - 1 つのコマンドだけが使う手順は、そのクラスの `private` に移す。2 つ以上が使うものと、git、push、GitHub、引数の解釈の領域に属するもの（`push_branch`、`github_pr!`、`branch_name_taken?`、`follow_trunk_upstream_for_github`、`first_operand` など）は module の関数のまま残す。
 - `main` の `case` と `max_operands` の二重の仕組みは残し、呼び先だけを `Commands::Drop.new(rest).run` に変える。
@@ -66,7 +66,7 @@ module GitStack
 - [ ] **4.** git と gh の呼び出しが、順序も回数も `main` と同じ事を確かめる。
 - [ ] **5.** CI と同じ確認をする。CRuby のスナップショット、`spin test`、バイナリの fixture、`spinel-doctor` の 2 種類。
 - [ ] **6.** 新しい目のレビュアーに、ブランチ全体を見てもらう。
-- [ ] **7.** ユーザーの確認を得てから push し、PR を作る。
+- [ ] **7.** push し、前の PR のブランチに向けて PR を作る。マージはユーザーがする。
 
 ## PR 1: `Worktrees` と `TrunkRefs`
 
