@@ -13,7 +13,7 @@ module GitStack
         @trunk_refs = workspace.trunk_refs
         @remote = Stack::Push.remote_for(root)
         @owner = ""
-        @skipped = ""
+        @skipped = []
         # Skipped branch -> why. A Hash for `key?`, not a Set: see `climb_to_root`. The
         # reason rather than `true`, which widens a Hash held in a field to untyped.
         @blocked = {}
@@ -21,11 +21,11 @@ module GitStack
         @moved_to = {}
       end
 
-      # Returns the skipped branches, packed, for `Stack::Restacker.report_skipped!`.
+      # Returns the skipped branches, for `Stack::Restacker.report_skipped!`.
       def take_in!(fetches)
         unless !@remote.empty? && fetches.fetch_once(@remote)
           Output.info "warning: skipping github stack '#{@root}': fetching its remote failed"
-          return Rows.pack(@topology.order_branches(@root))
+          return @topology.order_branches(@root)
         end
         @owner = Github.owner
         @topology.order_branches(@root).each do |branch|
@@ -72,7 +72,7 @@ module GitStack
       def skip!(branch, why)
         Output.info "warning: skipping '#{branch}': #{why}"
         @blocked[branch] = why
-        @skipped = "#{@skipped}#{branch}\n"
+        @skipped << branch
         nil
       end
 

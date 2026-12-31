@@ -31,7 +31,7 @@ module GitStack
         parent = new_parent(topology)
         moved = topology.children_of(@branch)
         workspace = Stack::Workspace.new(topology, Git::Worktrees.load(@original), Stack::TrunkRefs.load(trunks), @original)
-        Stack::Restacker.new(workspace, false, "drop").refuse_uncommitted!(moved, parent)
+        Stack::Restacker.new(workspace, heal_orphans: false, verb: "drop").refuse_uncommitted!(moved, parent)
         # Merged, its commits are the trunk's now; unmerged, they pass to the children.
         merged = !moved.empty? && Stack::MergedBranches.new(workspace).landed([@branch]).key?(@branch)
 
@@ -75,13 +75,13 @@ module GitStack
         nil
       end
 
-      # Returns the skipped branches, one per line, as `Stack::Restacker#restack` does.
+      # Returns the skipped branches, as `Stack::Restacker#restack` does.
       def restack(moved, workspace)
         # "restack", not "drop", on conflict: the splice is already in config.
-        restacker = Stack::Restacker.new(workspace, false, "restack")
-        skipped = ""
+        restacker = Stack::Restacker.new(workspace, heal_orphans: false, verb: "restack")
+        skipped = []
         moved.each do |child|
-          skipped = "#{skipped}#{restacker.restack(child)}"
+          skipped.concat(restacker.restack(child))
         end
         skipped
       end
