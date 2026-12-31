@@ -54,6 +54,7 @@ Fetches.new
 AnchorMemberships.load               # 今の anchor_memberships
 #anchor_of(branch) -> String         # 無ければ空
 #stacks_on(anchor, topology)         # 今の anchor_stacks
+#branches_on(anchor)                 # unanchor が記録を消す相手。消えたブランチも含む
 ```
 
 ### `Workspace`

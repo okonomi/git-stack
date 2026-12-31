@@ -16,10 +16,10 @@ module GitStack
       anchor = GitStack.scope_anchor(branch, GitStack.live_anchors)
       return new(topology.rebase_roots(topology.stack_root(branch)), "", 0) if anchor.empty?
 
-      members = GitStack.anchor_memberships
+      memberships = AnchorMemberships.load
       orphans = topology.orphan_roots
-      mine = orphans.select { |name| all || members[name] == anchor }
-      roots = topology.with_roots(GitStack.anchor_stacks(topology, members, anchor), mine)
+      mine = orphans.select { |name| all || memberships.anchor_of(name) == anchor }
+      roots = topology.with_roots(memberships.stacks_on(anchor, topology), mine)
       new(roots, anchor, orphans.length - mine.length)
     end
 

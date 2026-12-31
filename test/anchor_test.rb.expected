@@ -311,3 +311,19 @@ wt-x parent:
 $ git stack track
 tracking 'wt-x' on top of 'main'
 [exit 0]
+
+### unanchor leaves the stacks of another anchor on it
+feat-y anchor: wt-y
+
+### up from an anchor lists its stacks by name, without one whose branch is gone
+$ git stack up
+'wt-x' has multiple stacks; pick one:
+  git stack up feat-a
+  git stack up feat-c
+[exit 1]
+
+### a hand-written stackAnchor without a value is no anchor
+$ git stack tree
+  main (trunk)
+  * feat-a 
+[exit 0]

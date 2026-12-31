@@ -44,7 +44,7 @@ module GitStack
       def place_anchors(trunks)
         @anchors = GitStack.live_anchors
         @anchor_homes = @anchors.map { |anchor| trunks.containing(anchor) }
-        @members = GitStack.anchor_memberships
+        @memberships = AnchorMemberships.load
         nil
       end
 
@@ -59,7 +59,7 @@ module GitStack
         @anchors.each_with_index do |anchor, i|
           next unless @anchor_homes[i] == trunk
 
-          mine = stacks.select { |root| @members[root] == anchor }
+          mine = stacks.select { |root| @memberships.anchor_of(root) == anchor }
           print_anchor_row(anchor, trunk, !mine.empty?)
           mine.each { |root| print_order(root, 2) }
         end
@@ -70,8 +70,7 @@ module GitStack
         stacks.each do |root|
           # A stack recording an anchor that is gone or unregistered is drawn as an
           # ordinary one, rather than vanishing from `tree`.
-          anchor = @members[root]
-          next if !anchor.nil? && @anchors.include?(anchor)
+          next if @anchors.include?(@memberships.anchor_of(root))
 
           print_order(root, 1)
         end

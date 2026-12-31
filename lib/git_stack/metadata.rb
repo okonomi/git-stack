@@ -93,15 +93,6 @@ module GitStack
     unpack_lines(out).map { |name| name.delete_prefix("refs/heads/") }
   end
 
-  # The roots of the stacks created on `anchor`, sorted: what `up` offers from it,
-  # and what `sync` takes in its scope. Live branches only, since `up` checks one
-  # out. `members` is `anchor_memberships`.
-  def self.anchor_stacks(topology, members, anchor)
-    topology.tracked_branches.select do |name|
-      members[name] == anchor && topology.branch?(name) && topology.trunk?(topology.parent_of(name))
-    end.sort
-  end
-
   # The parent `parent`/`down` answer with: a trunk is its own (the bottom), a
   # recorded parent wins, and otherwise the trunk the branch's history rests on.
   # The only place that resolves a trunk for a parentless branch; a snapshot cannot
