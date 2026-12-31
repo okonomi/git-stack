@@ -11,7 +11,7 @@ module GitStack
         @workspace = workspace
         @topology = workspace.topology
         @trunk_refs = workspace.trunk_refs
-        @remote = Push.remote_for(root)
+        @remote = Stack::Push.remote_for(root)
         @owner = ""
         @skipped = ""
         # Skipped branch -> why. A Hash for `key?`, not a Set: see `climb_to_root`. The
@@ -21,7 +21,7 @@ module GitStack
         @moved_to = {}
       end
 
-      # Returns the skipped branches, packed, for `Restacker.report_skipped!`.
+      # Returns the skipped branches, packed, for `Stack::Restacker.report_skipped!`.
       def take_in!(fetches)
         unless !@remote.empty? && fetches.fetch_once(@remote)
           Output.info "warning: skipping github stack '#{@root}': fetching its remote failed"
@@ -40,7 +40,7 @@ module GitStack
         parent = parent_now(branch)
         return skip!(branch, "its parent '#{parent}' was skipped") if @blocked.key?(parent)
 
-        StackConfig.set_parent(branch, parent) if parent != @topology.parent_of(branch)
+        Stack::Config.set_parent(branch, parent) if parent != @topology.parent_of(branch)
 
         pr = Github.last_pr(@owner, branch)
         return leave_stack!(branch, parent, Rows.head(pr)) unless Rows.field(pr, 2).empty?
@@ -79,9 +79,9 @@ module GitStack
       # As `drop` would for a merged branch: its children reconnect to its parent. Its
       # ref is kept.
       def leave_stack!(branch, parent, number)
-        StackConfig.untrack!(branch)
+        Stack::Config.untrack!(branch)
         @moved_to[branch] = parent.to_s
-        @topology.children_of(branch).each { |child| StackConfig.set_parent(child, parent) }
+        @topology.children_of(branch).each { |child| Stack::Config.set_parent(child, parent) }
         Output.info "'#{branch}': ##{number} merged; dropped it from the stack (the branch is kept; 'git branch -D #{branch}' removes it)"
         nil
       end
@@ -93,7 +93,7 @@ module GitStack
 
         # Safe to move only when nothing local would be lost: what git-stack last
         # pushed, or something the remote tip already contains.
-        unless local == StackConfig.pushed_of(branch) ||
+        unless local == Stack::Config.pushed_of(branch) ||
                Git.ancestor?(Git.sh(local), Git.sh(tip))
           return "it has commits not on '#{@remote}/#{branch}'; " \
                  "run '#{PROG} submit' to push them, or reset it to '#{@remote}/#{branch}'"
@@ -127,7 +127,7 @@ module GitStack
         ref = @trunk_refs.ref_of(parent)
         on_parent = Git.ancestor?(Git.sh(ref), Git.sh(tip))
         base = on_parent ? "rev-parse #{Git.sh(ref)}" : "merge-base #{Git.sh(ref)} #{Git.sh(tip)}"
-        StackConfig.set_base(branch, Git.out(base))
+        Stack::Config.set_base(branch, Git.out(base))
         nil
       end
     end

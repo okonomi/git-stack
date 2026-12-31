@@ -70,12 +70,12 @@ new_repo
 setup("git branch develop main")
 gsq("init main develop")
 # develop gains a commit of its own, so a branch stacked on it is strictly
-# further from main -- the distance Trunks#containing compares
+# further from main -- the distance Stack::Trunks#containing compares
 setup("git checkout -q develop"); commit("d.txt", "d1")
 gsq("create feat-a"); commit("a.txt", "a1")
 gsq("create feat-b"); commit("b.txt", "b1")
 # untracking feat-a leaves feat-b a detached root, the shape that sends `up`
-# through Trunks#containing to decide which trunk's menu it belongs on
+# through Stack::Trunks#containing to decide which trunk's menu it belongs on
 setup("git checkout -q feat-a"); gsq("untrack")
 setup("git tag feat-b main")
 setup("git checkout -q main")
@@ -89,7 +89,7 @@ setup("git checkout -q develop")
 run("up")
 show("HEAD", "git branch --show-current")
 # Deleting feat-a makes feat-b an orphan, sending `sync` through
-# Trunks#containing. Run from develop, not feat-b, so the HEAD-reading hazard
+# Stack::Trunks#containing. Run from develop, not feat-b, so the HEAD-reading hazard
 # further down cannot hide this one.
 setup("git branch -D feat-a")
 setup("git checkout -q develop")
@@ -178,9 +178,9 @@ show("feat-b commits", "git log --format=%s refs/heads/feat-b | tr '\\n' ' '")
 show("feat-b stackBase == feat-a tip",
      'test "$(git config --get branch.feat-b.stackBase)" = "$(git rev-parse refs/heads/feat-a)" && echo yes || echo no')
 
-# `StackConfig.record_reparent_base`'s `merge-base` is a bare-name site the restack above
-# never reaches. The tag's commit would record a base below the real fork,
-# the range a later restack replays from.
+# `Stack::Config.record_reparent_base`'s `merge-base` is a bare-name site the restack
+# above never reaches. The tag's commit would record a base below the real fork, the
+# range a later restack replays from.
 section "reparenting anchors the base to the parent branch, not a tag that shadows it"
 new_repo
 # The tag sits below main's tip, or both merge-bases would be the same commit

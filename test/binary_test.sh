@@ -9,7 +9,7 @@
 # test/*_test.rb rather than replacing it.
 #
 # The multi-sibling fixture reaches the `.sort` calls in
-# `Topology#children_of` / `#walk_order`, which Spinel dispatches only on a
+# `Stack::Topology#children_of` / `#walk_order`, which Spinel dispatches only on a
 # concrete `Array[String]`. The chunked-scan fixture further down is the only one
 # reaching a second ahead/behind batch, where a widened `each_slice` receiver once
 # segfaulted `tree`.
@@ -302,7 +302,7 @@ chain_rows() { # chain_rows <grep pattern>
 printf 'chain rows in tree (expect 130): %s\n' "$(chain_rows .)"
 printf 'chain rows at exactly 1 commit (expect 130): %s\n' "$(chain_rows '(1 commit(s))$')"
 
-# `plant` hands `Trunks.save` a run-time concatenation and `fell` a `reject`
+# `plant` hands `Stack::Trunks.save` a run-time concatenation and `fell` a `reject`
 # result, array shapes only the shipped binary can prove. The last `fell`
 # empties the list, covering the path that unsets the key.
 section "plant and fell edit the trunk list on the compiled binary"
@@ -373,7 +373,7 @@ run sync
 show "feat-a behind origin/main" "rev-list --count feat-a..origin/main"
 show "main behind origin/main (untouched)" "rev-list --count main..origin/main"
 
-# Anchors: the branch -> anchor Hash in `AnchorMemberships`, the `select`s
+# Anchors: the branch -> anchor Hash in `Stack::AnchorMemberships`, the `select`s
 # that pick each anchor's stacks for `tree` and `up`, and `follow_anchor`'s
 # `update-ref` -- reached only under CRuby in the snapshot tests.
 section "anchors: tree, up from an anchor, and sync moving the anchor up"

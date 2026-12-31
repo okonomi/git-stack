@@ -9,8 +9,8 @@ module GitStack
     # auto-detects. That is how a wrong detection is undone without an `init` naming
     # the very branch you wanted gone.
     #
-    # Reads `Trunks.configured`, not the live list, so a dead name can still be
-    # felled: when it is the last name and nothing is detectable, `Trunks.load`
+    # Reads `Stack::Trunks.configured`, not the live list, so a dead name can still be
+    # felled: when it is the last name and nothing is detectable, `Stack::Trunks.load`
     # dies before it can prune it.
     class Fell < Command
       def initialize(args)
@@ -19,26 +19,26 @@ module GitStack
       end
 
       def run
-        return Trunks.report if @names.empty?
+        return Stack::Trunks.report if @names.empty?
 
-        trunks = Trunks.configured
+        trunks = Stack::Trunks.configured
         # Asked once, before removing anything, so each dead name is announced once. The
         # removal works on this list: a remainder of only dead names reads as empty, and
         # the next command would re-detect the branch just felled.
-        live = Trunks.live(trunks)
+        live = Stack::Trunks.live(trunks)
         # With no live configured trunk, the trunk in force is a detection. Asked only
         # then, since the ladder costs several `git` calls.
-        detected = live.empty? ? Trunks.detect_or_empty : ""
+        detected = live.empty? ? Stack::Trunks.detect_or_empty : ""
         refuse_unregistered!(trunks, detected)
-        Trunks.check_repeats!(@names)
+        Stack::Trunks.check_repeats!(@names)
 
         # Order kept, so felling the primary promotes the next name.
         left = live.reject { |name| @names.include?(name) }
-        Trunks.save(left)
+        Stack::Trunks.save(left)
         if left.empty?
           # Detection reads refs only, never `stack.trunk`, so `detected` is still right
           # when it was asked.
-          report_none_left(live.empty? ? detected : Trunks.detect_or_empty)
+          report_none_left(live.empty? ? detected : Stack::Trunks.detect_or_empty)
         else
           info "felled #{green(@names.join(", "))}; trunk(s): #{left.join(", ")}"
         end

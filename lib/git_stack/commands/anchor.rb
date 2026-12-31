@@ -11,7 +11,7 @@ module GitStack
       end
 
       def run
-        anchors = Anchors.configured
+        anchors = Stack::Anchors.configured
         if @names.empty?
           info(anchors.empty? ? "no anchor registered; run '#{PROG} anchor <branch>'" : "anchor(s): #{anchors.join(", ")}")
           return nil
@@ -19,11 +19,11 @@ module GitStack
 
         trunks = check_names!(anchors)
         added = anchors + @names
-        Anchors.save(added)
+        Stack::Anchors.save(added)
         @names.each do |name|
           # Adopting one anchor rewrites parents, so the topology is loaded again. None
           # that passed `check_names!` can sit on another, so it reads the same here.
-          topology = Repository.load_topology(trunks)
+          topology = Stack::Repository.load_topology(trunks)
           parent = standby_parent(name, topology)
           adopt_stacks!(name, parent, topology) unless parent.empty?
         end
@@ -37,8 +37,8 @@ module GitStack
       # the trunks it read.
       def check_names!(anchors)
         refs = Git::Branches.all
-        trunks = Trunks.load
-        topology = Repository.load_topology(trunks)
+        trunks = Stack::Trunks.load
+        topology = Stack::Repository.load_topology(trunks)
         @names.each do |name|
           die("branch '#{name}' does not exist") unless refs.include?(name)
           die("trunk '#{name}' cannot be an anchor") if trunks.member?(name)
@@ -69,7 +69,7 @@ module GitStack
         # Against the upstream too, whether or not restacks use it: a standby branch is
         # often moved to the remote's trunk while the local one lags behind.
         known = ["refs/heads/#{parent}"]
-        TrunkRefs.upstream_rows([parent]).each do |row|
+        Stack::TrunkRefs.upstream_rows([parent]).each do |row|
           up = Rows.field(row, 1)
           known << up if Git.ok?("rev-parse --verify --quiet #{Git.sh(up)}")
         end
@@ -88,17 +88,17 @@ module GitStack
         members = topology.order_branches(anchor).reject { |name| name == anchor }
         children = topology.children_of(anchor)
         children.each do |child|
-          StackConfig.reparent_past!(child, anchor, parent)
+          Stack::Config.reparent_past!(child, anchor, parent)
           # Kept on a stack's bottom branch, which each of these now is.
           next if mode.empty? || !Git.out("config --get branch.#{Git.sh(child)}.stackSync").empty?
 
-          StackConfig.set_sync_mode(child, mode)
+          Stack::Config.set_sync_mode(child, mode)
         end
-        members.each { |name| StackConfig.set_anchor(name, anchor) }
-        StackConfig.untrack!(anchor)
+        members.each { |name| Stack::Config.set_anchor(name, anchor) }
+        Stack::Config.untrack!(anchor)
         return nil if members.empty?
 
-        StackConfig.mark_anchor_used(anchor)
+        Stack::Config.mark_anchor_used(anchor)
         info "moved #{green(children.join(", "))} from '#{anchor}' onto #{cyan(parent)}"
         nil
       end

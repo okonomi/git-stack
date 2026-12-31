@@ -3,7 +3,8 @@
 module GitStack
   class Git
     # How many commits a branch and its parent each have that the other lacks: for one
-    # pair (`of`), or for many in one `for-each-ref` (`batch`), which `Snapshot` uses.
+    # pair (`of`), or for many in one `for-each-ref` (`batch`), which
+    # `Stack::Snapshot` uses.
     class AheadBehind
       # Branches per batched `for-each-ref`. Not smaller: each batch is a git process
       # whose fixed cost grows with the repository. Not unbounded: every row carries a
@@ -67,17 +68,17 @@ module GitStack
         result
       end
 
-      # One batch of `Snapshot#scan_ahead_behind`: a `for-each-ref` over up to CHUNK
-      # branches, one `%(ahead-behind:)` atom per distinct parent. Empty on git < 2.41,
-      # where the atom fails and `tree` falls back per node.
+      # One batch of `Stack::Snapshot#scan_ahead_behind`: a `for-each-ref` over up to
+      # CHUNK branches, one `%(ahead-behind:)` atom per distinct parent. Empty on git
+      # < 2.41, where the atom fails and `tree` falls back per node.
       def self.batch(group)
         refs = AheadBehind.refs(group)
         return "" if refs.empty?
 
         bases = AheadBehind.bases(group)
-        # Each base is already a full ref (see `TrunkRefs#ref_of`), left unquoted: the
-        # atom sits inside `fmt`, which is `Git.sh`-quoted whole, so inner quotes
-        # would nest and break it.
+        # Each base is already a full ref (see `Stack::TrunkRefs#ref_of`), left
+        # unquoted: the atom sits inside `fmt`, which is `Git.sh`-quoted whole, so
+        # inner quotes would nest and break it.
         atoms = bases.split("\n").map { |b| "\t%(ahead-behind:#{b})" }
         fmt = "%(refname)#{atoms.join("")}"
 
@@ -99,9 +100,9 @@ module GitStack
       end
 
       # [behind, ahead] of `branch` relative to `onto`, a full ref (see
-      # `TrunkRefs#ref_of`).
+      # `Stack::TrunkRefs#ref_of`).
       # The per-branch form, for `restack` and for `tree` on a git without the batched
-      # atom (see `Snapshot#scan_ahead_behind`).
+      # atom (see `Stack::Snapshot#scan_ahead_behind`).
       def self.of(onto, branch)
         out = Git.out("rev-list --left-right --count #{Git.sh(onto)}...#{Branches.ref(branch)}")
         parts = out.split("\t")

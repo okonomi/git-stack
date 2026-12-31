@@ -11,7 +11,7 @@ module GitStack
 
       def run
         branch = Git::Head.branch
-        trunks = Trunks.load
+        trunks = Stack::Trunks.load
         if @new_parent.empty?
           show(branch, trunks)
         else
@@ -23,20 +23,20 @@ module GitStack
       private
 
       def show(branch, trunks)
-        puts StackConfig.effective_parent(branch, trunks)
+        puts Stack::Config.effective_parent(branch, trunks)
         # Only the read path looks for a note; setting a parent has none to print.
-        ParentNote.show(branch, trunks)
+        Stack::ParentNote.show(branch, trunks)
         nil
       end
 
       def change!(branch, trunks)
         die("cannot set parent of trunk '#{branch}'") if trunks.member?(branch)
-        Anchors.refuse_child!(branch, "set parent of")
-        Anchors.refuse_parent!(@new_parent)
-        topology = Repository.load_topology(trunks)
+        Stack::Anchors.refuse_child!(branch, "set parent of")
+        Stack::Anchors.refuse_parent!(@new_parent)
+        topology = Stack::Repository.load_topology(trunks)
         Github.refuse_fork!(topology, @new_parent, branch)
         topology.validate_new_parent!(branch, @new_parent, "setting it as parent")
-        StackConfig.reparent!(branch, @new_parent, "failed to set parent of '#{branch}'")
+        Stack::Config.reparent!(branch, @new_parent, "failed to set parent of '#{branch}'")
         info "parent of '#{branch}' set to '#{@new_parent}'"
         nil
       end

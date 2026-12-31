@@ -24,6 +24,13 @@ class GitStack::Rows
   def self.field: (String?, Integer) -> String?
 end
 
+class GitStack::Operands
+  def self.arg0: (Array[String]?) -> String?
+  def self.flag?: (Array[String]?, String) -> bool
+  def self.first_operand: (Array[String]?) -> String
+  def self.operand?: (String) -> bool
+end
+
 class GitStack::Git
   def self.sh: (String?) -> String
   def self.ok?: (String) -> bool
@@ -62,102 +69,11 @@ class GitStack::Git::Branches
   def self.label: (String?) -> String
 end
 
-class GitStack::Trunks
-  @names: Array[String]
-  attr_reader names: Array[String]
-  def initialize: (Array[String]) -> void
-  def member?: (String?) -> bool
-  def containing: (String?) -> String?
-  def self.load: () -> GitStack::Trunks
-  def self.configured: () -> Array[String]
-  def self.save: (Array[String]?) -> Array[String]
-  def self.detect_or_empty: () -> String
-  def self.detect: () -> String
-  def self.live: (Array[String]) -> Array[String]
-  def self.report: () -> nil
-  def self.check_repeats!: (Array[String]?) -> nil
-end
-
-class GitStack::TrunkRefs
-  @upstreams: Hash[String, String]
-  def initialize: (Hash[String, String]) -> void
-  def upstream_of: (String?) -> String
-  def ref_of: (String?) -> String
-  def self.load: (GitStack::Trunks) -> GitStack::TrunkRefs
-  def self.from_rows: (Array[String]) -> GitStack::TrunkRefs
-  def self.present_upstreams: (Array[String]) -> Hash[String, String]
-  def self.upstream_enabled?: () -> bool
-  def self.rows: (Array[String]) -> Array[String]
-  def self.upstream_rows: (Array[String]) -> Array[String]
-end
-
-class GitStack::Anchors
-  def self.configured: () -> Array[String]
-  def self.save: (Array[String]) -> Array[String]
-  def self.release: (String) -> nil
-  def self.prune_vanished: () -> nil
-  def self.live: () -> Array[String]
-  def self.refuse_parent!: (String?) -> nil
-  def self.refuse_child!: (String, String) -> nil
-end
-
-class GitStack::AnchorMemberships
-  @anchors: Hash[String, String]
-  def initialize: (Hash[String, String]) -> void
-  def anchor_of: (String) -> String
-  def branches_on: (String) -> Array[String]
-  def stacks_on: (String, GitStack::Topology) -> Array[String]
-  def self.load: () -> GitStack::AnchorMemberships
-  def self.recorded_anchors: () -> Hash[String, String]
-end
-
-class GitStack::Push
-  def self.remote_for: (String) -> String?
-  def self.run: (String, String?) -> String
-end
-
-class GitStack::Github
-  def self.api: (String) -> String
-  def self.open_pr: (String, String) -> String?
-  def self.pr_fill_title: (String, String) -> String?
-  def self.pr_fill_body: (String) -> String
-  def self.pr!: (String, String, String, String) -> String?
-  def self.pr_list: (Array[String]) -> String
-  def self.stack!: (Array[String]) -> nil
-  def self.last_pr: (String, String) -> String?
-  def self.follow_trunk_upstream: () -> nil
-  def self.register!: (GitStack::Topology, Array[String]) -> nil
-  def self.command: () -> String
-  def self.available?: () -> bool
-  def self.refuse_fork!: (GitStack::Topology, String?, String) -> nil
-end
-
 class GitStack::Git::Fetches
   @results: Hash[String, String]
   def initialize: () -> void
   def fetch_trunks: (Array[String]) -> nil
   def fetch_once: (String?) -> bool
-end
-
-class GitStack::Github::Intake
-  @root: String
-  @workspace: GitStack::Workspace
-  @topology: GitStack::Topology
-  @trunk_refs: GitStack::TrunkRefs
-  @remote: String
-  @owner: String
-  @skipped: String
-  @blocked: Hash[String, String]
-  @moved_to: Hash[String, String]
-  def initialize: (String, GitStack::Workspace?) -> void
-  def take_in!: (GitStack::Git::Fetches) -> String
-  def take_in_branch!: (String) -> nil
-  def parent_now: (String) -> String?
-  def skip!: (String, String) -> nil
-  def leave_stack!: (String, String?, String?) -> nil
-  def follow_remote!: (String, String) -> String
-  def move_ref!: (String, String, String) -> String
-  def record_tip: (String, String?, String) -> nil
 end
 
 class GitStack::Git::Worktrees
@@ -175,12 +91,116 @@ class GitStack::Git::Worktrees
   def self.busy_reason: (String) -> String
 end
 
-class GitStack::StackConfig
+class GitStack::Git::AheadBehind
+  def self.bases: (String) -> String
+  def self.refs: (String) -> String
+  def self.columns: (String, String) -> Hash[String, Integer]
+  def self.readback: (String, Hash[String, Integer]) -> String
+  def self.batch: (String) -> String
+  def self.index: (String) -> Hash[String, String]
+  def self.of: (String, String) -> Array[Integer]
+end
+
+class GitStack::Github
+  def self.api: (String) -> String
+  def self.open_pr: (String, String) -> String?
+  def self.pr_fill_title: (String, String) -> String?
+  def self.pr_fill_body: (String) -> String
+  def self.pr!: (String, String, String, String) -> String?
+  def self.pr_list: (Array[String]) -> String
+  def self.stack!: (Array[String]) -> nil
+  def self.last_pr: (String, String) -> String?
+  def self.follow_trunk_upstream: () -> nil
+  def self.register!: (GitStack::Stack::Topology, Array[String]) -> nil
+  def self.command: () -> String
+  def self.available?: () -> bool
+  def self.refuse_fork!: (GitStack::Stack::Topology, String?, String) -> nil
+end
+
+class GitStack::Github::Intake
+  @root: String
+  @workspace: GitStack::Stack::Workspace
+  @topology: GitStack::Stack::Topology
+  @trunk_refs: GitStack::Stack::TrunkRefs
+  @remote: String
+  @owner: String
+  @skipped: String
+  @blocked: Hash[String, String]
+  @moved_to: Hash[String, String]
+  def initialize: (String, GitStack::Stack::Workspace?) -> void
+  def take_in!: (GitStack::Git::Fetches) -> String
+  def take_in_branch!: (String) -> nil
+  def parent_now: (String) -> String?
+  def skip!: (String, String) -> nil
+  def leave_stack!: (String, String?, String?) -> nil
+  def follow_remote!: (String, String) -> String
+  def move_ref!: (String, String, String) -> String
+  def record_tip: (String, String?, String) -> nil
+end
+
+module GitStack::Stack
+end
+
+class GitStack::Stack::Trunks
+  @names: Array[String]
+  attr_reader names: Array[String]
+  def initialize: (Array[String]) -> void
+  def member?: (String?) -> bool
+  def containing: (String?) -> String?
+  def self.load: () -> GitStack::Stack::Trunks
+  def self.configured: () -> Array[String]
+  def self.save: (Array[String]?) -> Array[String]
+  def self.detect_or_empty: () -> String
+  def self.detect: () -> String
+  def self.live: (Array[String]) -> Array[String]
+  def self.report: () -> nil
+  def self.check_repeats!: (Array[String]?) -> nil
+end
+
+class GitStack::Stack::TrunkRefs
+  @upstreams: Hash[String, String]
+  def initialize: (Hash[String, String]) -> void
+  def upstream_of: (String?) -> String
+  def ref_of: (String?) -> String
+  def self.load: (GitStack::Stack::Trunks) -> GitStack::Stack::TrunkRefs
+  def self.from_rows: (Array[String]) -> GitStack::Stack::TrunkRefs
+  def self.present_upstreams: (Array[String]) -> Hash[String, String]
+  def self.upstream_enabled?: () -> bool
+  def self.rows: (Array[String]) -> Array[String]
+  def self.upstream_rows: (Array[String]) -> Array[String]
+end
+
+class GitStack::Stack::Anchors
+  def self.configured: () -> Array[String]
+  def self.save: (Array[String]) -> Array[String]
+  def self.release: (String) -> nil
+  def self.prune_vanished: () -> nil
+  def self.live: () -> Array[String]
+  def self.refuse_parent!: (String?) -> nil
+  def self.refuse_child!: (String, String) -> nil
+end
+
+class GitStack::Stack::AnchorMemberships
+  @anchors: Hash[String, String]
+  def initialize: (Hash[String, String]) -> void
+  def anchor_of: (String) -> String
+  def branches_on: (String) -> Array[String]
+  def stacks_on: (String, GitStack::Stack::Topology) -> Array[String]
+  def self.load: () -> GitStack::Stack::AnchorMemberships
+  def self.recorded_anchors: () -> Hash[String, String]
+end
+
+class GitStack::Stack::Push
+  def self.remote_for: (String) -> String?
+  def self.run: (String, String?) -> String
+end
+
+class GitStack::Stack::Config
   def self.parent_of: (String?) -> String
   def self.set_parent: (String?, String?) -> bool
   def self.clear_parent: (String?) -> bool
   def self.scan_parents: () -> String
-  def self.effective_parent: (String, GitStack::Trunks) -> String?
+  def self.effective_parent: (String, GitStack::Stack::Trunks) -> String?
   def self.base_of: (String) -> String
   def self.set_base: (String?, String) -> bool
   def self.clear_base: (String?) -> bool
@@ -198,28 +218,18 @@ class GitStack::StackConfig
   def self.untrack!: (String?) -> nil
 end
 
-class GitStack::ParentNote
-  def self.of: (String, GitStack::Topology) -> String?
-  def self.show: (String, GitStack::Trunks) -> nil
+class GitStack::Stack::ParentNote
+  def self.of: (String, GitStack::Stack::Topology) -> String?
+  def self.show: (String, GitStack::Stack::Trunks) -> nil
 end
 
-class GitStack::Git::AheadBehind
-  def self.bases: (String) -> String
-  def self.refs: (String) -> String
-  def self.columns: (String, String) -> Hash[String, Integer]
-  def self.readback: (String, Hash[String, Integer]) -> String
-  def self.batch: (String) -> String
-  def self.index: (String) -> Hash[String, String]
-  def self.of: (String, String) -> Array[Integer]
-end
-
-class GitStack::Topology
+class GitStack::Stack::Topology
   @parents: Hash[String, String]
   @branches: Set
-  @trunks: GitStack::Trunks
+  @trunks: GitStack::Stack::Trunks
   @children: Hash[String, String]
-  attr_reader trunks: GitStack::Trunks
-  def initialize: (Set, GitStack::Trunks) -> void
+  attr_reader trunks: GitStack::Stack::Trunks
+  def initialize: (Set, GitStack::Stack::Trunks) -> void
   def load: (String) -> nil
   def trunk?: (String?) -> bool
   def tracked?: (String?) -> bool
@@ -248,45 +258,78 @@ class GitStack::Topology
   def climb_to_root: (String, bool) -> String
   def would_cycle?: (String, String?) -> bool
   def validate_new_parent!: (String, String?, String) -> nil
-  def self.from_scan: (Set, GitStack::Trunks, String) -> GitStack::Topology
+  def self.from_scan: (Set, GitStack::Stack::Trunks, String) -> GitStack::Stack::Topology
 end
 
-class GitStack::Snapshot
-  @topology: GitStack::Topology
-  @trunk_refs: GitStack::TrunkRefs
+class GitStack::Stack::Snapshot
+  @topology: GitStack::Stack::Topology
+  @trunk_refs: GitStack::Stack::TrunkRefs
   @ab: Hash[String, String]
-  attr_reader topology: GitStack::Topology
-  def initialize: (GitStack::Topology, GitStack::TrunkRefs) -> void
+  attr_reader topology: GitStack::Stack::Topology
+  def initialize: (GitStack::Stack::Topology, GitStack::Stack::TrunkRefs) -> void
   def parent_ref_of: (String) -> String
   def upstream_of: (String) -> String
   def ahead_behind_of: (String) -> Array[Integer]
   def scan_ahead_behind: () -> String
 end
 
-class GitStack::Repository
-  def self.load_topology: (GitStack::Trunks) -> GitStack::Topology
-  def self.load_snapshot: (GitStack::Trunks) -> GitStack::Snapshot
+class GitStack::Stack::Repository
+  def self.load_topology: (GitStack::Stack::Trunks) -> GitStack::Stack::Topology
+  def self.load_snapshot: (GitStack::Stack::Trunks) -> GitStack::Stack::Snapshot
 end
 
-class GitStack::Workspace
-  @topology: GitStack::Topology
+class GitStack::Stack::Workspace
+  @topology: GitStack::Stack::Topology
   @worktrees: GitStack::Git::Worktrees
-  @trunk_refs: GitStack::TrunkRefs
+  @trunk_refs: GitStack::Stack::TrunkRefs
   @home: String
-  attr_reader topology: GitStack::Topology
+  attr_reader topology: GitStack::Stack::Topology
   attr_reader worktrees: GitStack::Git::Worktrees
-  attr_reader trunk_refs: GitStack::TrunkRefs
+  attr_reader trunk_refs: GitStack::Stack::TrunkRefs
   attr_reader home: String
-  def initialize: (GitStack::Topology, GitStack::Git::Worktrees, GitStack::TrunkRefs, String) -> void
-  def reload: (String) -> GitStack::Workspace
+  def initialize: (GitStack::Stack::Topology, GitStack::Git::Worktrees, GitStack::Stack::TrunkRefs, String) -> void
+  def reload: (String) -> GitStack::Stack::Workspace
   def path_of: (String) -> String
 end
 
-class GitStack::Operands
-  def self.arg0: (Array[String]?) -> String?
-  def self.flag?: (Array[String]?, String) -> bool
-  def self.first_operand: (Array[String]?) -> String
-  def self.operand?: (String) -> bool
+class GitStack::Stack::MergedBranches
+  @topology: GitStack::Stack::Topology
+  @trunk_refs: GitStack::Stack::TrunkRefs
+  def initialize: (GitStack::Stack::Workspace?) -> void
+  def landed: (Array[String]) -> Hash[String, String]
+  def landing_trunk: (String) -> String?
+  def drop!: (Array[String]) -> Hash[String, String]
+  def note_finished: (Array[String]) -> nil
+  private def landed_part: (String, String) -> String
+  private def own_base: (String, String) -> String
+end
+
+class GitStack::Stack::Restacker
+  @topology: GitStack::Stack::Topology
+  @worktrees: GitStack::Git::Worktrees
+  @trunk_refs: GitStack::Stack::TrunkRefs
+  @home: String
+  @heal_orphans: bool
+  @verb: String
+  def initialize: (GitStack::Stack::Workspace?, bool, String) -> void
+  def restack: (String) -> String
+  def refuse_uncommitted!: (Array[String], String?) -> nil
+  private def replay_onto!: (String, String, String) -> nil
+  private def resolve_stack_base: (String, String) -> String
+  private def fast_forward!: (String, String, String) -> nil
+  def self.report_skipped!: (String, String) -> nil
+end
+
+class GitStack::Stack::Scope
+  @roots: Array[String]
+  @anchor: String
+  @outside: Integer
+  attr_reader roots: Array[String]
+  attr_reader anchor: String
+  attr_reader outside: Integer
+  def initialize: (Array[String], String, Integer) -> void
+  def self.for_sync: (GitStack::Stack::Topology, String, bool) -> GitStack::Stack::Scope
+  def self.anchor_for: (String, Array[String]) -> String
 end
 
 module GitStack::Commands
@@ -329,10 +372,10 @@ class GitStack::Commands::Anchor < GitStack::Commands::Command
   @names: Array[String]
   def initialize: (Array[String]?) -> void
   def run: () -> nil
-  private def check_names!: (Array[String]) -> GitStack::Trunks
-  private def standby_parent: (String, GitStack::Topology) -> String?
-  private def refuse_adoption!: (String, String?, GitStack::Trunks) -> nil
-  private def adopt_stacks!: (String, String, GitStack::Topology) -> nil
+  private def check_names!: (Array[String]) -> GitStack::Stack::Trunks
+  private def standby_parent: (String, GitStack::Stack::Topology) -> String?
+  private def refuse_adoption!: (String, String?, GitStack::Stack::Trunks) -> nil
+  private def adopt_stacks!: (String, String, GitStack::Stack::Topology) -> nil
 end
 
 class GitStack::Commands::Unanchor < GitStack::Commands::Command
@@ -359,14 +402,14 @@ class GitStack::Commands::Mode < GitStack::Commands::Command
   @want: String
   def initialize: (Array[String]?) -> void
   def run: () -> nil
-  private def change!: (String, GitStack::Topology) -> nil
-  private def refuse_github!: (String, Array[String], GitStack::Topology) -> nil
+  private def change!: (String, GitStack::Stack::Topology) -> nil
+  private def refuse_github!: (String, Array[String], GitStack::Stack::Topology) -> nil
 end
 
 class GitStack::Commands::Up < GitStack::Commands::Command
   @want: String
   @branch: String
-  @trunks: GitStack::Trunks
+  @trunks: GitStack::Stack::Trunks
   @anchored: bool
   def initialize: (Array[String]?) -> void
   def run: () -> nil
@@ -386,21 +429,21 @@ class GitStack::Commands::Parent < GitStack::Commands::Command
   @new_parent: String
   def initialize: (Array[String]?) -> void
   def run: () -> nil
-  private def show: (String, GitStack::Trunks) -> nil
-  private def change!: (String, GitStack::Trunks) -> nil
+  private def show: (String, GitStack::Stack::Trunks) -> nil
+  private def change!: (String, GitStack::Stack::Trunks) -> nil
 end
 
 class GitStack::Commands::Tree < GitStack::Commands::Command
   @cur: String
-  @snapshot: GitStack::Snapshot
+  @snapshot: GitStack::Stack::Snapshot
   @roots: Array[String]
   @root_homes: Array[String]
   @anchors: Array[String]
   @anchor_homes: Array[String]
-  @memberships: GitStack::AnchorMemberships
+  @memberships: GitStack::Stack::AnchorMemberships
   def run: () -> nil
-  private def place_roots: (GitStack::Trunks) -> nil
-  private def place_anchors: (GitStack::Trunks) -> nil
+  private def place_roots: (GitStack::Stack::Trunks) -> nil
+  private def place_anchors: (GitStack::Stack::Trunks) -> nil
   private def print_trunk_row: (String) -> nil
   private def print_anchors: (String, Array[String]) -> nil
   private def print_stacks: (Array[String]) -> nil
@@ -423,46 +466,6 @@ class GitStack::Commands::Untrack < GitStack::Commands::Command
   def run: () -> nil
 end
 
-class GitStack::MergedBranches
-  @topology: GitStack::Topology
-  @trunk_refs: GitStack::TrunkRefs
-  def initialize: (GitStack::Workspace?) -> void
-  def landed: (Array[String]) -> Hash[String, String]
-  def landing_trunk: (String) -> String?
-  def drop!: (Array[String]) -> Hash[String, String]
-  def note_finished: (Array[String]) -> nil
-  private def landed_part: (String, String) -> String
-  private def own_base: (String, String) -> String
-end
-
-class GitStack::Restacker
-  @topology: GitStack::Topology
-  @worktrees: GitStack::Git::Worktrees
-  @trunk_refs: GitStack::TrunkRefs
-  @home: String
-  @heal_orphans: bool
-  @verb: String
-  def initialize: (GitStack::Workspace?, bool, String) -> void
-  def restack: (String) -> String
-  def refuse_uncommitted!: (Array[String], String?) -> nil
-  private def replay_onto!: (String, String, String) -> nil
-  private def resolve_stack_base: (String, String) -> String
-  private def fast_forward!: (String, String, String) -> nil
-  def self.report_skipped!: (String, String) -> nil
-end
-
-class GitStack::Scope
-  @roots: Array[String]
-  @anchor: String
-  @outside: Integer
-  attr_reader roots: Array[String]
-  attr_reader anchor: String
-  attr_reader outside: Integer
-  def initialize: (Array[String], String, Integer) -> void
-  def self.for_sync: (GitStack::Topology, String, bool) -> GitStack::Scope
-  def self.anchor_for: (String, Array[String]) -> String
-end
-
 class GitStack::Commands::Restack < GitStack::Commands::Command
   def run: () -> nil
 end
@@ -472,15 +475,15 @@ class GitStack::Commands::Sync < GitStack::Commands::Command
   @prune: bool
   @roots: Array[String]
   @replayed: Array[String]
-  @workspace: GitStack::Workspace
+  @workspace: GitStack::Stack::Workspace
   def initialize: (Array[String]?) -> void
   def run: () -> nil
   private def drop_merged!: () -> nil
   private def tell_how_to_prune: (Hash[String, String]) -> nil
   private def prune!: (Hash[String, String]) -> nil
-  private def surviving_roots: (GitStack::Topology, Hash[String, String]) -> Array[String]
+  private def surviving_roots: (GitStack::Stack::Topology, Hash[String, String]) -> Array[String]
   private def update_stacks!: (GitStack::Git::Fetches) -> String
-  private def advance_anchor: (GitStack::Scope) -> nil
+  private def advance_anchor: (GitStack::Stack::Scope) -> nil
   private def follow_anchor: (String, String) -> nil
 end
 
@@ -491,16 +494,16 @@ class GitStack::Commands::Drop < GitStack::Commands::Command
   @original: String
   def initialize: (Array[String]?) -> void
   def run: () -> nil
-  private def new_parent: (GitStack::Topology) -> String?
+  private def new_parent: (GitStack::Stack::Topology) -> String?
   private def splice_out!: (Array[String], String?, bool) -> nil
-  private def restack: (Array[String], GitStack::Workspace) -> String
+  private def restack: (Array[String], GitStack::Stack::Workspace) -> String
   private def delete_ref!: (String?) -> nil
   private def return_to_original: () -> nil
 end
 
 class GitStack::Commands::Submit < GitStack::Commands::Command
-  @topology: GitStack::Topology
-  @trunk_refs: GitStack::TrunkRefs
+  @topology: GitStack::Stack::Topology
+  @trunk_refs: GitStack::Stack::TrunkRefs
   def run: () -> nil
   private def remotes_of: (Array[String]) -> Array[String]
   private def check_github_ready!: (Array[String]) -> nil

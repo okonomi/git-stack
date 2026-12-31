@@ -22,18 +22,18 @@ module GitStack
         # HEAD read once, for both the default branch and where to return.
         @original = Git::Head.branch_or_empty
         @branch = @operand.empty? ? Git::Head.require_branch(@original) : @operand
-        trunks = Trunks.load
+        trunks = Stack::Trunks.load
         die("cannot drop trunk '#{@branch}'") if trunks.member?(@branch)
 
-        topology = Repository.load_topology(trunks)
+        topology = Stack::Repository.load_topology(trunks)
         die("branch '#{@branch}' does not exist") unless topology.branch?(@branch)
 
         parent = new_parent(topology)
         moved = topology.children_of(@branch)
-        workspace = Workspace.new(topology, Git::Worktrees.load(@original), TrunkRefs.load(trunks), @original)
-        Restacker.new(workspace, false, "drop").refuse_uncommitted!(moved, parent)
+        workspace = Stack::Workspace.new(topology, Git::Worktrees.load(@original), Stack::TrunkRefs.load(trunks), @original)
+        Stack::Restacker.new(workspace, false, "drop").refuse_uncommitted!(moved, parent)
         # Merged, its commits are the trunk's now; unmerged, they pass to the children.
-        merged = !moved.empty? && MergedBranches.new(workspace).landed([@branch]).key?(@branch)
+        merged = !moved.empty? && Stack::MergedBranches.new(workspace).landed([@branch]).key?(@branch)
 
         splice_out!(moved, parent, merged)
         # Reloaded: the splice made the topology stale.
@@ -41,7 +41,7 @@ module GitStack
         delete_ref!(parent) if @delete
         return_to_original
         # Last, so the splice, the delete and the return to `@original` still happen.
-        Restacker.report_skipped!(skipped, "restack")
+        Stack::Restacker.report_skipped!(skipped, "restack")
         nil
       end
 
@@ -51,7 +51,7 @@ module GitStack
       #
       # A missing parent cannot be the target: the restack does not heal, so writing
       # that name onto each child would turn one orphan into N. The trunk is resolved
-      # only when needed, since `Trunks#containing` costs a `rev-list` per trunk.
+      # only when needed, since `Stack::Trunks#containing` costs a `rev-list` per trunk.
       def new_parent(topology)
         trunk = topology.reconnect_needs_trunk?(@branch) ? topology.trunks.containing(@branch) : ""
         # Only a missing parent has a dead name to report.
@@ -64,21 +64,21 @@ module GitStack
       def splice_out!(moved, parent, merged)
         moved.each do |child|
           if merged
-            StackConfig.reparent_past!(child, @branch, parent)
+            Stack::Config.reparent_past!(child, @branch, parent)
           else
-            StackConfig.reparent!(child, parent, "failed to reparent '#{child}' onto '#{parent}'")
+            Stack::Config.reparent!(child, parent, "failed to reparent '#{child}' onto '#{parent}'")
           end
         end
 
-        StackConfig.untrack!(@branch)
+        Stack::Config.untrack!(@branch)
         info "dropped #{green(@branch)}; reparented children onto #{cyan(parent)}"
         nil
       end
 
-      # Returns the skipped branches, one per line, as `Restacker#restack` does.
+      # Returns the skipped branches, one per line, as `Stack::Restacker#restack` does.
       def restack(moved, workspace)
         # "restack", not "drop", on conflict: the splice is already in config.
-        restacker = Restacker.new(workspace, false, "restack")
+        restacker = Stack::Restacker.new(workspace, false, "restack")
         skipped = ""
         moved.each do |child|
           skipped = "#{skipped}#{restacker.restack(child)}"

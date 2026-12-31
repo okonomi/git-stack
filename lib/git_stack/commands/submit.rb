@@ -13,18 +13,18 @@ module GitStack
     class Submit < Command
       def run
         branch = Git::Head.branch
-        trunks = Trunks.load
-        if trunks.member?(branch) || Anchors.configured.include?(branch)
+        trunks = Stack::Trunks.load
+        if trunks.member?(branch) || Stack::Anchors.configured.include?(branch)
           die("'#{branch}' is not in a stack; check out a branch of the stack to submit")
         end
-        @topology = Repository.load_topology(trunks)
+        @topology = Stack::Repository.load_topology(trunks)
         die("'#{branch}' is not in a stack; check out a branch of the stack to submit") unless @topology.tracked?(branch)
 
         root = @topology.stack_root(branch)
         branches = @topology.order_branches(root).select { |name| @topology.branch?(name) }
         remotes = remotes_of(branches)
-        github = StackConfig.sync_mode_of(root) == "github"
-        @trunk_refs = TrunkRefs.load(trunks)
+        github = Stack::Config.sync_mode_of(root) == "github"
+        @trunk_refs = Stack::TrunkRefs.load(trunks)
         check_github_ready!(branches) if github
 
         info "submitting stack rooted at #{cyan(root)}"
@@ -38,7 +38,7 @@ module GitStack
 
       # The remote each branch goes to. Dies if one has none.
       def remotes_of(branches)
-        remotes = branches.map { |name| Push.remote_for(name) }
+        remotes = branches.map { |name| Stack::Push.remote_for(name) }
         branches.each_with_index do |name, i|
           die("no remote to push '#{name}' to; add one with 'git remote add <name> <url>'") if remotes[i].empty?
         end
@@ -57,7 +57,7 @@ module GitStack
       def push_all!(branches, remotes)
         failed = ""
         branches.each_with_index do |name, i|
-          why = Push.run(name, remotes[i])
+          why = Stack::Push.run(name, remotes[i])
           next if why.empty?
 
           info "warning: not pushing '#{name}': #{why}"
@@ -79,7 +79,7 @@ module GitStack
       end
 
       # "<parent>..<branch>" as quoted revs: the commits `branch` adds over the parent
-      # it is restacked onto (see `TrunkRefs#ref_of`).
+      # it is restacked onto (see `Stack::TrunkRefs#ref_of`).
       def own_range(branch)
         "#{Git.sh(@trunk_refs.ref_of(@topology.parent_of(branch)))}..#{Git::Branches.ref(branch)}"
       end
