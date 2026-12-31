@@ -18,9 +18,9 @@ module GitStack
 
     def self.save(anchors)
       # Fails when the key is absent, which is fine.
-      Git.config_write("--unset-all stack.anchor")
+      GitConfig.unset_all("stack.anchor")
       anchors.each do |anchor|
-        Git.config_write("--add stack.anchor #{Git.sh(anchor)}")
+        GitConfig.add_value("stack.anchor", anchor)
       end
     end
 
@@ -28,7 +28,7 @@ module GitStack
     # stops being one. Its stacks stay, as ordinary stacks on the trunk.
     def self.release(anchor)
       AnchorMemberships.load.branches_on(anchor).each do |name|
-        Git.config_write("--unset branch.#{Git.sh(name)}.stackAnchor")
+        GitConfig.unset("branch.#{name}.stackAnchor")
       end
       nil
     end

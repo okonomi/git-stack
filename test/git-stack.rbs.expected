@@ -33,8 +33,15 @@ class GitStack::Git
   def self.says: (String) -> String
   def self.run: (String) -> bool
   def self.ancestor?: (String, String) -> bool
-  def self.config_write: (String) -> bool
   def self.require_repo: () -> nil
+end
+
+class GitStack::GitConfig
+  def self.set: (String, String?) -> bool
+  def self.add_value: (String, String) -> bool
+  def self.unset: (String) -> bool
+  def self.unset_all: (String) -> bool
+  def self.write: (String) -> bool
 end
 
 class GitStack::Head

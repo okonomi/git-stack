@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 module GitStack
-  # Running git. Every git command goes through here but `Push.run`'s push, which
-  # needs both the output and the status.
+  # Running git. Every git command goes through here but the two that need both the
+  # output and the status: `Push.run`'s push, and the writes in `GitConfig`.
   #
   # Need the output: `out`, or `out!` where a failure must stop the run. Need only
   # success: `ok?`, or `run` when git's own messages should reach the user (only
@@ -68,43 +68,6 @@ module GitStack
     # `Branches.ref` answers.
     def self.ancestor?(commit, of)
       ok?("merge-base --is-ancestor #{commit} #{of}")
-    end
-
-    # How often a config write retries a lock another git holds, and the pause
-    # between tries. Not left to git: a held config lock fails at once, with no
-    # timeout setting like refs' `core.filesRefLockTimeout`, so two worktrees
-    # restacking together would fail whichever wrote second.
-    CONFIG_LOCK_TRIES = 20
-    CONFIG_LOCK_PAUSE = 0.05
-
-    # Every config write goes through here; reads stay on `out`. False for any
-    # failure but the lock -- an unset of an absent key is one, and callers ignore it.
-    #
-    # A lock still held after every try is a leftover from a killed git, which
-    # waiting cannot fix. It is never removed here: it may yet belong to a live
-    # write. Nor is `core.lockfilePid` asked for its owner: git writes no PID file
-    # for the config lock.
-    #
-    # The failure is told apart by git's message, hence `LC_ALL=C`: the exit status
-    # is only `$? == 0` under Spinel (see `ok?`), and the message is translated.
-    def self.config_write(args)
-      tries = 0
-      while tries < CONFIG_LOCK_TRIES
-        sleep(CONFIG_LOCK_PAUSE) if tries > 0
-        err = `LC_ALL=C git config #{args} 2>&1 >/dev/null`
-        return true if $? == 0
-        return false unless err.include?("could not lock config file")
-
-        # Any other reason (a read-only `.git`, as under a sandbox) leaves no lock to
-        # wait for, and naming one would send the user after a file that is not there.
-        Output.die("cannot write git config: #{err.strip.delete_prefix("error: ")}") unless err.include?("File exists")
-
-        tries += 1
-      end
-      lock = "#{out("rev-parse --path-format=absolute --git-common-dir")}/config.lock"
-      Output.die("git config is locked by '#{lock}'.\n" \
-                 "If no git command is running, a killed one left it behind; remove it and re-run.")
-      false
     end
 
     def self.require_repo

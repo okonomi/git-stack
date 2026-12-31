@@ -136,7 +136,7 @@ module GitStack
     # about.
     def self.follow_trunk_upstream
       if Git.out("config --get stack.trunkUpstream").empty?
-        Git.config_write("stack.trunkUpstream true")
+        GitConfig.set("stack.trunkUpstream", "true")
         Output.info "set stack.trunkUpstream to true, so github stacks follow the trunk GitHub merges into " \
                     "(this applies to every stack in the repository)"
       elsif !TrunkRefs.upstream_enabled?
