@@ -94,6 +94,44 @@ module GitStack
     [trunk]
   end
 
+  # `plant`/`fell` with no arguments: report the trunks without registering one.
+  #
+  # Not `init`'s listing, which registers what it detects: merely looking would turn
+  # the next `plant my-base` into "main and my-base", and it dies in a repo `fell`
+  # has to work in. A detection is labelled as one because `fell` cannot remove it.
+  #
+  # The order -- live configured trunks, else detection -- restates
+  # `trunk_branches`' rule, as `Commands::Fell` does. Nothing couples the three, so
+  # change them together.
+  def self.report_trunks
+    live = live_trunks(configured_trunks)
+    unless live.empty?
+      info "trunk(s): #{live.join(", ")}"
+      return nil
+    end
+
+    detected = detect_trunk_or_empty
+    if detected.empty?
+      info "no trunk registered, and none to detect; run '#{PROG} init <branch>' or '#{PROG} plant <branch>'"
+    else
+      info "trunk(s): #{detected} (auto-detected, not registered)"
+    end
+    nil
+  end
+
+  # Rejected rather than deduped: a repeat is a typo, and a stored one drew a trunk's
+  # subtree twice (#83). Called after the per-name checks, so `init nope nope` still
+  # says "does not exist".
+  def self.check_trunk_repeats!(names)
+    seen = Set.new
+    names.each do |name|
+      die("duplicate trunk '#{name}'") if seen.include?(name)
+
+      seen.add(name)
+    end
+    nil
+  end
+
   def self.is_trunk?(branch, trunks)
     trunks.include?(branch)
   end

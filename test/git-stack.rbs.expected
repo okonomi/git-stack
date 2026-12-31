@@ -30,11 +30,13 @@ module GitStack
   def self.branch_ref_exists?: (String?) -> bool
   def self.ahead_behind: (String, String) -> Array[Integer]
   def self.configured_trunks: () -> Array[String]
-  def self.set_trunks: (Array[String]) -> Array[String]
+  def self.set_trunks: (Array[String]?) -> Array[String]
   def self.detect_trunk_or_empty: () -> String
   def self.detect_trunk: () -> String
   def self.live_trunks: (Array[String]) -> Array[String]
   def self.trunk_branches: () -> Array[String]
+  def self.report_trunks: () -> nil
+  def self.check_trunk_repeats!: (Array[String]?) -> nil
   def self.is_trunk?: (String?, Array[String]) -> bool
   def self.containing_trunk: (String?, Array[String]) -> String?
   def self.trunk_upstream_enabled?: () -> bool
@@ -118,16 +120,6 @@ module GitStack
   def self.has_flag?: (Array[String]?, String) -> bool
   def self.first_operand: (Array[String]?) -> String
   def self.operand?: (String) -> bool
-  def self.report_trunks: () -> nil
-  def self.check_trunk_repeats!: (Array[String]) -> nil
-  def self.cmd_init: (Array[String]?) -> nil
-  def self.cmd_plant: (Array[String]?) -> nil
-  def self.cmd_fell: (Array[String]?) -> nil
-  def self.standby_parent: (String, Array[String], GitStack::StackTopology) -> String?
-  def self.refuse_adoption!: (String, String?, Array[String]) -> nil
-  def self.adopt_stacks!: (String, String, GitStack::StackTopology) -> nil
-  def self.cmd_anchor: (Array[String]?) -> nil
-  def self.cmd_unanchor: (Array[String]?) -> nil
   def self.resolve_stack_base: (String, String) -> String
   def self.worktree_suffix: (String) -> String
   def self.worktree_at: (String) -> String
@@ -260,6 +252,44 @@ class GitStack::Commands::Command
   def bold: (String) -> String?
   def green: (String?) -> String?
   def cyan: (String?) -> String?
+end
+
+class GitStack::Commands::Init < GitStack::Commands::Command
+  @names: Array[String]
+  def initialize: (Array[String]?) -> void
+  def run: () -> nil
+  private def list_trunks: () -> nil
+  private def replace_trunks!: () -> nil
+end
+
+class GitStack::Commands::Plant < GitStack::Commands::Command
+  @names: Array[String]
+  def initialize: (Array[String]?) -> void
+  def run: () -> nil
+end
+
+class GitStack::Commands::Fell < GitStack::Commands::Command
+  @names: Array[String]
+  def initialize: (Array[String]?) -> void
+  def run: () -> nil
+  private def refuse_unregistered!: (Array[String], String) -> nil
+  private def report_none_left: (String) -> nil
+end
+
+class GitStack::Commands::Anchor < GitStack::Commands::Command
+  @names: Array[String]
+  def initialize: (Array[String]?) -> void
+  def run: () -> nil
+  private def check_names!: (Array[String]) -> Array[String]
+  private def standby_parent: (String, Array[String], GitStack::StackTopology) -> String?
+  private def refuse_adoption!: (String, String?, Array[String]) -> nil
+  private def adopt_stacks!: (String, String, GitStack::StackTopology) -> nil
+end
+
+class GitStack::Commands::Unanchor < GitStack::Commands::Command
+  @names: Array[String]
+  def initialize: (Array[String]?) -> void
+  def run: () -> nil
 end
 
 class GitStack::Commands::Create < GitStack::Commands::Command
