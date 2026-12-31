@@ -229,37 +229,6 @@ module GitStack
     index < fields.length ? fields[index] : ""
   end
 
-  # `sync`'s fetch, of each remote a trunk's upstream lives on. A failed fetch
-  # only warns: offline, the last fetched upstream is still a better base than
-  # giving up. Remote "." is this repository, with nothing to fetch.
-  #
-  # Returns the run's fetch record for `fetch_once`, built here rather than passed
-  # in as `{}`: an empty literal handed between methods widens to untyped under
-  # Spinel.
-  def self.fetch_trunk_remotes(rows)
-    fetched = {}
-    remotes = rows.map { |row| tab_field(row, 2) }
-    remotes.reject { |remote| remote.empty? || remote == "." }.uniq.each do |remote|
-      info "fetching #{cyan(remote)}"
-      err = git_error("fetch --quiet #{sh(remote)}")
-      fetched[remote] = err.empty? ? "ok" : "failed"
-      info "warning: fetching '#{remote}' failed; using what was fetched last. #{git_says(err)}" unless err.empty?
-    end
-    fetched
-  end
-
-  # Fetch `remote` unless this run already did, and say whether that worked.
-  # `fetched` is the run's remote -> "ok"/"failed" record: `sync` fetches for the
-  # trunks' upstreams and again for each github stack, often the same remote, and
-  # a second fetch only repeats the network round trip -- or, offline, the wait.
-  def self.fetch_once(remote, fetched)
-    unless fetched.key?(remote)
-      info "fetching #{cyan(remote)}"
-      fetched[remote] = git_ok("fetch --quiet #{sh(remote)}") ? "ok" : "failed"
-    end
-    fetched[remote] == "ok"
-  end
-
   # A full ref as the user would type it: `main`, `origin/main`.
   def self.ref_label(ref)
     return ref.delete_prefix("refs/heads/") if ref.start_with?("refs/heads/")
