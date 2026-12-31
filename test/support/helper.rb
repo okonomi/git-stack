@@ -38,6 +38,11 @@ $gs = "ruby --disable-gems #{$root}/bin/git-stack.rb" if $gs.nil? || $gs == ""
 # The transcript must not depend on the terminal.
 $gs = "NO_COLOR=1 #{$gs}"
 
+# Holds every repository a test file makes, and what the scenarios put beside them.
+# Nothing else deletes them: they pile up by the hundred with each run of the suite.
+$tmp = `mktemp -d`.strip
+at_exit { system("rm -rf '#{$tmp}'") }
+
 $repo = ""
 # `$repo` as git reports it, symlinks resolved (macOS's /var is /private/var).
 $real = ""
@@ -81,9 +86,14 @@ def gval(cmd)
   `cd #{$repo} && #{cmd} 2>/dev/null`.strip
 end
 
+# An empty directory, deleted with the rest when the file ends.
+def new_dir
+  `mktemp -d '#{$tmp}/tmp.XXXXXX'`.strip
+end
+
 # Create a fresh repo with a single commit on `main` and make it current.
 def new_repo
-  $repo = `mktemp -d`.strip
+  $repo = new_dir
   $real = gval("pwd -P")
   setup("git init -q -b main")
   setup("git config user.email test@example.com")

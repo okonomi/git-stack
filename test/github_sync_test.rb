@@ -37,7 +37,7 @@ end
 # GitHub stack #3.
 def submitted_stack
   new_repo
-  ENV["FAKE_GH"] = `mktemp -d`.strip
+  ENV["FAKE_GH"] = new_dir
   setup("git init -q --bare -b main #{origin}")
   setup("git remote add origin #{origin}")
   setup("git push -q -u origin main")
