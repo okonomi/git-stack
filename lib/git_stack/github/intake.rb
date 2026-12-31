@@ -23,7 +23,7 @@ module GitStack
 
       # Returns the skipped branches, for `Stack::Restacker.report_skipped!`.
       def take_in!(fetches)
-        unless !@remote.empty? && fetches.fetch_once(@remote)
+        if @remote.empty? || !fetches.fetch_once(@remote)
           Output.info "warning: skipping github stack '#{@root}': fetching its remote failed"
           return @topology.order_branches(@root)
         end

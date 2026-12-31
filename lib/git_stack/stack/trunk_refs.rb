@@ -25,7 +25,7 @@ module GitStack
       # trunk -> upstream ref. A trunk whose upstream is not there (never fetched, or
       # deleted on the remote) keeps its local ref, and says so. Apart from
       # `from_rows` for the reason `Git::Worktrees.other_checkouts` is.
-      def self.present_upstreams(rows)
+      private_class_method def self.present_upstreams(rows)
         upstreams = {}
         rows.each do |row|
           trunk = Rows.field(row, 0)

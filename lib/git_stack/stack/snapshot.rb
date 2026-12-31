@@ -37,21 +37,11 @@ module GitStack
       end
 
       def scan_ahead_behind
-        pairs = ""
-        @topology.tracked_branches.each do |name|
-          next unless @topology.branch?(name)
-
-          parent = @topology.parent_of(name)
-          next unless @topology.branch?(parent)
-
-          pairs = "#{pairs}#{name}\t#{@trunk_refs.ref_of(parent)}\n"
+        measured = @topology.tracked_branches.select do |name|
+          @topology.branch?(name) && @topology.branch?(@topology.parent_of(name))
         end
-
-        result = ""
-        Rows.unpack(pairs).each_slice(Git::AheadBehind::CHUNK) do |chunk|
-          result = "#{result}#{Git::AheadBehind.batch(Rows.pack(chunk))}"
-        end
-        result
+        pairs = measured.map { |name| "#{name}\t#{parent_ref_of(name)}" }
+        pairs.each_slice(Git::AheadBehind::CHUNK).map { Git::AheadBehind.batch(Rows.pack(it)) }.join
       end
     end
   end

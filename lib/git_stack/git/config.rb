@@ -57,7 +57,7 @@ module GitStack
       #
       # The failure is told apart by git's message, hence `LC_ALL=C`: the exit status
       # is only `$? == 0` under Spinel (see `Git.ok?`), and the message is translated.
-      def self.write(args)
+      private_class_method def self.write(args)
         LOCK_TRIES.times do |tries|
           sleep(LOCK_PAUSE) if tries > 0
           err = `LC_ALL=C git config #{args} 2>&1 >/dev/null`

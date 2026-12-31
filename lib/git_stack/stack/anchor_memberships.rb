@@ -12,7 +12,7 @@ module GitStack
 
       # branch -> anchor. Apart from `load` for the reason
       # `Git::Worktrees.other_checkouts` is.
-      def self.recorded_anchors
+      private_class_method def self.recorded_anchors
         anchors = {}
         scan = Git.out("config --get-regexp '^branch\\..*\\.stackanchor$'")
         Rows.unpack(scan).each do |line|

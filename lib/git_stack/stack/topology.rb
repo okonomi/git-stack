@@ -64,8 +64,7 @@ module GitStack
       def index_children
         @children = {}
         @parents.each do |name, value|
-          row = @children[value]
-          @children[value] = row.nil? ? "#{name}\n" : "#{row}#{name}\n"
+          @children[value] = "#{@children[value]}#{name}\n"
         end
         nil
       end
@@ -75,14 +74,11 @@ module GitStack
 
       # The sorted children of `branch`.
       #
-      # `.to_s` guards against Spinel widening `@children` again: a widened value
-      # splits to `unknown`, and iterating that is a baked-in NoMethodError. A no-op
-      # while the field stays concrete.
+      # `.to_s` is for a branch without any. It also guards against Spinel widening
+      # `@children` again: a widened value splits to `unknown`, and iterating that is a
+      # baked-in NoMethodError.
       def children_of(branch)
-        row = @children[branch]
-        return [] if row.nil?
-
-        Rows.unpack(row.to_s).sort
+        Rows.unpack(@children[branch].to_s).sort
       end
 
       # The only view the snapshot gets of the parent index.
@@ -122,11 +118,7 @@ module GitStack
         visited.add(branch)
         acc = "#{acc}#{depth}\t#{branch}\n"
 
-        row = @children[branch]
-        return acc if row.nil?
-
-        # `.to_s`: see children_of.
-        Rows.unpack(row.to_s).sort.each do |child|
+        children_of(branch).each do |child|
           acc = walk_order(child, depth + 1, visited, acc)
         end
         acc

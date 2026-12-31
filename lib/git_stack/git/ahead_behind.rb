@@ -14,12 +14,12 @@ module GitStack
       # The distinct parent refs in `group`, packed, one per `%(ahead-behind:)` column.
       # `uniq` keeps first-occurrence order, which `columns` reads back as column
       # numbers.
-      def self.bases(group)
+      private_class_method def self.bases(group)
         Rows.pack(Rows.unpack(group).map { |pl| Rows.tail(pl) }.reject(&:empty?).uniq)
       end
 
       # `group`'s branches as the batch's ref arguments.
-      def self.refs(group)
+      private_class_method def self.refs(group)
         branches = Rows.unpack(group).map { |pl| Rows.head(pl) }.reject(&:empty?)
         branches.map { " #{Branches.ref(it)}" }.join
       end
@@ -28,7 +28,7 @@ module GitStack
       #
       # `bases` is split raw, not through `Rows.unpack`: its only producer already
       # drops empties, and `batch` has to split it identically.
-      def self.columns(group, bases)
+      private_class_method def self.columns(group, bases)
         parent_col = {}
         bases.split("\n").each_with_index do |b, col|
           parent_col[b] = col
@@ -47,7 +47,7 @@ module GitStack
 
       # One batch's output as "<branch>\t<behind>\t<ahead>" lines. Each row is
       # "<refname>\t<col0>\t<col1>..."; `cols` says which column is the branch's own.
-      def self.readback(output, cols)
+      private_class_method def self.readback(output, cols)
         result = ""
         output.split("\n").each do |row|
           branch = Rows.head(row).delete_prefix("refs/heads/")
@@ -72,10 +72,10 @@ module GitStack
       # CHUNK branches, one `%(ahead-behind:)` atom per distinct parent. Empty on git
       # < 2.41, where the atom fails and `tree` falls back per node.
       def self.batch(group)
-        refs = AheadBehind.refs(group)
+        refs = self.refs(group)
         return "" if refs.empty?
 
-        bases = AheadBehind.bases(group)
+        bases = self.bases(group)
         # Each base is already a full ref (see `Stack::TrunkRefs#ref_of`), left
         # unquoted: the atom sits inside `fmt`, which is `Git.sh`-quoted whole, so
         # inner quotes would nest and break it.
