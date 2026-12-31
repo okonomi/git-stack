@@ -24,7 +24,7 @@ module GitStack
           next if @topology.trunk?(branch) || !@topology.branch?(branch)
 
           ref = @trunk_refs.ref_of(landing_trunk(branch))
-          part = GitStack.landed_part(branch, ref)
+          part = landed_part(branch, ref)
           next if part.empty?
 
           merged[branch] = part
@@ -35,7 +35,7 @@ module GitStack
           while @topology.tracked?(below) && @topology.branch?(below) && !@topology.trunk?(below) && !seen.key?(below)
             seen[below] = true
             # In the trunk already, it is a standby branch, not one that landed.
-            if GitStack.ahead_behind(ref, below)[1] > 0 && !GitStack.own_base(below, ref).empty? &&
+            if AheadBehind.of(ref, below)[1] > 0 && !own_base(below, ref).empty? &&
                Git.ok?("merge-base --is-ancestor #{Branches.ref(below)} #{Branches.ref(branch)}")
               merged[below] = part
             end
@@ -91,13 +91,61 @@ module GitStack
       roots.each do |root|
         @topology.order_branches(root).each do |branch|
           next if !gone.include?(branch) || @topology.trunk?(branch)
-          next unless GitStack.ahead_behind(@trunk_refs.ref_of(landing_trunk(branch)), branch)[1] == 0
+          next unless AheadBehind.of(@trunk_refs.ref_of(landing_trunk(branch)), branch)[1] == 0
 
           Output.info "note: '#{branch}' has no commits of its own and its upstream is gone; " \
                       "if it is finished, run '#{PROG} drop #{branch} --delete'"
         end
       end
       nil
+    end
+
+    private
+
+    # How much of `branch` its trunk, `ref`, already has, by a merge commit, a rebase
+    # merge or a squash merge: "all" up to its tip, its "own" commits, or "" when
+    # neither, or when it has none. Asked of git alone, so it needs no host and no `gh`.
+    def landed_part(branch, ref)
+      behind, ahead = AheadBehind.of(ref, branch)
+      return "" if behind == 0
+
+      base = own_base(branch, ref)
+      return "" if base.empty?
+
+      tip = Branches.ref(branch)
+      if ahead == 0
+        # A standby branch moved up to its trunk by hand looks the same, its base being
+        # older. A merge commit leaves the branch off the trunk's own line; moving up
+        # puts it on that line.
+        line = Rows.unpack(Git.out("rev-list --first-parent #{Git.sh(base)}..#{Git.sh(ref)}"))
+        return line.include?(Git.out("rev-parse #{tip}")) ? "" : "all"
+      end
+      # Commits that cancel out, or change nothing, would pass both tests below.
+      return "" if Git.ok?("diff --quiet #{Git.sh(base)} #{tip}")
+
+      # Squash merge: merging the branch again would change nothing. Lost once the
+      # trunk edits the same lines, which is what the patch-ids below survive.
+      merged = Rows.unpack(Git.out("merge-tree --write-tree #{Git.sh(ref)} #{tip}"))
+      return "all" if !merged.empty? && merged[0] == Git.out("rev-parse #{Git.sh("#{ref}^{tree}")}")
+
+      # `git cherry` passes over merge commits, so it cannot vouch for a range with one.
+      return "" unless Git.out("rev-list --merges --count #{Git.sh(base)}..#{tip}") == "0"
+
+      own = Rows.unpack(Git.out("cherry #{Git.sh(ref)} #{tip} #{Git.sh(base)}"))
+      !own.empty? && own.all? { |line| line.start_with?("- ") } ? "own" : ""
+    end
+
+    # Where `branch`'s own commits begin, or "" when it has none.
+    #
+    # Counted from the recorded base. Without that, a branch just created on a parent
+    # that then lands would be dropped before its first commit.
+    def own_base(branch, ref)
+      tip = Branches.ref(branch)
+      base = StackConfig.base_of(branch)
+      base = Git.out("merge-base #{tip} #{Git.sh(ref)}") if base.empty? || !Git.ok?("merge-base --is-ancestor #{Git.sh(base)} #{tip}")
+      return "" if base.empty? || Git.out("rev-list --count #{Git.sh(base)}..#{tip}") == "0"
+
+      base
     end
   end
 end

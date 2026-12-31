@@ -7,8 +7,8 @@ module GitStack
     # under up to its trunk.
     class Sync < Command
       def initialize(args)
-        @all = GitStack.has_flag?(args, "--all")
-        @prune = GitStack.has_flag?(args, "--prune")
+        @all = Operands.flag?(args, "--all")
+        @prune = Operands.flag?(args, "--prune")
         # The stacks to update and those of them replayed here. `run` fills these in, with
         # the workspace; `drop_merged!` replaces what dropping a branch makes stale.
         @roots = [""]
@@ -36,7 +36,7 @@ module GitStack
 
         Head.return_to!(@workspace.home, "sync")
         advance_anchor(scope)
-        GitStack.report_skipped!(skipped, "sync")
+        Restacker.report_skipped!(skipped, "sync")
         info green("done.")
         nil
       end
@@ -139,7 +139,7 @@ module GitStack
       # `Workspace#path_of`). Otherwise `update-ref` with the old value, which fails
       # rather than clobbers a concurrent move.
       def follow_anchor(anchor, ref)
-        behind, ahead = GitStack.ahead_behind(ref, anchor)
+        behind, ahead = AheadBehind.of(ref, anchor)
         return nil if behind == 0
 
         target = Branches.label(ref)
@@ -154,14 +154,14 @@ module GitStack
           old = Git.out("rev-parse #{Branches.ref(anchor)}")
           err = Git.error("update-ref #{Git.sh("refs/heads/#{anchor}")} #{Git.sh(Git.out("rev-parse #{Git.sh(ref)}"))} #{Git.sh(old)}")
         else
-          busy = GitStack.worktree_busy_reason(wt)
+          busy = Worktrees.busy_reason(wt)
           unless busy.empty?
             info "warning: leaving anchor '#{anchor}' where it is: its worktree '#{wt}' #{busy}"
             return nil
           end
-          shown = anchor == @workspace.home ? "" : GitStack.worktree_suffix(wt)
+          shown = anchor == @workspace.home ? "" : Worktrees.suffix(wt)
           info "fast-forwarding anchor #{cyan(anchor)} to #{cyan(target)}#{shown}"
-          err = Git.error("#{GitStack.worktree_at(wt)}merge --ff-only --quiet #{Git.sh(ref)}")
+          err = Git.error("#{Worktrees.at(wt)}merge --ff-only --quiet #{Git.sh(ref)}")
         end
         info "warning: failed to fast-forward anchor '#{anchor}' to '#{target}'. #{Git.says(err)}" unless err.empty?
         nil

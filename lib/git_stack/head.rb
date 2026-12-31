@@ -53,7 +53,7 @@ module GitStack
       return head unless head.empty?
 
       # A rebase detaches HEAD, so a re-run before the conflict is dealt with lands here.
-      if GitStack.worktree_path_exists?(".", "rebase-merge") || GitStack.worktree_path_exists?(".", "rebase-apply")
+      if Worktrees.path_exists?(".", "rebase-merge") || Worktrees.path_exists?(".", "rebase-apply")
         Output.die("a rebase is in progress; finish it with 'git rebase --continue' or drop it with 'git rebase --abort' first")
       end
       Output.die("you are in 'detached HEAD' state; check out a branch first")

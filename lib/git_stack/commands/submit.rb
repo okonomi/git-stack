@@ -38,7 +38,7 @@ module GitStack
 
       # The remote each branch goes to. Dies if one has none.
       def remotes_of(branches)
-        remotes = branches.map { |name| GitStack.push_remote_for(name) }
+        remotes = branches.map { |name| Push.remote_for(name) }
         branches.each_with_index do |name, i|
           die("no remote to push '#{name}' to; add one with 'git remote add <name> <url>'") if remotes[i].empty?
         end
@@ -48,7 +48,7 @@ module GitStack
       # Checked before anything is pushed: GitHub refuses a pull request with no
       # commits, and the stack above it could not chain past the gap.
       def check_github_ready!(branches)
-        die("github mode needs the GitHub CLI; install gh (https://cli.github.com) and run 'gh auth login'") unless GitStack.gh_available?
+        die("github mode needs the GitHub CLI; install gh (https://cli.github.com) and run 'gh auth login'") unless Github.available?
         empty = branches.find { |name| Git.out("rev-list --count #{own_range(name)}") == "0" }
         die("'#{empty}' has no commits of its own; GitHub cannot open a pull request for it") unless empty.nil?
         nil
@@ -57,7 +57,7 @@ module GitStack
       def push_all!(branches, remotes)
         failed = ""
         branches.each_with_index do |name, i|
-          why = GitStack.push_branch(name, remotes[i])
+          why = Push.run(name, remotes[i])
           next if why.empty?
 
           info "warning: not pushing '#{name}': #{why}"
@@ -72,9 +72,9 @@ module GitStack
       end
 
       def open_pull_requests!(branches)
-        owner = GitStack.gh_api("#{GH_REPO} --jq .owner.login")
-        numbers = branches.map { |name| GitStack.github_pr!(owner, name, @topology.parent_of(name), own_range(name)) }
-        GitStack.github_stack!(numbers)
+        owner = Github.api("#{Github::REPO} --jq .owner.login")
+        numbers = branches.map { |name| Github.pr!(owner, name, @topology.parent_of(name), own_range(name)) }
+        Github.stack!(numbers)
         nil
       end
 

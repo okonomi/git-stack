@@ -5,7 +5,7 @@ module GitStack
     # Track the current branch on top of the parent named, or of its trunk.
     class Track < Command
       def initialize(args)
-        @named_parent = GitStack.arg0(args)
+        @named_parent = Operands.arg0(args)
         nil
       end
 
@@ -18,7 +18,7 @@ module GitStack
         parent = @named_parent.empty? ? trunks.containing(branch) : @named_parent
         Anchors.refuse_parent!(parent)
         topology = Repository.load_topology(trunks)
-        GitStack.refuse_github_fork!(topology, parent, branch)
+        Github.refuse_fork!(topology, parent, branch)
         topology.validate_new_parent!(branch, parent, "tracking it")
         StackConfig.reparent!(branch, parent, "failed to track '#{branch}'")
         info "tracking '#{branch}' on top of '#{parent}'"

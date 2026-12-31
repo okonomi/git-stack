@@ -91,7 +91,7 @@ module GitStack
       # deleted looks exactly like one nobody has stacked on yet.
       def print_anchor_row(anchor, trunk, has_stacks)
         up = @snapshot.upstream_of(trunk)
-        behind, _ahead = GitStack.ahead_behind(up.empty? ? "refs/heads/#{trunk}" : up, anchor)
+        behind, _ahead = AheadBehind.of(up.empty? ? "refs/heads/#{trunk}" : up, anchor)
         label = dim("(anchor)")
         if !has_stacks && StackConfig.anchor_used?(anchor)
           label = green("(anchor, done)")
@@ -117,7 +117,7 @@ module GitStack
         extra = progress(branch)
         # A row whose parent is not drawn above it must say where it really rests, or
         # the subtree looks like it belongs to the trunk.
-        note = GitStack.parent_note(branch, @snapshot.topology)
+        note = ParentNote.of(branch, @snapshot.topology)
         unless note.empty?
           extra = extra.empty? ? note : "#{extra} #{note}"
         end
@@ -136,7 +136,7 @@ module GitStack
         behind, ahead = @snapshot.ahead_behind_of(branch)
         # git without the batched atom: ask per branch.
         if behind < 0
-          behind, ahead = GitStack.ahead_behind(@snapshot.parent_ref_of(branch), branch)
+          behind, ahead = AheadBehind.of(@snapshot.parent_ref_of(branch), branch)
         end
         return yellow("(needs restack: #{behind} behind)") if behind > 0
         return dim("(#{ahead} commit(s))") if ahead > 0

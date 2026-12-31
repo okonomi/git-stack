@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module GitStack
-  # Running git. Every git command goes through here but `push_branch`'s push, which
+  # Running git. Every git command goes through here but `Push.run`'s push, which
   # needs both the output and the status.
   #
   # Need the output: `out`. Need only success: `ok?`, or `run` when git's own messages

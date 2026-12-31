@@ -20,6 +20,9 @@
 # build` turns it into a native binary; it also runs unchanged under CRuby. Many
 # roundabout-looking shapes in lib/git_stack/ keep Spinel's inferred types concrete
 # -- the emitted-RBS golden in CI holds that line.
+#
+# Every function belongs to a class, and none sits directly under GitStack, so that a
+# call says whose it is. test/names_test.rb checks that.
 
 # Both ship with Spinel too, spliced into the program at compile time.
 require "optparse"
@@ -36,7 +39,6 @@ require_relative "git_stack/trunk_refs"
 require_relative "git_stack/anchors"
 require_relative "git_stack/anchor_memberships"
 require_relative "git_stack/push"
-require_relative "git_stack/sync_mode"
 require_relative "git_stack/github"
 require_relative "git_stack/fetches"
 require_relative "git_stack/github_intake"
@@ -63,12 +65,9 @@ require_relative "git_stack/commands/parent"
 require_relative "git_stack/commands/tree"
 require_relative "git_stack/commands/track"
 require_relative "git_stack/commands/untrack"
-require_relative "git_stack/replay"
-require_relative "git_stack/merged"
 require_relative "git_stack/merged_branches"
 require_relative "git_stack/restacker"
 require_relative "git_stack/scope"
-require_relative "git_stack/finish"
 require_relative "git_stack/commands/restack"
 require_relative "git_stack/commands/sync"
 require_relative "git_stack/commands/drop"

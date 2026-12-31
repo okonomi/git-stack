@@ -21,7 +21,7 @@ module GitStack
         skipped = restacker.restack(root)
 
         Head.return_to!(original, "restack")
-        GitStack.report_skipped!(skipped, "restack")
+        Restacker.report_skipped!(skipped, "restack")
         info green("done.")
         nil
       end
