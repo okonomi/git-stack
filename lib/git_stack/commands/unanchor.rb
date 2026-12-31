@@ -17,9 +17,9 @@ module GitStack
           die("'#{name}' is not an anchor") unless anchors.include?(name)
         end
 
-        left = anchors.reject { |name| @names.include?(name) }
+        left = anchors.reject { @names.include?(it) }
         Stack::Anchors.save(left)
-        @names.each { |name| Stack::Anchors.release(name) }
+        @names.each { Stack::Anchors.release(it) }
         gone = green(@names.join(", "))
         info(left.empty? ? "unanchored #{gone}; no anchor left" : "unanchored #{gone}; anchor(s): #{left.join(", ")}")
         nil

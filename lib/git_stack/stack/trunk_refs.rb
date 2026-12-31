@@ -67,7 +67,7 @@ module GitStack
       # tag named after the trunk makes it ambiguous (#96), and `refs/heads/main@{u}`
       # is not accepted either.
       def self.upstream_rows(trunks)
-        refs = trunks.map { |trunk| " #{Git::Branches.ref(trunk)}" }.join
+        refs = trunks.map { " #{Git::Branches.ref(it)}" }.join
         out = Git.out("for-each-ref --format='%(refname)%09%(upstream)%09%(upstream:remotename)'#{refs}")
         # The pattern also matches a level down (`main` finds `main/x`), hence the
         # exact-name test.

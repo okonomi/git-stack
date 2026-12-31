@@ -18,7 +18,7 @@ module GitStack
     # Not `first`: Spinel then types it by every `first` in the program, and it widens
     # to untyped.
     def self.first_operand(args)
-      args.find { |a| operand?(a) } || ""
+      args.find { operand?(it) } || ""
     end
 
     # The one definition of a positional, shared with `Cli#validate_args!` so a command

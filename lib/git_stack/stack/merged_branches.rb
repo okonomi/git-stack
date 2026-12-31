@@ -133,7 +133,7 @@ module GitStack
         return "" unless Git.out("rev-list --merges --count #{Git.sh(base)}..#{tip}") == "0"
 
         own = Rows.unpack(Git.out("cherry #{Git.sh(ref)} #{tip} #{Git.sh(base)}"))
-        !own.empty? && own.all? { |line| line.start_with?("- ") } ? "own" : ""
+        !own.empty? && own.all? { it.start_with?("- ") } ? "own" : ""
       end
 
       # Where `branch`'s own commits begin, or "" when it has none.

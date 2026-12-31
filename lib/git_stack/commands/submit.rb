@@ -21,7 +21,7 @@ module GitStack
         die("'#{branch}' is not in a stack; check out a branch of the stack to submit") unless @topology.tracked?(branch)
 
         root = @topology.stack_root(branch)
-        branches = @topology.order_branches(root).select { |name| @topology.branch?(name) }
+        branches = @topology.order_branches(root).select { @topology.branch?(it) }
         remotes = remotes_of(branches)
         github = Stack::Config.sync_mode_of(root) == "github"
         @trunk_refs = Stack::TrunkRefs.load(trunks)
@@ -38,7 +38,7 @@ module GitStack
 
       # The remote each branch goes to. Dies if one has none.
       def remotes_of(branches)
-        remotes = branches.map { |name| Stack::Push.remote_for(name) }
+        remotes = branches.map { Stack::Push.remote_for(it) }
         branches.each_with_index do |name, i|
           die("no remote to push '#{name}' to; add one with 'git remote add <name> <url>'") if remotes[i].empty?
         end

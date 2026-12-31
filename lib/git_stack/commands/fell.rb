@@ -33,7 +33,7 @@ module GitStack
         Stack::Trunks.check_repeats!(@names)
 
         # Order kept, so felling the primary promotes the next name.
-        left = live.reject { |name| @names.include?(name) }
+        left = live.reject { @names.include?(it) }
         Stack::Trunks.save(left)
         if left.empty?
           # Detection reads refs only, never `stack.trunk`, so `detected` is still right

@@ -41,11 +41,11 @@ module GitStack
         anchors = configured
         return nil if anchors.empty?
 
-        live = anchors.select { |anchor| Git::Branches.exist?(anchor) }
+        live = anchors.select { Git::Branches.exist?(it) }
         return nil if live.length == anchors.length
 
         save(live)
-        anchors.reject { |anchor| live.include?(anchor) }.each do |gone|
+        anchors.reject { live.include?(it) }.each do |gone|
           release(gone)
           Output.info "anchor '#{gone}' no longer exists; unregistered it (its stacks stay on the trunk)"
         end
@@ -54,7 +54,7 @@ module GitStack
 
       # The registered anchors whose branch still exists.
       def self.live
-        configured.select { |anchor| Git::Branches.exist?(anchor) }
+        configured.select { Git::Branches.exist?(it) }
       end
 
       # Dies unless `candidate` may become a parent. An anchor is not a graph node.

@@ -30,7 +30,7 @@ module GitStack
     # `reject`, `sort` and `each_slice` downstream need. `pack([])` is "", not "\n", so
     # a round trip is a no-op.
     def self.pack(lines)
-      lines.map { |line| "#{line}\n" }.join
+      lines.map { "#{it}\n" }.join
     end
 
     def self.unpack(packed)

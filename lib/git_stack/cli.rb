@@ -21,8 +21,8 @@ module GitStack
     def run
       # Lifted first: CRuby's `parse!` rejects any unregistered long option, so
       # `--delete` would be reported as an invalid global option.
-      flags = @argv.select { |a| command_flag?(a) }
-      cleaned = @argv.reject { |a| command_flag?(a) }
+      flags = @argv.select { command_flag?(it) }
+      cleaned = @argv.reject { command_flag?(it) }
 
       cmd = parse_global_flags(cleaned)
       rest = []
@@ -122,7 +122,7 @@ module GitStack
       end
       return nil if max < 0
 
-      operands = args.select { |a| Operands.operand?(a) }
+      operands = args.select { Operands.operand?(it) }
       return nil if operands.length <= max
 
       Output.die("'#{cmd}' takes no arguments") if max == 0
@@ -147,7 +147,7 @@ module GitStack
       rescue OptionParser::ParseError => e
         Output.die(e.message)
       end
-      leftover = argv.find { |arg| arg.start_with?("-") }
+      leftover = argv.find { it.start_with?("-") }
       Output.die("invalid option: #{leftover}") unless leftover.nil?
       cmd
     end
