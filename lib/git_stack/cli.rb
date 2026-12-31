@@ -1,17 +1,12 @@
 # frozen_string_literal: true
 
 module GitStack
-  # The command line: which command it names, whether its flags and operands fit, and
-  # the run of that command.
+  # The command line: which command it names, and the start of that command.
   class Cli
-    # Command-level flags -> the one command that accepts each. Listed, so a typo like
-    # `--delet` is still rejected. The owner is here because these flags are lifted out
-    # of argv before the command is known.
-    COMMAND_FLAGS = { "--delete" => "drop", "--all" => "sync", "--prune" => "sync" }.freeze
-
-    # Not nil: the golden pins `max_operands` as `(String) -> Integer`, and a nilable
-    # return would widen everything it feeds. -1 already means "unlimited".
-    UNKNOWN_COMMAND = -2
+    # Every flag some command accepts (see `Commands::Command#accepts?`). Listed here as
+    # well because they are lifted out of argv before the command is known; one left out
+    # is rejected as an invalid option.
+    COMMAND_FLAGS = %w[--delete --all --prune].freeze
 
     def initialize(argv)
       @argv = argv
@@ -35,95 +30,38 @@ module GitStack
       end
       rest += flags
 
-      # Before `Git.require_repo`: a bad command line is wrong in any directory.
-      validate_args!(cmd, rest)
-
-      repo_optional = %w[version help].include?(cmd)
-      unless repo_optional
-        Git.require_repo
-        Stack::Anchors.prune_vanished
-      end
-
-      case cmd
-      when "init"                 then Commands::Init.new(rest).run
-      when "plant"                then Commands::Plant.new(rest).run
-      when "fell"                 then Commands::Fell.new(rest).run
-      when "anchor"               then Commands::Anchor.new(rest).run
-      when "unanchor"             then Commands::Unanchor.new(rest).run
-      when "create", "b", "branch" then Commands::Create.new(rest).run
-      when "tree", "ls", "list"   then Commands::Tree.new(rest).run
-      when "up", "next"           then Commands::Up.new(rest).run
-      when "down", "prev"         then Commands::Down.new(rest).run
-      when "parent"               then Commands::Parent.new(rest).run
-      when "track"                then Commands::Track.new(rest).run
-      when "untrack"              then Commands::Untrack.new(rest).run
-      when "drop"                 then Commands::Drop.new(rest).run
-      when "restack"              then Commands::Restack.new(rest).run
-      when "sync"                 then Commands::Sync.new(rest).run
-      when "submit"               then Commands::Submit.new(rest).run
-      when "mode"                 then Commands::Mode.new(rest).run
-      when "merge"                then Commands::Merge.new(rest).run
-      when "version"              then Commands::Version.new(rest).run
-      when "help"                 then Commands::Help.new(rest).run
-      else
-        Output.die("unknown command '#{cmd}' (try '#{PROG} help')")
-      end
-      # Explicit nil: the `case`'s mixed branch types would widen to untyped.
-      nil
+      # Not a method of its own: Spinel widens the type it would return.
+      command =
+        case cmd
+        when "init"                 then Commands::Init.new(rest)
+        when "plant"                then Commands::Plant.new(rest)
+        when "fell"                 then Commands::Fell.new(rest)
+        when "anchor"               then Commands::Anchor.new(rest)
+        when "unanchor"             then Commands::Unanchor.new(rest)
+        when "create", "b", "branch" then Commands::Create.new(rest)
+        when "tree", "ls", "list"   then Commands::Tree.new(rest)
+        when "up", "next"           then Commands::Up.new(rest)
+        when "down", "prev"         then Commands::Down.new(rest)
+        when "parent"               then Commands::Parent.new(rest)
+        when "track"                then Commands::Track.new(rest)
+        when "untrack"              then Commands::Untrack.new(rest)
+        when "drop"                 then Commands::Drop.new(rest)
+        when "restack"              then Commands::Restack.new(rest)
+        when "sync"                 then Commands::Sync.new(rest)
+        when "submit"               then Commands::Submit.new(rest)
+        when "mode"                 then Commands::Mode.new(rest)
+        when "merge"                then Commands::Merge.new(rest)
+        when "version"              then Commands::Version.new(rest)
+        when "help"                 then Commands::Help.new(rest)
+        else
+          Output.die("unknown command '#{cmd}' (try '#{PROG} help')")
+        end
+      command.start(cmd, rest)
     end
 
     private
 
-    # The command that accepts `flag`, or "".
-    def flag_owner(flag) = COMMAND_FLAGS[flag] || ""
-
-    def command_flag?(arg) = !flag_owner(arg).empty?
-
-    # How many operands each command accepts: -1 for unlimited, UNKNOWN_COMMAND for a
-    # name not listed.
-    #
-    # This duplicates `run`'s `case`, in the same order. Not folded into it: here an
-    # unlisted command dies on its first run, whereas a `case` arm could simply omit
-    # its guard and run unvalidated.
-    def max_operands(cmd)
-      case cmd
-      when "init", "plant", "fell" then -1
-      when "anchor", "unanchor" then -1
-      when "mode" then 1
-      when "create", "b", "branch" then 2
-      when "tree", "ls", "list" then 0
-      when "up", "next" then 1
-      when "down", "prev" then 0
-      when "parent", "track" then 1
-      when "untrack" then 0
-      when "drop" then 1
-      when "restack", "sync", "submit", "merge", "version", "help" then 0
-      else UNKNOWN_COMMAND
-      end
-    end
-
-    # Reject what the dispatcher would otherwise absorb in silence, before touching the
-    # repo: an extra operand (`create feat-b oops` ignored `oops`), or a lifted flag
-    # reaching a command that does not own it. The latter reuses the unknown-option
-    # wording, since to the user it is the same mistake.
-    def validate_args!(cmd, args)
-      max = max_operands(cmd)
-      Output.die("unknown command '#{cmd}' (try '#{PROG} help')") if max == UNKNOWN_COMMAND
-
-      args.each do |arg|
-        owner = flag_owner(arg)
-        Output.die("invalid option: #{arg}") if !owner.empty? && owner != cmd
-      end
-      return if max < 0
-
-      operands = args.select { Operands.operand?(it) }
-      return if operands.length <= max
-
-      Output.die("'#{cmd}' takes no arguments") if max == 0
-
-      Output.die("'#{cmd}' takes at most #{max == 1 ? "one argument" : "#{max} arguments"}")
-      nil
-    end
+    def command_flag?(arg) = COMMAND_FLAGS.include?(arg)
 
     # Take -h/-v out of `argv`, wherever they appear, and return "help", "version" or
     # "".

@@ -4,6 +4,8 @@ module GitStack
   module Commands
     # Create a branch stacked on the current one, or on the parent named.
     class Create < Command
+      def max_operands = 2
+
       def initialize(args)
         @name = Operands.arg0(args)
         @named_parent = args.length > 1 ? args[1] : ""

@@ -6,6 +6,8 @@ module GitStack
     # drop the merged branches, heal the orphans, restack, and move the anchor it runs
     # under up to its trunk.
     class Sync < Command
+      def accepts?(flag) = %w[--all --prune].include?(flag)
+
       def initialize(args)
         @all = Operands.flag?(args, "--all")
         @prune = Operands.flag?(args, "--prune")

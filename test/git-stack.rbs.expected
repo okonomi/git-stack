@@ -332,6 +332,11 @@ end
 
 class GitStack::Commands::Command
   def initialize: (Array[String]?) -> void
+  def max_operands: () -> Integer
+  def accepts?: (String) -> bool
+  def needs_repo?: () -> bool
+  def start: (String?, Array[String]?) -> nil
+  def check_args!: (String?, Array[String]?) -> nil
   def info: (String?) -> nil
   def die: (String) -> nil
   def bold: (String?) -> String?
@@ -343,6 +348,7 @@ end
 
 class GitStack::Commands::Init < GitStack::Commands::Command
   @names: Array[String]
+  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
   def run: () -> nil
   private def list_trunks: () -> nil
@@ -351,12 +357,14 @@ end
 
 class GitStack::Commands::Plant < GitStack::Commands::Command
   @names: Array[String]
+  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
   def run: () -> nil
 end
 
 class GitStack::Commands::Fell < GitStack::Commands::Command
   @names: Array[String]
+  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
   def run: () -> nil
   private def refuse_unregistered!: (Array[String], String) -> nil
@@ -365,6 +373,7 @@ end
 
 class GitStack::Commands::Anchor < GitStack::Commands::Command
   @names: Array[String]
+  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
   def run: () -> nil
   private def check_names!: (Array[String]) -> GitStack::Stack::Trunks
@@ -375,6 +384,7 @@ end
 
 class GitStack::Commands::Unanchor < GitStack::Commands::Command
   @names: Array[String]
+  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
   def run: () -> nil
 end
@@ -384,6 +394,7 @@ class GitStack::Commands::Create < GitStack::Commands::Command
   @named_parent: String
   @below: String
   @on_anchor: bool
+  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
   def run: () -> nil
   private def branch_below: () -> String?
@@ -395,6 +406,7 @@ end
 
 class GitStack::Commands::Mode < GitStack::Commands::Command
   @want: String
+  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
   def run: () -> nil
   private def change!: (String, GitStack::Stack::Topology) -> nil
@@ -406,6 +418,7 @@ class GitStack::Commands::Up < GitStack::Commands::Command
   @branch: String
   @trunks: GitStack::Stack::Trunks
   @anchored: bool
+  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
   def run: () -> nil
   private def step_up_to_named: () -> nil
@@ -422,6 +435,7 @@ end
 
 class GitStack::Commands::Parent < GitStack::Commands::Command
   @new_parent: String
+  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
   def run: () -> nil
   private def show: (String, GitStack::Stack::Trunks) -> nil
@@ -453,6 +467,7 @@ end
 
 class GitStack::Commands::Track < GitStack::Commands::Command
   @named_parent: String
+  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
   def run: () -> nil
 end
@@ -471,6 +486,7 @@ class GitStack::Commands::Sync < GitStack::Commands::Command
   @roots: Array[String]
   @replayed: Array[String]
   @workspace: GitStack::Stack::Workspace
+  def accepts?: (String) -> bool
   def initialize: (Array[String]?) -> void
   def run: () -> nil
   private def drop_merged!: () -> nil
@@ -487,6 +503,8 @@ class GitStack::Commands::Drop < GitStack::Commands::Command
   @operand: String
   @branch: String
   @original: String
+  def max_operands: () -> Integer
+  def accepts?: (String) -> bool
   def initialize: (Array[String]?) -> void
   def run: () -> nil
   private def new_parent: (GitStack::Stack::Topology) -> String?
@@ -515,10 +533,12 @@ class GitStack::Commands::Merge < GitStack::Commands::Command
 end
 
 class GitStack::Commands::Version < GitStack::Commands::Command
+  def needs_repo?: () -> bool
   def run: () -> nil
 end
 
 class GitStack::Commands::Help < GitStack::Commands::Command
+  def needs_repo?: () -> bool
   def run: () -> nil
 end
 
@@ -526,10 +546,7 @@ class GitStack::Cli
   @argv: Array[String]
   def initialize: (Array[String]?) -> void
   def run: () -> nil
-  private def flag_owner: (String) -> String
   private def command_flag?: (String) -> bool
-  private def max_operands: (String?) -> Integer
-  private def validate_args!: (String?, Array[String]?) -> nil
   private def parse_global_flags: (Array[String]) -> String
 end
 

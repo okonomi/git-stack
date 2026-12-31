@@ -4,6 +4,8 @@ module GitStack
   module Commands
     # Show the current stack's sync-mode, or set it on every branch of the stack.
     class Mode < Command
+      def max_operands = 1
+
       def initialize(args)
         @want = Operands.arg0(args)
       end

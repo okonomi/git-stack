@@ -4,6 +4,8 @@ module GitStack
   module Commands
     # Check out the branch stacked on the current one: the only one, or the one named.
     class Up < Command
+      def max_operands = 1
+
       def initialize(args)
         @want = Operands.arg0(args)
         # Where the command starts; `run` fills these in.

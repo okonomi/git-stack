@@ -13,6 +13,8 @@ module GitStack
     # felled: when it is the last name and nothing is detectable, `Stack::Trunks.load`
     # dies before it can prune it.
     class Fell < Command
+      def max_operands = -1
+
       def initialize(args)
         @names = args
       end
