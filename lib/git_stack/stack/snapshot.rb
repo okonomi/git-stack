@@ -16,18 +16,13 @@ module GitStack
         @topology = topology
         @trunk_refs = trunk_refs
         @ab = Git::AheadBehind.index(scan_ahead_behind)
-        nil
       end
 
       # The full ref `branch` is measured against (see `TrunkRefs#ref_of`).
-      def parent_ref_of(branch)
-        @trunk_refs.ref_of(@topology.parent_of(branch))
-      end
+      def parent_ref_of(branch) = @trunk_refs.ref_of(@topology.parent_of(branch))
 
       # The upstream `trunk`'s children restack onto, or "" for the local branch.
-      def upstream_of(trunk)
-        @trunk_refs.upstream_of(trunk)
-      end
+      def upstream_of(trunk) = @trunk_refs.upstream_of(trunk)
 
       # [behind, ahead]; [-1, -1] tells the renderer to ask per branch instead (git
       # without the batched atom).
@@ -38,7 +33,7 @@ module GitStack
         fields = packed.split("\t")
         return [-1, -1] if fields.length != 2
 
-        [fields[0].to_i, fields[1].to_i]
+        fields.map(&:to_i)
       end
 
       def scan_ahead_behind

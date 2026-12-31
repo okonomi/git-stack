@@ -15,7 +15,6 @@ module GitStack
 
     def initialize(argv)
       @argv = argv
-      nil
     end
 
     def run
@@ -39,7 +38,7 @@ module GitStack
       # Before `Git.require_repo`: a bad command line is wrong in any directory.
       validate_args!(cmd, rest)
 
-      repo_optional = cmd == "version" || cmd == "help"
+      repo_optional = %w[version help].include?(cmd)
       unless repo_optional
         Git.require_repo
         Stack::Anchors.prune_vanished
@@ -76,13 +75,9 @@ module GitStack
     private
 
     # The command that accepts `flag`, or "".
-    def flag_owner(flag)
-      COMMAND_FLAGS[flag] || ""
-    end
+    def flag_owner(flag) = COMMAND_FLAGS[flag] || ""
 
-    def command_flag?(arg)
-      !flag_owner(arg).empty?
-    end
+    def command_flag?(arg) = !flag_owner(arg).empty?
 
     # How many operands each command accepts: -1 for unlimited, UNKNOWN_COMMAND for a
     # name not listed.
@@ -119,10 +114,10 @@ module GitStack
         owner = flag_owner(arg)
         Output.die("invalid option: #{arg}") if !owner.empty? && owner != cmd
       end
-      return nil if max < 0
+      return if max < 0
 
       operands = args.select { Operands.operand?(it) }
-      return nil if operands.length <= max
+      return if operands.length <= max
 
       Output.die("'#{cmd}' takes no arguments") if max == 0
 

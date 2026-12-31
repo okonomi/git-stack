@@ -26,8 +26,6 @@ module GitStack
         @branches = branches
         @trunks = trunks
         @children = {}
-        # Explicit nil, or Spinel infers `-> String` from the last assignment.
-        nil
       end
 
       # Parse a `Config.scan_parents` string into the indexes. git lowercases the
@@ -46,7 +44,7 @@ module GitStack
           key, value = line.split(" ", 2)
           next if value.nil? || value.strip.empty?
 
-          name = key.sub(/^branch\./, "").sub(/\.stackparent$/, "")
+          name = key.delete_prefix("branch.").delete_suffix(".stackparent")
           next if trunk?(name)
 
           @parents[name] = value.strip
@@ -55,15 +53,11 @@ module GitStack
         nil
       end
 
-      def trunk?(name)
-        @trunks.member?(name)
-      end
+      def trunk?(name) = @trunks.member?(name)
 
       # True when `name` records a parent. Says nothing about the ref (that is
       # `branch?`); a trunk answers false.
-      def tracked?(name)
-        @parents.key?(name)
-      end
+      def tracked?(name) = @parents.key?(name)
 
       # Reset first: rows are appended, so a second `load` would list every child
       # twice and `up` would see "multiple children".
@@ -77,9 +71,7 @@ module GitStack
       end
 
       # "" when none is recorded, which is always the case for a trunk.
-      def parent_of(branch)
-        @parents[branch] || ""
-      end
+      def parent_of(branch) = @parents[branch] || ""
 
       # The sorted children of `branch`.
       #
@@ -94,25 +86,17 @@ module GitStack
       end
 
       # The only view the snapshot gets of the parent index.
-      def tracked_branches
-        @parents.keys
-      end
+      def tracked_branches = @parents.keys
 
       # The subtree at `root` in pre-order (siblings sorted), one "<depth>\t<branch>"
       # line per node, `root` at depth 0. The cycle guard lives here once.
-      def order(root)
-        walk_order(root, 0, Set.new, "")
-      end
+      def order(root) = walk_order(root, 0, Set.new, "")
 
       # Readers for one `order` line. A tab-less line answers "" (and depth 0), which
       # callers skip.
-      def order_line_branch(line)
-        Rows.tail(line)
-      end
+      def order_line_branch(line) = Rows.tail(line)
 
-      def order_line_depth(line)
-        Rows.head(line).to_i
-      end
+      def order_line_depth(line) = Rows.head(line).to_i
 
       # `order` without depths, for callers that traverse but never render. Decoded
       # from `order` so the two cannot disagree on order or on cycles.
@@ -148,9 +132,7 @@ module GitStack
         acc
       end
 
-      def branch?(name)
-        @branches.include?(name)
-      end
+      def branch?(name) = @branches.include?(name)
 
       # The roots `tree` draws besides the trunks: the top of every tracked stack the
       # trunk walk cannot reach, because its parent was deleted or still exists but
@@ -181,9 +163,7 @@ module GitStack
       # than draw it. A phantom would fail in `Git::Head.checkout!` with git's words,
       # and `Trunks#containing` would hand it to the primary trunk. A named query rather
       # than a filter at each caller, so the next caller cannot forget it (#85).
-      def live_detached_roots
-        detached_roots.select { branch?(it) }
-      end
+      def live_detached_roots = detached_roots.select { branch?(it) }
 
       # Every existing branch whose recorded parent's ref is gone: what `sync` heals,
       # wherever it sits in the forest (#55). A phantom (config outliving its ref) is
@@ -220,9 +200,7 @@ module GitStack
 
       # The root `tree` draws for `branch`'s stack. Unlike `stack_root`, it climbs past
       # a missing parent, to draw the row that says "run sync".
-      def detached_root(branch)
-        climb_to_root(branch, require_ref: false)
-      end
+      def detached_root(branch) = climb_to_root(branch, require_ref: false)
 
       # True when the recorded parent exists but is untracked. `tree` then draws this
       # branch at trunk-child indent, so its row has to name the parent `restack`
@@ -259,9 +237,7 @@ module GitStack
       # The root `restack`/`sync` replay from. Stops at an untracked parent, as
       # `detached_root` does, so `restack` never names a root `tree` does not draw
       # (#80); and at a missing parent, which is nothing to replay onto.
-      def stack_root(branch)
-        climb_to_root(branch, require_ref: true)
-      end
+      def stack_root(branch) = climb_to_root(branch, require_ref: true)
 
       # Walk up recorded parents and answer the last branch reached. Stops at a trunk,
       # at no parent, at a parent outside the tracked graph, and (with `require_ref`)

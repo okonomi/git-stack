@@ -8,7 +8,7 @@ module GitStack
       # Check `home` out again: a restack leaves HEAD on the last branch it replayed.
       def self.return_to!(home, verb)
         err = Git.error("checkout #{Git.sh(home)}")
-        return nil if err.empty?
+        return if err.empty?
 
         Output.die("#{verb} completed, but returning to '#{home}' failed;\n" \
                    "you are now on '#{branch_or_empty}'. Check out '#{home}' manually. #{Git.says(err)}")
@@ -44,9 +44,7 @@ module GitStack
         stored.empty? ? name : stored
       end
 
-      def self.branch
-        require_branch(branch_or_empty)
-      end
+      def self.branch = require_branch(branch_or_empty)
 
       # `Head.branch`'s guard, for a caller already holding HEAD -- reading it can
       # cost more than one `git` call, so it is read once (see `Commands::Drop`).

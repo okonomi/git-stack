@@ -15,9 +15,7 @@ module GitStack
       # leaves the branch where it was. Each such site says so where it sits.
       #
       # Only the name is quoted: `refs/heads/` has no shell metacharacters.
-      def self.ref(name)
-        "refs/heads/#{Git.sh(name)}"
-      end
+      def self.ref(name) = "refs/heads/#{Git.sh(name)}"
 
       # The spelling git stores for `name`, matched case-insensitively, or "" when no
       # branch folds to it. Only for names git handed us (HEAD, `origin/HEAD`), which the
@@ -39,9 +37,7 @@ module GitStack
       # True when git would refuse to create `name`. Deliberately loose: on a
       # case-insensitive filesystem `Main` is taken beside `main`, as git itself says.
       # A name read back from config needs the exact answer, `exist?` (#101).
-      def self.name_taken?(name)
-        Git.ok?("show-ref --verify --quiet #{ref(name)}")
-      end
+      def self.name_taken?(name) = Git.ok?("show-ref --verify --quiet #{ref(name)}")
 
       # True when `name` is exactly a branch git has -- for a name read from config and
       # compared or written back as one (#101). One `git` call per name; for a whole
@@ -56,9 +52,7 @@ module GitStack
         Rows.unpack(rows).include?("refs/heads/#{name}")
       end
 
-      def self.all
-        Set.new(names)
-      end
+      def self.all = Set.new(names)
 
       # Every local branch name. `%(refname)` stripped here, not `%(refname:short)`,
       # which answers `heads/<name>` when a tag shares the name.

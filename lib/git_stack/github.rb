@@ -24,9 +24,7 @@ module GitStack
     REPO = "repos/{owner}/{repo}"
 
     # The account or organization the repository belongs to.
-    def self.owner
-      api("#{REPO} --jq .owner.login")
-    end
+    def self.owner = api("#{REPO} --jq .owner.login")
 
     # The open pull request whose head is `branch`, as "<number>\t<base>", or "".
     def self.open_pr(owner, branch)
@@ -60,9 +58,9 @@ module GitStack
 
       paragraphs = body.split("\n\n")
       last = Rows.unpack(paragraphs.last)
-      return body unless last.reject { trailers.include?(it.strip) }.empty?
+      return body unless last.all? { trailers.include?(it.strip) }
 
-      paragraphs[0...(paragraphs.length - 1)].join("\n\n").strip
+      paragraphs[0...-1].join("\n\n").strip
     end
 
     # The number of `branch`'s open pull request, opening one onto `parent` when
@@ -86,9 +84,7 @@ module GitStack
       number
     end
 
-    def self.pr_list(numbers)
-      numbers.map { "##{it}" }.join(", ")
-    end
+    def self.pr_list(numbers) = numbers.map { "##{it}" }.join(", ")
 
     # Make `numbers` -- this stack's pull requests, bottom first -- one GitHub
     # stack: create it, or extend the one the bottom pull request is in.
@@ -100,24 +96,24 @@ module GitStack
     def self.stack!(numbers)
       stack = api("#{REPO}/pulls/#{numbers.first} --jq #{Git.sh(".stack.number // empty")}")
       if stack.empty?
-        return nil if numbers.length < 2
+        return if numbers.length < 2
 
         fields = numbers.map { " -F #{Git.sh("pull_requests[]=#{it}")}" }.join
         stack = api("-X POST #{REPO}/stacks#{fields} --jq .number")
         Output.info "created GitHub stack ##{stack}: #{pr_list(numbers)}"
-        return nil
+        return
       end
 
       have = Rows.unpack(api("#{REPO}/stacks/#{stack} " \
                              "--jq #{Git.sh(".pull_requests[] | select(.state == \"open\") | .number")}"))
-      return nil if have == numbers
+      return if have == numbers
 
-      if have.length < numbers.length && numbers[0...have.length] == have
+      if have.length < numbers.length && numbers.first(have.length) == have
         rest = numbers[have.length..]
         fields = rest.map { " -F #{Git.sh("pull_requests[]=#{it}")}" }.join
         api("-X POST #{REPO}/stacks/#{stack}/add#{fields} --jq .number")
         Output.info "added #{pr_list(rest)} to GitHub stack ##{stack}"
-        return nil
+        return
       end
 
       Output.info "warning: GitHub stack ##{stack} holds #{pr_list(have)}, but this stack is #{pr_list(numbers)}; " \
@@ -159,7 +155,7 @@ module GitStack
       found = members.map { open_pr(login, it) }
       count = found.index(&:empty?)
       count = found.length if count.nil?
-      numbers = found[0...count].map { |row| Rows.head(row) }
+      numbers = found.first(count).map { |row| Rows.head(row) }
       numbers.each_with_index do |number, i|
         parent = topology.parent_of(members[i])
         next if Rows.tail(found[i]) == parent
@@ -175,8 +171,8 @@ module GitStack
 
     # The command run as `gh`: GIT_STACK_GH when set, for the tests' stand-in.
     def self.command
-      gh = ENV["GIT_STACK_GH"]
-      gh.nil? || gh.empty? ? "gh" : gh
+      gh = ENV["GIT_STACK_GH"] || ""
+      gh.empty? ? "gh" : gh
     end
 
     def self.available?
@@ -185,7 +181,7 @@ module GitStack
     end
 
     def self.require_cli!
-      return nil if available?
+      return if available?
 
       Output.die("github mode needs the GitHub CLI; install gh (https://cli.github.com) and run 'gh auth login'")
       nil
@@ -195,11 +191,11 @@ module GitStack
     # stacks are linear, and a fork could not be mirrored there. `moving` is the
     # branch being placed, which may already sit on `parent`.
     def self.refuse_fork!(topology, parent, moving)
-      return nil unless topology.tracked?(parent)
+      return unless topology.tracked?(parent)
 
       others = topology.children_of(parent).reject { |child| child == moving }
-      return nil if others.empty?
-      return nil unless Stack::Config.sync_mode_of(parent) == "github"
+      return if others.empty?
+      return unless Stack::Config.sync_mode_of(parent) == "github"
 
       Output.die("'#{parent}' is in a github stack and already has '#{others.first}' on it; a github stack must stay linear")
       nil

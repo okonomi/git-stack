@@ -14,7 +14,7 @@ module GitStack
       # Dies listing the branches `Restacker#restack` skipped, if any, in place of
       # `done.`: a partial restack must not read as success to a script.
       def self.report_skipped!(skipped, verb)
-        return nil if skipped.empty?
+        return if skipped.empty?
 
         Output.die("#{verb} skipped #{skipped.length} branch(es): #{skipped.join(", ")}\n" \
                    "Deal with the branches warned about above, then re-run '#{PROG} #{verb}'.")
@@ -104,7 +104,7 @@ module GitStack
       # give the roots, or "".
       def refuse_uncommitted!(roots, new_parent)
         # Submodules are ignored, as `git rebase` ignores them.
-        return nil if Git.out("--no-optional-locks status --porcelain --untracked-files=no --ignore-submodules").empty?
+        return if Git.out("--no-optional-locks status --porcelain --untracked-files=no --ignore-submodules").empty?
 
         roots.each do |root|
           # A Hash for `key?`, not a Set: see `climb_to_root`.
@@ -145,7 +145,7 @@ module GitStack
         else
           err = Git.error("#{at}rebase --quiet --onto #{Git.sh(onto)} #{Git.sh(base)}#{target}")
         end
-        return nil if err.empty?
+        return if err.empty?
 
         # Read from the index, not from git's message, which is translated. Before any
         # abort, which clears it.

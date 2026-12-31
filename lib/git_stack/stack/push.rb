@@ -44,7 +44,7 @@ module GitStack
         if $? == 0
           Git::Config.set("branch.#{branch}.stackPushed", Git.out("rev-parse #{Git::Branches.ref(branch)}"))
           status = Rows.unpack(out).find { it.include?("\t#{dst}:#{dst}\t") }
-          flag = status.nil? ? "" : status[0, 1]
+          flag = status.nil? ? "" : status[0]
           if flag == "="
             Output.info Output.dim("#{branch} is up to date on #{remote}")
           else

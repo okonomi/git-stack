@@ -32,9 +32,7 @@ module GitStack
       end
 
       # Every configured trunk, in config order.
-      def self.configured
-        Git::Config.get_all("stack.trunk")
-      end
+      def self.configured = Git::Config.get_all("stack.trunk")
 
       # Replace the trunk list with exactly `trunks`.
       def self.save(trunks)
@@ -102,7 +100,7 @@ module GitStack
         live = Trunks.live(configured)
         unless live.empty?
           Output.info "trunk(s): #{live.join(", ")}"
-          return nil
+          return
         end
 
         detected = detect_or_empty
@@ -120,23 +118,18 @@ module GitStack
       def self.check_repeats!(names)
         seen = Set.new
         names.each do |name|
-          Output.die("duplicate trunk '#{name}'") if seen.include?(name)
-
-          seen.add(name)
+          Output.die("duplicate trunk '#{name}'") unless seen.add?(name)
         end
         nil
       end
 
       def initialize(names)
         @names = names
-        nil
       end
 
       # Not `include?`: Spinel then types it by every `include?` in the program, and it
       # widens to untyped.
-      def member?(branch)
-        @names.include?(branch)
-      end
+      def member?(branch) = @names.include?(branch)
 
       # The trunk `branch` rests on, from ancestry rather than config -- for a branch
       # whose parent is unrecorded or deleted. Naming the primary trunk instead dragged

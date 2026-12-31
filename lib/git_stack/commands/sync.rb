@@ -13,7 +13,6 @@ module GitStack
         # the workspace; `drop_merged!` replaces what dropping a branch makes stale.
         @roots = [""]
         @replayed = [""]
-        nil
       end
 
       def run
@@ -119,7 +118,7 @@ module GitStack
       # many orphans were left out.
       def advance_anchor(scope)
         anchor = scope.anchor
-        return nil if anchor.empty?
+        return if anchor.empty?
 
         follow_anchor(anchor, @workspace.trunk_refs.ref_of(@workspace.topology.trunks.containing(anchor)))
         if scope.outside > 0
@@ -140,12 +139,12 @@ module GitStack
       # fails rather than clobbers a concurrent move.
       def follow_anchor(anchor, ref)
         behind, ahead = Git::AheadBehind.of(ref, anchor)
-        return nil if behind == 0
+        return if behind == 0
 
         target = Git::Branches.label(ref)
         if ahead > 0
           info "warning: leaving anchor '#{anchor}' where it is: it has #{ahead} commit(s) of its own, so it cannot fast-forward to '#{target}'"
-          return nil
+          return
         end
 
         wt = @workspace.path_of(anchor)
@@ -157,7 +156,7 @@ module GitStack
           busy = Git::Worktrees.busy_reason(wt)
           unless busy.empty?
             info "warning: leaving anchor '#{anchor}' where it is: its worktree '#{wt}' #{busy}"
-            return nil
+            return
           end
           shown = anchor == @workspace.home ? "" : Git::Worktrees.suffix(wt)
           info "fast-forwarding anchor #{cyan(anchor)} to #{cyan(target)}#{shown}"

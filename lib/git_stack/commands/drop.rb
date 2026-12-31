@@ -15,7 +15,6 @@ module GitStack
         # The branch to drop and where the command started; `run` fills these in.
         @branch = ""
         @original = ""
-        nil
       end
 
       def run
@@ -100,8 +99,8 @@ module GitStack
       # `@original`, and `checkout` would then create it again from a remote's branch
       # of that name.
       def return_to_original
-        return nil if @original.empty? || @original == Git::Head.branch_or_empty
-        return nil unless Git::Branches.exist?(@original)
+        return if @original.empty? || @original == Git::Head.branch_or_empty
+        return unless Git::Branches.exist?(@original)
 
         Git.ok?("checkout #{Git.sh(@original)}")
         nil

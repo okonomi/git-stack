@@ -87,7 +87,7 @@ module GitStack
       def note_finished(roots)
         rows = Rows.unpack(Git.out("for-each-ref --format='%(refname)%09%(upstream:track)' refs/heads/"))
         gone = rows.select { |row| Rows.field(row, 1) == "[gone]" }.map { |row| Rows.field(row, 0).delete_prefix("refs/heads/") }
-        return nil if gone.empty?
+        return if gone.empty?
 
         roots.each do |root|
           @topology.order_branches(root).each do |branch|

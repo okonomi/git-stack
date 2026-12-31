@@ -12,9 +12,7 @@ module GitStack
     # branch deleted first, once it merges.
     class Anchors
       # Every registered anchor, in config order.
-      def self.configured
-        Git::Config.get_all("stack.anchor")
-      end
+      def self.configured = Git::Config.get_all("stack.anchor")
 
       def self.save(anchors)
         # Fails when the key is absent, which is fine.
@@ -39,10 +37,10 @@ module GitStack
       # naming it would be scoped and drawn under nothing.
       def self.prune_vanished
         anchors = configured
-        return nil if anchors.empty?
+        return if anchors.empty?
 
         live = anchors.select { Git::Branches.exist?(it) }
-        return nil if live.length == anchors.length
+        return if live.length == anchors.length
 
         save(live)
         anchors.reject { live.include?(it) }.each do |gone|
@@ -53,13 +51,11 @@ module GitStack
       end
 
       # The registered anchors whose branch still exists.
-      def self.live
-        configured.select { Git::Branches.exist?(it) }
-      end
+      def self.live = configured.select { Git::Branches.exist?(it) }
 
       # Dies unless `candidate` may become a parent. An anchor is not a graph node.
       def self.refuse_parent!(candidate)
-        return nil unless configured.include?(candidate)
+        return unless configured.include?(candidate)
 
         Output.die("'#{candidate}' is an anchor, not a stack branch; check it out and run '#{PROG} create <name>' on it instead")
         nil
@@ -68,7 +64,7 @@ module GitStack
       # Dies if `branch`, about to be given a parent, is an anchor: it would then be
       # listed twice, as an anchor and as a stack branch.
       def self.refuse_child!(branch, action)
-        return nil unless configured.include?(branch)
+        return unless configured.include?(branch)
 
         Output.die("cannot #{action} anchor '#{branch}'; to make it a stack branch, run '#{PROG} unanchor #{branch}' first")
         nil

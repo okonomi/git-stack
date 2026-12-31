@@ -60,7 +60,7 @@ module GitStack
           next unless @anchor_homes[i] == trunk
 
           mine = stacks.select { |root| @memberships.anchor_of(root) == anchor }
-          print_anchor_row(anchor, trunk, !mine.empty?)
+          print_anchor_row(anchor, trunk, mine.any?)
           mine.each { print_order(it, 2) }
         end
         nil

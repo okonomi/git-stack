@@ -9,9 +9,7 @@ module GitStack
   # `Head.checkout!`, for "Switched to branch"). Need git's reason: `error`.
   class Git
     # Quote a single argument for a shell command.
-    def self.sh(arg)
-      "'" + arg.to_s.gsub("'") { "'\\''" } + "'"
-    end
+    def self.sh(arg) = "'#{arg.to_s.gsub("'") { "'\\''" }}'"
 
     # The status is read as `$? == 0` on its own line: Spinel drops the boolean when a
     # bare `system` is the method's last expression.

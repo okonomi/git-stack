@@ -16,7 +16,6 @@ module GitStack
         @worktrees = worktrees
         @trunk_refs = trunk_refs
         @home = home
-        nil
       end
 
       # The same with the topology read again, and `home` to end on. The worktrees and

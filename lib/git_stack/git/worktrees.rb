@@ -35,15 +35,11 @@ module GitStack
       end
 
       # " in worktree '<path>'" for a branch another worktree holds, else "".
-      def self.suffix(wt)
-        wt.empty? ? "" : " in worktree '#{wt}'"
-      end
+      def self.suffix(wt) = wt.empty? ? "" : " in worktree '#{wt}'"
 
       # `git` options that run a command where `branch` is checked out: nothing here,
       # `-C <wt>` in another worktree.
-      def self.at(wt)
-        wt.empty? ? "" : "-C #{Git.sh(wt)} "
-      end
+      def self.at(wt) = wt.empty? ? "" : "-C #{Git.sh(wt)} "
 
       # The branch a `worktree list --porcelain` line says `path` holds, or "".
       #
@@ -114,14 +110,11 @@ module GitStack
 
       def initialize(held)
         @held = held
-        nil
       end
 
       # The path of the other worktree holding `branch`, or "" when it is free to
       # check out here.
-      def holder_of(branch)
-        @held[branch] || ""
-      end
+      def holder_of(branch) = @held[branch] || ""
     end
   end
 end
