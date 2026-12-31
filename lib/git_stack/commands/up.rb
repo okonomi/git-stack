@@ -62,7 +62,7 @@ module GitStack
       # The branches the menu offers: the recorded children, plus, for a trunk, the
       # detached roots `tree` draws under it -- stacks whose parent was untracked or
       # deleted (#85). Only the roots `containing_trunk` assigns to this trunk, as
-      # `cmd_tree` places them, or `up` from `main` would check out a stack built on
+      # `Tree` places them, or `up` from `main` would check out a stack built on
       # `develop` (#91).
       #
       # Live roots only: a phantom would reach `checkout!` and fail in git's words, not

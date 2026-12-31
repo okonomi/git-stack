@@ -1,0 +1,27 @@
+# frozen_string_literal: true
+
+module GitStack
+  # The note for a branch whose parent is untracked or missing, or "". The one
+  # source of these sentences for `tree`, `parent` and `down`, so they cannot drift
+  # (#85). The two cases are exclusive, so the order of the tests is meaningless.
+  def self.parent_note(branch, topology)
+    parent = topology.parent_of(branch)
+    return yellow("(parent '#{parent}' is untracked)") if topology.untracked_parent?(branch)
+    return yellow("(parent '#{parent}' missing; run `#{PROG} sync`)") if topology.parent_missing?(branch)
+
+    ""
+  end
+
+  # `parent_note` on stderr, clear of `parent`'s scripted stdout.
+  #
+  # Checks for a recorded parent before building the topology, which costs two
+  # repo-wide scans: `down` from a branch on a trunk, the most common command, has
+  # no note to print.
+  def self.print_parent_note(branch, trunks)
+    return nil if get_parent(branch).empty?
+
+    note = parent_note(branch, StackRepository.load_topology(trunks))
+    info note unless note.empty?
+    nil
+  end
+end

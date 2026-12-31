@@ -34,3 +34,43 @@ $ git stack tree
     feat-b 
       feat-a 
 [exit 0]
+
+### tree draws an anchor, and its stacks, under the trunk it rests on
+$ git stack tree
+  main (trunk)
+  develop (trunk)
+    wt-x (anchor)
+    * feat-a (1 commit(s))
+[exit 0]
+
+### tree measures an anchor against the trunk's upstream
+$ git stack tree
+* main (trunk, restacks onto origin/main)
+    wt-x (anchor, 1 behind; run `git stack sync`)
+[exit 0]
+
+### tree draws a stack recording an unregistered anchor as an ordinary one
+$ git stack tree
+  main (trunk)
+  * feat-a (1 commit(s))
+[exit 0]
+
+### tree counts commits with a git that lacks ahead-behind
+the atom fails: 129
+$ git stack tree
+* main (trunk)
+    feat-a (2 commit(s))
+      feat-b (needs restack: 1 behind)
+[exit 0]
+$ git stack tree
+* main (trunk, restacks onto origin/main)
+    feat-a (needs restack: 1 behind)
+      feat-b (needs restack: 1 behind)
+[exit 0]
+
+### tree does not count against a parent that is not a branch
+$ git stack tree
+  main (trunk)
+    feat-a (1 commit(s))
+  * feat-b (parent 'feat-a~1' missing; run `git stack sync`)
+[exit 0]

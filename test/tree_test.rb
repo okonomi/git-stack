@@ -48,3 +48,55 @@ setup("git branch feat-b main")
 setup("git config branch.feat-a.stackParent feat-b")
 setup("git config branch.feat-b.stackParent feat-a")
 run("tree")
+
+section "tree draws an anchor, and its stacks, under the trunk it rests on"
+new_repo
+setup("git checkout -q -b develop"); commit("d.txt", "d1")
+gsq("init main develop")
+setup("git checkout -q -b wt-x")
+gsq("anchor wt-x")
+gsq("create feat-a"); commit("a.txt", "a1")
+run("tree")
+
+section "tree measures an anchor against the trunk's upstream"
+new_repo
+setup("git init -q --bare #{$repo}-origin.git && git remote add origin #{$repo}-origin.git && git push -q -u origin main")
+setup("git config stack.trunkUpstream true")
+setup("git branch wt-x")
+gsq("anchor wt-x")
+commit("m.txt", "m1")
+setup("git push -q origin main && git reset -q --hard HEAD~1")
+run("tree")
+
+section "tree draws a stack recording an unregistered anchor as an ordinary one"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git config branch.feat-a.stackAnchor wt-x")
+run("tree")
+
+# A git that fails on the batched atom, as one older than 2.41 does.
+section "tree counts commits with a git that lacks ahead-behind"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+setup("git checkout -q feat-a"); commit("a2.txt", "a2")
+setup("git init -q --bare #{$repo}-origin.git && git remote add origin #{$repo}-origin.git")
+setup("git checkout -q main && git push -q -u origin main"); commit("m.txt", "m1")
+setup("git push -q origin main && git reset -q --hard HEAD~1")
+$path = ENV["PATH"]
+$git = gval("command -v git")
+setup("mkdir #{$repo}-bin && printf '#!/bin/sh\\ncase \"$*\" in *ahead-behind*) exit 129;; esac\\nexec \"%s\" \"$@\"\\n' '#{$git}' > #{$repo}-bin/git && chmod +x #{$repo}-bin/git")
+ENV["PATH"] = "#{$repo}-bin:#{$path}"
+show("the atom fails", "git for-each-ref --format='%(ahead-behind:HEAD)' >/dev/null 2>&1; echo $?")
+run("tree")
+setup("git config stack.trunkUpstream true")
+run("tree")
+ENV["PATH"] = $path
+
+# `feat-a~1` is a commit to git, so counting against it would succeed.
+section "tree does not count against a parent that is not a branch"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+setup("git config branch.feat-b.stackParent feat-a~1")
+run("tree")

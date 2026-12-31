@@ -47,7 +47,7 @@ require_relative "../lib/git_stack/github"
 require_relative "../lib/git_stack/github_intake"
 require_relative "../lib/git_stack/worktrees"
 require_relative "../lib/git_stack/metadata"
-require_relative "../lib/git_stack/tree"
+require_relative "../lib/git_stack/parent_note"
 require_relative "../lib/git_stack/ahead_behind"
 require_relative "../lib/git_stack/topology"
 require_relative "../lib/git_stack/operands"
@@ -62,6 +62,7 @@ require_relative "../lib/git_stack/commands/mode"
 require_relative "../lib/git_stack/commands/up"
 require_relative "../lib/git_stack/commands/down"
 require_relative "../lib/git_stack/commands/parent"
+require_relative "../lib/git_stack/commands/tree"
 require_relative "../lib/git_stack/commands/track"
 require_relative "../lib/git_stack/commands/untrack"
 require_relative "../lib/git_stack/replay"
@@ -200,7 +201,7 @@ module GitStack
     when "anchor"               then Commands::Anchor.new(rest).run
     when "unanchor"             then Commands::Unanchor.new(rest).run
     when "create", "b", "branch" then Commands::Create.new(rest).run
-    when "tree", "ls", "list"   then cmd_tree(rest)
+    when "tree", "ls", "list"   then Commands::Tree.new(rest).run
     when "up", "next"           then Commands::Up.new(rest).run
     when "down", "prev"         then Commands::Down.new(rest).run
     when "parent"               then Commands::Parent.new(rest).run
