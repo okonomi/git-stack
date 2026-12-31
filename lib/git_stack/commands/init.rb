@@ -28,10 +28,10 @@ module GitStack
       end
 
       def replace_trunks!
-        # Exact stored names (see `branch_ref_exists?`): a loose match let
+        # Exact stored names (see `Branches.exist?`): a loose match let
         # `init main Main` store one branch as two trunks. Not deduped by commit
         # either, since `Trunks#containing` supports trunks at the same commit.
-        refs = GitStack.existing_branches
+        refs = Branches.all
         @names.each do |name|
           die("branch '#{name}' does not exist") unless refs.include?(name)
         end

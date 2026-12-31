@@ -12,38 +12,38 @@ module GitStack
 
   # Every registered anchor, in config order. Shaped like `configured_trunks`.
   def self.configured_anchors
-    out = git_out("config --get-all stack.anchor")
+    out = Git.out("config --get-all stack.anchor")
     out.split("\n").map { |line| line.strip }.reject { |name| name.empty? }.uniq
   end
 
   def self.set_anchors(anchors)
     # Fails when the key is absent, which is fine.
-    git_config_write("--unset-all stack.anchor")
+    Git.config_write("--unset-all stack.anchor")
     anchors.each do |anchor|
-      git_config_write("--add stack.anchor #{sh(anchor)}")
+      Git.config_write("--add stack.anchor #{Git.sh(anchor)}")
     end
   end
 
   # The anchor `branch`'s stack belongs to, or "".
   def self.get_anchor(branch)
-    git_out("config --get branch.#{sh(branch)}.stackAnchor")
+    Git.out("config --get branch.#{Git.sh(branch)}.stackAnchor")
   end
 
   def self.set_anchor(branch, anchor)
-    git_config_write("branch.#{sh(branch)}.stackAnchor #{sh(anchor)}")
+    Git.config_write("branch.#{Git.sh(branch)}.stackAnchor #{Git.sh(anchor)}")
   end
 
   # Kept on the anchor itself, so it tells "every stack here was deleted" from
   # "no stack yet", and goes with the anchor when that is deleted.
   def self.mark_anchor_used(anchor)
-    git_config_write("branch.#{sh(anchor)}.stackAnchorUsed true")
+    Git.config_write("branch.#{Git.sh(anchor)}.stackAnchorUsed true")
   end
 
   # Unset `stackAnchor` on every branch that names `anchor`, for when the anchor
   # stops being one. Its stacks stay, as ordinary stacks on the trunk.
   def self.release_anchor(anchor)
     AnchorMemberships.load.branches_on(anchor).each do |name|
-      git_config_write("--unset branch.#{sh(name)}.stackAnchor")
+      Git.config_write("--unset branch.#{Git.sh(name)}.stackAnchor")
     end
     nil
   end
@@ -56,7 +56,7 @@ module GitStack
     anchors = configured_anchors
     return nil if anchors.empty?
 
-    live = anchors.select { |anchor| branch_ref_exists?(anchor) }
+    live = anchors.select { |anchor| Branches.exist?(anchor) }
     return nil if live.length == anchors.length
 
     set_anchors(live)
@@ -69,12 +69,12 @@ module GitStack
 
   # The registered anchors whose branch still exists.
   def self.live_anchors
-    configured_anchors.select { |anchor| branch_ref_exists?(anchor) }
+    configured_anchors.select { |anchor| Branches.exist?(anchor) }
   end
 
   # True once a stack was created on `anchor` (see `mark_anchor_used`).
   def self.anchor_used?(anchor)
-    git_out("config --type=bool --get branch.#{sh(anchor)}.stackAnchorUsed") == "true"
+    Git.out("config --type=bool --get branch.#{Git.sh(anchor)}.stackAnchorUsed") == "true"
   end
 
   # Dies unless `candidate` may become a parent. An anchor is not a graph node.

@@ -2,36 +2,36 @@
 
 module GitStack
   def self.get_parent(branch)
-    git_out("config --get branch.#{sh(branch)}.stackParent")
+    Git.out("config --get branch.#{Git.sh(branch)}.stackParent")
   end
 
   def self.set_parent(branch, parent)
-    git_config_write("branch.#{sh(branch)}.stackParent #{sh(parent)}")
+    Git.config_write("branch.#{Git.sh(branch)}.stackParent #{Git.sh(parent)}")
   end
 
   def self.clear_parent(branch)
-    git_config_write("--unset branch.#{sh(branch)}.stackParent")
+    Git.config_write("--unset branch.#{Git.sh(branch)}.stackParent")
   end
 
   # The recorded stack base, or "" when none is (a branch predating stackBase, or
   # unrelated histories at reparent time).
   def self.get_base(branch)
-    git_out("config --get branch.#{sh(branch)}.stackBase")
+    Git.out("config --get branch.#{Git.sh(branch)}.stackBase")
   end
 
   def self.set_base(branch, sha)
-    git_config_write("branch.#{sh(branch)}.stackBase #{sh(sha)}")
+    Git.config_write("branch.#{Git.sh(branch)}.stackBase #{Git.sh(sha)}")
   end
 
   def self.clear_base(branch)
-    git_config_write("--unset branch.#{sh(branch)}.stackBase")
+    Git.config_write("--unset branch.#{Git.sh(branch)}.stackBase")
   end
 
   # The base for reparenting an existing branch: the merge-base, not the parent's
   # tip, since the branch may already have diverged. With no common ancestor it is
   # left unset, and `restack` computes a merge-base itself.
   def self.record_reparent_base(branch, parent)
-    base = git_out("merge-base #{branch_ref(branch)} #{branch_ref(parent)}")
+    base = Git.out("merge-base #{Branches.ref(branch)} #{Branches.ref(parent)}")
     if base.empty?
       Output.info "warning: no common ancestor of '#{branch}' and '#{parent}'; stack base not recorded"
       return
@@ -44,7 +44,7 @@ module GitStack
   # replay). `onto` is a full ref: the upstream a trunk child was replayed onto,
   # not the trunk it names as parent.
   def self.record_tip_base(branch, onto)
-    set_base(branch, git_out("rev-parse #{sh(onto)}"))
+    set_base(branch, Git.out("rev-parse #{Git.sh(onto)}"))
     nil
   end
 
@@ -68,29 +68,15 @@ module GitStack
     clear_parent(branch)
     clear_base(branch)
     # Fails when the key is absent, which is fine.
-    git_config_write("--unset branch.#{sh(branch)}.stackAnchor")
-    git_config_write("--unset branch.#{sh(branch)}.stackSync")
+    Git.config_write("--unset branch.#{Git.sh(branch)}.stackAnchor")
+    Git.config_write("--unset branch.#{Git.sh(branch)}.stackSync")
     nil
   end
 
   # Every `branch.<name>.stackParent` in one scan, so traversals read children in
   # memory rather than spawning `git` per node.
   def self.scan_stack_config
-    git_scan("config --get-regexp '^branch\\..*\\.stackparent$'", true)
-  end
-
-  def self.existing_branches
-    Set.new(branch_names)
-  end
-
-  # Every local branch name. `%(refname)` stripped here, not `%(refname:short)`,
-  # which answers `heads/<name>` when a tag shares the name.
-  #
-  # Also exposed as an Array for `stored_refname`, which has to search it:
-  # `Set#find` is on Spinel's poly path and would widen every caller.
-  def self.branch_names
-    out = git_scan("for-each-ref --format='%(refname)' refs/heads/", false)
-    Rows.unpack(out).map { |name| name.delete_prefix("refs/heads/") }
+    Git.scan("config --get-regexp '^branch\\..*\\.stackparent$'", true)
   end
 
   # The parent `parent`/`down` answer with: a trunk is its own (the bottom), a

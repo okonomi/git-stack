@@ -11,7 +11,7 @@ module GitStack
     # stderr apart from the answer, not `2>&1`: gh prints hints there beside a
     # success, and the answer goes into the next command line. Shown only on
     # failure, when it holds the reason.
-    out = `err=$(mktemp) || exit 1; #{sh(gh_command)} api #{args} 2>"$err"; rc=$?; [ $rc = 0 ] || cat "$err"; rm -f "$err"; exit $rc`
+    out = `err=$(mktemp) || exit 1; #{Git.sh(gh_command)} api #{args} 2>"$err"; rc=$?; [ $rc = 0 ] || cat "$err"; rm -f "$err"; exit $rc`
     return out.strip if $? == 0
 
     lines = Rows.unpack(out)
@@ -25,8 +25,8 @@ module GitStack
 
   # The open pull request whose head is `branch`, as "<number>\t<base>", or "".
   def self.gh_open_pr(owner, branch)
-    out = gh_api("-X GET #{GH_REPO}/pulls -f #{sh("head=#{owner}:#{branch}")} -f state=open " \
-                 "--jq #{sh(".[] | \"\\(.number)\\t\\(.base.ref)\"")}")
+    out = gh_api("-X GET #{GH_REPO}/pulls -f #{Git.sh("head=#{owner}:#{branch}")} -f state=open " \
+                 "--jq #{Git.sh(".[] | \"\\(.number)\\t\\(.base.ref)\"")}")
     lines = Rows.unpack(out)
     lines.empty? ? "" : lines[0]
   end
@@ -35,7 +35,7 @@ module GitStack
   # commit gives its subject and body, several give the branch name and their
   # subjects. `range` is "<parent>..<branch>" as revs.
   def self.pr_fill_title(branch, range)
-    subjects = Rows.unpack(git_out("log --reverse --format=%s #{range}"))
+    subjects = Rows.unpack(Git.out("log --reverse --format=%s #{range}"))
     subjects.length == 1 ? subjects[0] : branch
   end
 
@@ -46,11 +46,11 @@ module GitStack
   # counts only a last paragraph made of them, so a "Key: value" line elsewhere
   # stays.
   def self.pr_fill_body(range)
-    subjects = Rows.unpack(git_out("log --reverse --format=%s #{range}"))
+    subjects = Rows.unpack(Git.out("log --reverse --format=%s #{range}"))
     return subjects.map { |subject| "- #{subject}" }.join("\n") if subjects.length != 1
 
-    body = git_out("log -1 --format=%b #{range}")
-    trailers = Rows.unpack(git_out("log -1 #{sh("--format=%(trailers:only,unfold)")} #{range}"))
+    body = Git.out("log -1 --format=%b #{range}")
+    trailers = Rows.unpack(Git.out("log -1 #{Git.sh("--format=%(trailers:only,unfold)")} #{range}"))
     return body if trailers.empty?
 
     paragraphs = body.split("\n\n")
@@ -67,15 +67,15 @@ module GitStack
   def self.github_pr!(owner, branch, parent, range)
     found = gh_open_pr(owner, branch)
     if found.empty?
-      number = gh_api("-X POST #{GH_REPO}/pulls -f #{sh("head=#{branch}")} -f #{sh("base=#{parent}")} " \
-                      "-f #{sh("title=#{pr_fill_title(branch, range)}")} -f #{sh("body=#{pr_fill_body(range)}")} --jq .number")
+      number = gh_api("-X POST #{GH_REPO}/pulls -f #{Git.sh("head=#{branch}")} -f #{Git.sh("base=#{parent}")} " \
+                      "-f #{Git.sh("title=#{pr_fill_title(branch, range)}")} -f #{Git.sh("body=#{pr_fill_body(range)}")} --jq .number")
       Output.info "opened ##{number} for #{Output.cyan(branch)} onto #{Output.cyan(parent)}"
       return number
     end
 
     number = Rows.head(found)
     if Rows.tail(found) != parent
-      gh_api("-X PATCH #{GH_REPO}/pulls/#{number} -f #{sh("base=#{parent}")} --jq .number")
+      gh_api("-X PATCH #{GH_REPO}/pulls/#{number} -f #{Git.sh("base=#{parent}")} --jq .number")
       Output.info "retargeted ##{number} (#{Output.cyan(branch)}) onto #{Output.cyan(parent)}"
     end
     number
@@ -93,23 +93,23 @@ module GitStack
   # the source of truth, but rewriting GitHub's would undo someone's change
   # there. A single pull request needs no stack.
   def self.github_stack!(numbers)
-    stack = gh_api("#{GH_REPO}/pulls/#{numbers[0]} --jq #{sh(".stack.number // empty")}")
+    stack = gh_api("#{GH_REPO}/pulls/#{numbers[0]} --jq #{Git.sh(".stack.number // empty")}")
     if stack.empty?
       return nil if numbers.length < 2
 
-      fields = numbers.map { |number| " -F #{sh("pull_requests[]=#{number}")}" }.join("")
+      fields = numbers.map { |number| " -F #{Git.sh("pull_requests[]=#{number}")}" }.join("")
       stack = gh_api("-X POST #{GH_REPO}/stacks#{fields} --jq .number")
       Output.info "created GitHub stack ##{stack}: #{pr_list(numbers)}"
       return nil
     end
 
     have = Rows.unpack(gh_api("#{GH_REPO}/stacks/#{stack} " \
-                              "--jq #{sh(".pull_requests[] | select(.state == \"open\") | .number")}"))
+                              "--jq #{Git.sh(".pull_requests[] | select(.state == \"open\") | .number")}"))
     return nil if have == numbers
 
     if have.length < numbers.length && numbers[0...have.length] == have
       rest = numbers[have.length..-1]
-      fields = rest.map { |number| " -F #{sh("pull_requests[]=#{number}")}" }.join("")
+      fields = rest.map { |number| " -F #{Git.sh("pull_requests[]=#{number}")}" }.join("")
       gh_api("-X POST #{GH_REPO}/stacks/#{stack}/add#{fields} --jq .number")
       Output.info "added #{pr_list(rest)} to GitHub stack ##{stack}"
       return nil
@@ -123,8 +123,8 @@ module GitStack
   # `branch`'s newest pull request of any state, as "<number>\t<state>\t<merged_at>"
   # (merged_at "" unless merged), or "".
   def self.gh_last_pr(owner, branch)
-    out = gh_api("-X GET #{GH_REPO}/pulls -f #{sh("head=#{owner}:#{branch}")} -f state=all " \
-                 "--jq #{sh(".[] | \"\\(.number)\\t\\(.state)\\t\\(.merged_at // \"\")\"")}")
+    out = gh_api("-X GET #{GH_REPO}/pulls -f #{Git.sh("head=#{owner}:#{branch}")} -f state=all " \
+                 "--jq #{Git.sh(".[] | \"\\(.number)\\t\\(.state)\\t\\(.merged_at // \"\")\"")}")
     lines = Rows.unpack(out)
     lines.empty? ? "" : lines[0]
   end
@@ -135,8 +135,8 @@ module GitStack
   # the notice says. An explicit false is the user's choice and is only warned
   # about.
   def self.follow_trunk_upstream_for_github
-    if git_out("config --get stack.trunkUpstream").empty?
-      git_config_write("stack.trunkUpstream true")
+    if Git.out("config --get stack.trunkUpstream").empty?
+      Git.config_write("stack.trunkUpstream true")
       Output.info "set stack.trunkUpstream to true, so github stacks follow the trunk GitHub merges into " \
                   "(this applies to every stack in the repository)"
     elsif !trunk_upstream_enabled?
@@ -159,7 +159,7 @@ module GitStack
       parent = topology.parent_of(members[i])
       next if Rows.tail(found[i]) == parent
 
-      gh_api("-X PATCH #{GH_REPO}/pulls/#{number} -f #{sh("base=#{parent}")} --jq .number")
+      gh_api("-X PATCH #{GH_REPO}/pulls/#{number} -f #{Git.sh("base=#{parent}")} --jq .number")
       Output.info "retargeted ##{number} (#{Output.cyan(members[i])}) onto #{Output.cyan(parent)}"
     end
     github_stack!(numbers) unless numbers.empty?

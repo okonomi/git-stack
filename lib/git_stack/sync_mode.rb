@@ -12,10 +12,10 @@ module GitStack
   # stop syncing a stack meant for GitHub.
   def self.sync_mode_of(branch)
     key = "branch.#{branch}.stackSync"
-    value = git_out("config --get #{sh(key)}")
+    value = Git.out("config --get #{Git.sh(key)}")
     if value.empty?
       key = "stack.defaultSync"
-      value = git_out("config --get stack.defaultSync")
+      value = Git.out("config --get stack.defaultSync")
     end
     return "local" if value.empty?
 
@@ -24,7 +24,7 @@ module GitStack
   end
 
   def self.set_sync_mode(branch, mode)
-    git_config_write("branch.#{sh(branch)}.stackSync #{sh(mode)}")
+    Git.config_write("branch.#{Git.sh(branch)}.stackSync #{Git.sh(mode)}")
   end
 
   # The command run as `gh`: GIT_STACK_GH when set, for the tests' stand-in.
@@ -34,7 +34,7 @@ module GitStack
   end
 
   def self.gh_available?
-    system("#{sh(gh_command)} --version >/dev/null 2>&1")
+    system("#{Git.sh(gh_command)} --version >/dev/null 2>&1")
     $? == 0
   end
 

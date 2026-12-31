@@ -6,10 +6,10 @@ module GitStack
   # Counted from the recorded base. Without that, a branch just created on a parent
   # that then lands would be dropped before its first commit.
   def self.own_base(branch, ref)
-    tip = branch_ref(branch)
+    tip = Branches.ref(branch)
     base = get_base(branch)
-    base = git_out("merge-base #{tip} #{sh(ref)}") if base.empty? || !git_ok("merge-base --is-ancestor #{sh(base)} #{tip}")
-    return "" if base.empty? || git_out("rev-list --count #{sh(base)}..#{tip}") == "0"
+    base = Git.out("merge-base #{tip} #{Git.sh(ref)}") if base.empty? || !Git.ok?("merge-base --is-ancestor #{Git.sh(base)} #{tip}")
+    return "" if base.empty? || Git.out("rev-list --count #{Git.sh(base)}..#{tip}") == "0"
 
     base
   end
@@ -24,26 +24,26 @@ module GitStack
     base = own_base(branch, ref)
     return "" if base.empty?
 
-    tip = branch_ref(branch)
+    tip = Branches.ref(branch)
     if ahead == 0
       # A standby branch moved up to its trunk by hand looks the same, its base being
       # older. A merge commit leaves the branch off the trunk's own line; moving up
       # puts it on that line.
-      line = Rows.unpack(git_out("rev-list --first-parent #{sh(base)}..#{sh(ref)}"))
-      return line.include?(git_out("rev-parse #{tip}")) ? "" : "all"
+      line = Rows.unpack(Git.out("rev-list --first-parent #{Git.sh(base)}..#{Git.sh(ref)}"))
+      return line.include?(Git.out("rev-parse #{tip}")) ? "" : "all"
     end
     # Commits that cancel out, or change nothing, would pass both tests below.
-    return "" if git_ok("diff --quiet #{sh(base)} #{tip}")
+    return "" if Git.ok?("diff --quiet #{Git.sh(base)} #{tip}")
 
     # Squash merge: merging the branch again would change nothing. Lost once the
     # trunk edits the same lines, which is what the patch-ids below survive.
-    merged = Rows.unpack(git_out("merge-tree --write-tree #{sh(ref)} #{tip}"))
-    return "all" if !merged.empty? && merged[0] == git_out("rev-parse #{sh("#{ref}^{tree}")}")
+    merged = Rows.unpack(Git.out("merge-tree --write-tree #{Git.sh(ref)} #{tip}"))
+    return "all" if !merged.empty? && merged[0] == Git.out("rev-parse #{Git.sh("#{ref}^{tree}")}")
 
     # `git cherry` passes over merge commits, so it cannot vouch for a range with one.
-    return "" unless git_out("rev-list --merges --count #{sh(base)}..#{tip}") == "0"
+    return "" unless Git.out("rev-list --merges --count #{Git.sh(base)}..#{tip}") == "0"
 
-    own = Rows.unpack(git_out("cherry #{sh(ref)} #{tip} #{sh(base)}"))
+    own = Rows.unpack(Git.out("cherry #{Git.sh(ref)} #{tip} #{Git.sh(base)}"))
     !own.empty? && own.all? { |line| line.start_with?("- ") } ? "own" : ""
   end
 

@@ -8,7 +8,7 @@ module GitStack
     # It has never touched the network, so unlike `sync` it does not fetch.
     class Restack < Command
       def run
-        original = GitStack.current_branch
+        original = Head.branch
         topology = Repository.load_topology(Trunks.load)
         root = topology.stack_root(original)
         workspace = Workspace.new(topology, Worktrees.load(original), TrunkRefs.load(topology.trunks), original)
@@ -20,7 +20,7 @@ module GitStack
         info "restacking stack rooted at #{cyan(root)}"
         skipped = restacker.restack(root)
 
-        GitStack.return_home!(original, "restack")
+        Head.return_to!(original, "restack")
         GitStack.report_skipped!(skipped, "restack")
         info green("done.")
         nil

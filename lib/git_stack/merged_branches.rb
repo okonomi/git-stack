@@ -36,7 +36,7 @@ module GitStack
             seen[below] = true
             # In the trunk already, it is a standby branch, not one that landed.
             if GitStack.ahead_behind(ref, below)[1] > 0 && !GitStack.own_base(below, ref).empty? &&
-               GitStack.git_ok("merge-base --is-ancestor #{GitStack.branch_ref(below)} #{GitStack.branch_ref(branch)}")
+               Git.ok?("merge-base --is-ancestor #{Branches.ref(below)} #{Branches.ref(branch)}")
               merged[below] = part
             end
             below = @topology.parent_of(below)
@@ -74,7 +74,7 @@ module GitStack
           GitStack.untrack!(branch)
           above[branch] = parent
           homes[branch] = anchor.empty? ? parent : anchor
-          Output.info "'#{branch}': already in '#{GitStack.ref_label(@trunk_refs.ref_of(trunk))}'; dropped it from the stack"
+          Output.info "'#{branch}': already in '#{Branches.label(@trunk_refs.ref_of(trunk))}'; dropped it from the stack"
         end
       end
       homes
@@ -84,7 +84,7 @@ module GitStack
     # commit the trunk lacks, and an upstream that is gone. Not dropped, since a
     # remote branch can be deleted for other reasons.
     def note_finished(roots)
-      rows = Rows.unpack(GitStack.git_out("for-each-ref --format='%(refname)%09%(upstream:track)' refs/heads/"))
+      rows = Rows.unpack(Git.out("for-each-ref --format='%(refname)%09%(upstream:track)' refs/heads/"))
       gone = rows.select { |row| Rows.field(row, 1) == "[gone]" }.map { |row| Rows.field(row, 0).delete_prefix("refs/heads/") }
       return nil if gone.empty?
 

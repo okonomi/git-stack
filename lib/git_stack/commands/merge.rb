@@ -11,7 +11,7 @@ module GitStack
     # since.
     class Merge < Command
       def run
-        branch = GitStack.current_branch
+        branch = Head.branch
         path = github_path_to(branch)
         refuse_unpushed!(path)
 
@@ -45,7 +45,7 @@ module GitStack
 
       def refuse_unpushed!(path)
         path.each do |name|
-          tip = GitStack.git_out("rev-parse #{GitStack.branch_ref(name)}")
+          tip = Git.out("rev-parse #{Branches.ref(name)}")
           die("'#{name}' has commits git-stack has not pushed; run '#{PROG} submit' first") unless tip == GitStack.get_pushed(name)
         end
         nil
@@ -53,8 +53,8 @@ module GitStack
 
       # Returns the status GitHub answers with.
       def ask_to_merge!(number, branch)
-        out = GitStack.gh_api("-X PUT #{GH_REPO}/pulls/#{number}/merge-async -f #{GitStack.sh("sha=#{GitStack.get_pushed(branch)}")} " \
-                              "--jq #{GitStack.sh(".status + \"\\t\" + (.details.message // \"\")")}")
+        out = GitStack.gh_api("-X PUT #{GH_REPO}/pulls/#{number}/merge-async -f #{Git.sh("sha=#{GitStack.get_pushed(branch)}")} " \
+                              "--jq #{Git.sh(".status + \"\\t\" + (.details.message // \"\")")}")
         status = Rows.field(out, 0)
         die("GitHub refused to merge ##{number}: #{Rows.field(out, 1)}") if status == "failed"
         status

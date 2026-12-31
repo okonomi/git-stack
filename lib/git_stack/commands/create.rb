@@ -15,7 +15,7 @@ module GitStack
 
       def run
         die("usage: #{PROG} create <branch-name> [parent]") if @name.empty?
-        die("branch '#{@name}' already exists") if GitStack.branch_name_taken?(@name)
+        die("branch '#{@name}' already exists") if Branches.name_taken?(@name)
 
         @below = branch_below
         # On an anchor the stack rests on the anchor's trunk; elsewhere the new branch
@@ -24,13 +24,13 @@ module GitStack
         parent = @on_anchor ? Trunks.load.containing(@below) : @below
         anchor = @on_anchor ? @below : GitStack.get_anchor(@below)
         refuse_fork!
-        mode = GitStack.git_out("config --get branch.#{GitStack.sh(@below)}.stackSync")
+        mode = Git.out("config --get branch.#{Git.sh(@below)}.stackSync")
         start = start_ref
 
         make_branch!(parent, start)
         join_anchor(anchor) unless anchor.empty?
         GitStack.set_sync_mode(@name, mode) unless mode.empty?
-        where = @on_anchor ? "#{cyan(parent)} (anchor #{cyan(@below)})" : cyan(GitStack.ref_label(start))
+        where = @on_anchor ? "#{cyan(parent)} (anchor #{cyan(@below)})" : cyan(Branches.label(start))
         info "created #{green(@name)} on top of #{where}"
         nil
       end
@@ -40,9 +40,9 @@ module GitStack
       # HEAD is read only when no parent is named, so that naming one works from a
       # detached HEAD.
       def branch_below
-        return GitStack.current_branch if @named_parent.empty?
+        return Head.branch if @named_parent.empty?
 
-        die("branch '#{@named_parent}' does not exist") unless GitStack.branch_ref_exists?(@named_parent)
+        die("branch '#{@named_parent}' does not exist") unless Branches.exist?(@named_parent)
         @named_parent
       end
 
@@ -72,12 +72,12 @@ module GitStack
         GitStack.set_parent(@name, parent)
         GitStack.record_tip_base(@name, start)
         # `--no-track`: git would make a remote start point the new branch's upstream.
-        from = @named_parent.empty? ? "" : " --no-track #{GitStack.sh(start)}"
-        err = GitStack.git_error("checkout -b #{GitStack.sh(@name)}#{from}")
+        from = @named_parent.empty? ? "" : " --no-track #{Git.sh(start)}"
+        err = Git.error("checkout -b #{Git.sh(@name)}#{from}")
         return nil if err.empty?
 
         GitStack.untrack!(@name)
-        die("failed to create branch '#{@name}'. #{GitStack.git_says(err)}")
+        die("failed to create branch '#{@name}'. #{Git.says(err)}")
         nil
       end
 

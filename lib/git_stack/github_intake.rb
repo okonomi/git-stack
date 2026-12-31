@@ -44,7 +44,7 @@ module GitStack
       pr = GitStack.gh_last_pr(@owner, branch)
       return leave_stack!(branch, parent, Rows.head(pr)) unless Rows.field(pr, 2).empty?
 
-      tip = GitStack.git_out("rev-parse --verify --quiet #{GitStack.sh("refs/remotes/#{@remote}/#{branch}")}")
+      tip = Git.out("rev-parse --verify --quiet #{Git.sh("refs/remotes/#{@remote}/#{branch}")}")
       if tip.empty?
         Output.info "warning: '#{@remote}/#{branch}' does not exist; leaving '#{branch}' as it is"
         return nil
@@ -87,13 +87,13 @@ module GitStack
 
     # Move `branch` to `tip`, its remote tip, and return "" or why it could not.
     def follow_remote!(branch, tip)
-      local = GitStack.git_out("rev-parse #{GitStack.branch_ref(branch)}")
+      local = Git.out("rev-parse #{Branches.ref(branch)}")
       return "" if local == tip
 
       # Safe to move only when nothing local would be lost: what git-stack last
       # pushed, or something the remote tip already contains.
       unless local == GitStack.get_pushed(branch) ||
-             GitStack.git_ok("merge-base --is-ancestor #{GitStack.sh(local)} #{GitStack.sh(tip)}")
+             Git.ok?("merge-base --is-ancestor #{Git.sh(local)} #{Git.sh(tip)}")
         return "it has commits not on '#{@remote}/#{branch}'; " \
                "run '#{PROG} submit' to push them, or reset it to '#{@remote}/#{branch}'"
       end
@@ -108,25 +108,25 @@ module GitStack
     def move_ref!(branch, sha, old)
       wt = @workspace.path_of(branch)
       if wt.empty?
-        return "" if GitStack.git_ok("update-ref #{GitStack.sh("refs/heads/#{branch}")} #{GitStack.sh(sha)} #{GitStack.sh(old)}")
+        return "" if Git.ok?("update-ref #{Git.sh("refs/heads/#{branch}")} #{Git.sh(sha)} #{Git.sh(old)}")
 
         return "its ref moved while this ran"
       end
       busy = GitStack.worktree_busy_reason(wt)
       return "its worktree '#{wt}' #{busy}" unless busy.empty?
 
-      err = GitStack.git_error("#{GitStack.worktree_at(wt)}reset --quiet --keep #{GitStack.sh(sha)}")
-      err.empty? ? "" : "resetting it in '#{wt}' failed. #{GitStack.git_says(err)}"
+      err = Git.error("#{GitStack.worktree_at(wt)}reset --quiet --keep #{Git.sh(sha)}")
+      err.empty? ? "" : "resetting it in '#{wt}' failed. #{Git.says(err)}"
     end
 
     # Re-record the base and the pushed SHA on the remote tip, or the next restack
     # would replay from a base GitHub's rebase left behind.
     def record_tip(branch, parent, tip)
-      GitStack.git_config_write("branch.#{GitStack.sh(branch)}.stackPushed #{GitStack.sh(tip)}")
+      Git.config_write("branch.#{Git.sh(branch)}.stackPushed #{Git.sh(tip)}")
       ref = @trunk_refs.ref_of(parent)
-      on_parent = GitStack.git_ok("merge-base --is-ancestor #{GitStack.sh(ref)} #{GitStack.sh(tip)}")
-      base = on_parent ? "rev-parse #{GitStack.sh(ref)}" : "merge-base #{GitStack.sh(ref)} #{GitStack.sh(tip)}"
-      GitStack.set_base(branch, GitStack.git_out(base))
+      on_parent = Git.ok?("merge-base --is-ancestor #{Git.sh(ref)} #{Git.sh(tip)}")
+      base = on_parent ? "rev-parse #{Git.sh(ref)}" : "merge-base #{Git.sh(ref)} #{Git.sh(tip)}"
+      GitStack.set_base(branch, Git.out(base))
       nil
     end
   end

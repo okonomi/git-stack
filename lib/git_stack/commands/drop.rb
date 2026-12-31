@@ -20,8 +20,8 @@ module GitStack
 
       def run
         # HEAD read once, for both the default branch and where to return.
-        @original = GitStack.current_branch_or_empty
-        @branch = @operand.empty? ? GitStack.require_branch(@original) : @operand
+        @original = Head.branch_or_empty
+        @branch = @operand.empty? ? Head.require_branch(@original) : @operand
         trunks = Trunks.load
         die("cannot drop trunk '#{@branch}'") if trunks.member?(@branch)
 
@@ -88,10 +88,10 @@ module GitStack
 
       def delete_ref!(parent)
         # The checked-out branch cannot be deleted.
-        GitStack.git_ok("checkout #{GitStack.sh(parent)}") if GitStack.current_branch_or_empty == @branch
-        # Bare: `branch -D` only sees branches (see `branch_ref`).
-        err = GitStack.git_error("branch -D #{GitStack.sh(@branch)}")
-        die("dropped '#{@branch}' but failed to delete its ref. #{GitStack.git_says(err)}") unless err.empty?
+        Git.ok?("checkout #{Git.sh(parent)}") if Head.branch_or_empty == @branch
+        # Bare: `branch -D` only sees branches (see `Branches.ref`).
+        err = Git.error("branch -D #{Git.sh(@branch)}")
+        die("dropped '#{@branch}' but failed to delete its ref. #{Git.says(err)}") unless err.empty?
         info "deleted branch #{green(@branch)}"
         nil
       end
@@ -100,10 +100,10 @@ module GitStack
       # `@original`, and `checkout` would then create it again from a remote's branch
       # of that name.
       def return_to_original
-        return nil if @original.empty? || @original == GitStack.current_branch_or_empty
-        return nil unless GitStack.branch_ref_exists?(@original)
+        return nil if @original.empty? || @original == Head.branch_or_empty
+        return nil unless Branches.exist?(@original)
 
-        GitStack.git_ok("checkout #{GitStack.sh(@original)}")
+        Git.ok?("checkout #{Git.sh(@original)}")
         nil
       end
     end

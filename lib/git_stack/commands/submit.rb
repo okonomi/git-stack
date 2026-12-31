@@ -12,7 +12,7 @@ module GitStack
     # the command with nothing pushed.
     class Submit < Command
       def run
-        branch = GitStack.current_branch
+        branch = Head.branch
         trunks = Trunks.load
         if trunks.member?(branch) || GitStack.configured_anchors.include?(branch)
           die("'#{branch}' is not in a stack; check out a branch of the stack to submit")
@@ -49,7 +49,7 @@ module GitStack
       # commits, and the stack above it could not chain past the gap.
       def check_github_ready!(branches)
         die("github mode needs the GitHub CLI; install gh (https://cli.github.com) and run 'gh auth login'") unless GitStack.gh_available?
-        empty = branches.find { |name| GitStack.git_out("rev-list --count #{own_range(name)}") == "0" }
+        empty = branches.find { |name| Git.out("rev-list --count #{own_range(name)}") == "0" }
         die("'#{empty}' has no commits of its own; GitHub cannot open a pull request for it") unless empty.nil?
         nil
       end
@@ -81,7 +81,7 @@ module GitStack
       # "<parent>..<branch>" as quoted revs: the commits `branch` adds over the parent
       # it is restacked onto (see `TrunkRefs#ref_of`).
       def own_range(branch)
-        "#{GitStack.sh(@trunk_refs.ref_of(@topology.parent_of(branch)))}..#{GitStack.branch_ref(branch)}"
+        "#{Git.sh(@trunk_refs.ref_of(@topology.parent_of(branch)))}..#{Branches.ref(branch)}"
       end
     end
   end
