@@ -17,12 +17,12 @@ module GitStack
     # upstream is still a better base than giving up. Remote "." is this repository,
     # with nothing to fetch.
     def fetch_trunks(rows)
-      remotes = rows.map { |row| GitStack.tab_field(row, 2) }
+      remotes = rows.map { |row| Rows.field(row, 2) }
       remotes.reject { |remote| remote.empty? || remote == "." }.uniq.each do |remote|
-        GitStack.info "fetching #{GitStack.cyan(remote)}"
+        Output.info "fetching #{Output.cyan(remote)}"
         err = GitStack.git_error("fetch --quiet #{GitStack.sh(remote)}")
         @results[remote] = err.empty? ? "ok" : "failed"
-        GitStack.info "warning: fetching '#{remote}' failed; using what was fetched last. #{GitStack.git_says(err)}" unless err.empty?
+        Output.info "warning: fetching '#{remote}' failed; using what was fetched last. #{GitStack.git_says(err)}" unless err.empty?
       end
       nil
     end
@@ -30,7 +30,7 @@ module GitStack
     # Fetch `remote` unless that was already tried, and say whether it worked.
     def fetch_once(remote)
       unless @results.key?(remote)
-        GitStack.info "fetching #{GitStack.cyan(remote)}"
+        Output.info "fetching #{Output.cyan(remote)}"
         @results[remote] = GitStack.git_ok("fetch --quiet #{GitStack.sh(remote)}") ? "ok" : "failed"
       end
       @results[remote] == "ok"

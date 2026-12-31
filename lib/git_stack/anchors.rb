@@ -62,7 +62,7 @@ module GitStack
     set_anchors(live)
     anchors.reject { |anchor| live.include?(anchor) }.each do |gone|
       release_anchor(gone)
-      info "anchor '#{gone}' no longer exists; unregistered it (its stacks stay on the trunk)"
+      Output.info "anchor '#{gone}' no longer exists; unregistered it (its stacks stay on the trunk)"
     end
     nil
   end
@@ -81,7 +81,7 @@ module GitStack
   def self.refuse_anchor_parent!(candidate)
     return nil unless configured_anchors.include?(candidate)
 
-    die("'#{candidate}' is an anchor, not a stack branch; check it out and run '#{PROG} create <name>' on it instead")
+    Output.die("'#{candidate}' is an anchor, not a stack branch; check it out and run '#{PROG} create <name>' on it instead")
     nil
   end
 
@@ -90,7 +90,7 @@ module GitStack
   def self.refuse_anchor_child!(branch, action)
     return nil unless configured_anchors.include?(branch)
 
-    die("cannot #{action} anchor '#{branch}'; to make it a stack branch, run '#{PROG} unanchor #{branch}' first")
+    Output.die("cannot #{action} anchor '#{branch}'; to make it a stack branch, run '#{PROG} unanchor #{branch}' first")
     nil
   end
 end

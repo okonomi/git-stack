@@ -70,7 +70,7 @@ module GitStack
         # often moved to the remote's trunk while the local one lags behind.
         known = ["refs/heads/#{parent}"]
         GitStack.upstream_rows([parent]).each do |row|
-          up = GitStack.tab_field(row, 1)
+          up = Rows.field(row, 1)
           known << up if GitStack.git_ok("rev-parse --verify --quiet #{GitStack.sh(up)}")
         end
         own = GitStack.git_out("rev-list --count #{GitStack.branch_ref(name)} --not #{known.map { |ref| GitStack.sh(ref) }.join(" ")}")

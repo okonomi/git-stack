@@ -40,14 +40,14 @@ module GitStack
 
         if @heal_orphans && @topology.parent_missing?(branch)
           trunk = @topology.trunks.containing(branch)
-          GitStack.info "'#{branch}': parent '#{parent}' no longer exists; reparenting onto trunk '#{trunk}'"
-          GitStack.die("failed to reparent '#{branch}'") unless GitStack.set_parent(branch, trunk)
+          Output.info "'#{branch}': parent '#{parent}' no longer exists; reparenting onto trunk '#{trunk}'"
+          Output.die("failed to reparent '#{branch}'") unless GitStack.set_parent(branch, trunk)
           parent = trunk
         end
 
         # Pre-order, so a parent's verdict is in before its children are reached.
         if blocked.key?(parent)
-          GitStack.info "warning: skipping '#{branch}': its parent '#{parent}' was skipped"
+          Output.info "warning: skipping '#{branch}': its parent '#{parent}' was skipped"
           blocked[branch] = true
           skipped = "#{skipped}#{branch}\n"
           next
@@ -63,7 +63,7 @@ module GitStack
             wt = @worktrees.holder_of(branch)
             busy = wt.empty? ? "" : GitStack.worktree_busy_reason(wt)
             unless busy.empty?
-              GitStack.info "warning: skipping '#{branch}': its worktree '#{wt}' #{busy}"
+              Output.info "warning: skipping '#{branch}': its worktree '#{wt}' #{busy}"
               blocked[branch] = true
               skipped = "#{skipped}#{branch}\n"
               next
@@ -109,7 +109,7 @@ module GitStack
           moving[branch] = true
           next unless @worktrees.holder_of(branch).empty?
 
-          GitStack.die("this worktree has uncommitted changes, and '#{@verb}' would rebase '#{branch}' in it.\n" \
+          Output.die("this worktree has uncommitted changes, and '#{@verb}' would rebase '#{branch}' in it.\n" \
               "Commit or stash them, then re-run '#{PROG} #{@verb}'. No branch has been rebased.")
         end
       end

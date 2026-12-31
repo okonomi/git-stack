@@ -27,6 +27,7 @@ require "set"
 
 require_relative "git_stack/version"
 require_relative "git_stack/output"
+require_relative "git_stack/rows"
 require_relative "git_stack/git"
 require_relative "git_stack/trunks"
 require_relative "git_stack/trunk_refs"

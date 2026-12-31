@@ -14,10 +14,10 @@ module GitStack
     out = `err=$(mktemp) || exit 1; #{sh(gh_command)} api #{args} 2>"$err"; rc=$?; [ $rc = 0 ] || cat "$err"; rm -f "$err"; exit $rc`
     return out.strip if $? == 0
 
-    lines = unpack_lines(out)
+    lines = Rows.unpack(out)
     reasons = lines.select { |line| line.start_with?("gh: ") }
     reasons = lines if reasons.empty?
-    die("gh api failed: #{reasons.empty? ? args : reasons[reasons.length - 1].strip}")
+    Output.die("gh api failed: #{reasons.empty? ? args : reasons[reasons.length - 1].strip}")
     ""
   end
 
@@ -27,7 +27,7 @@ module GitStack
   def self.gh_open_pr(owner, branch)
     out = gh_api("-X GET #{GH_REPO}/pulls -f #{sh("head=#{owner}:#{branch}")} -f state=open " \
                  "--jq #{sh(".[] | \"\\(.number)\\t\\(.base.ref)\"")}")
-    lines = unpack_lines(out)
+    lines = Rows.unpack(out)
     lines.empty? ? "" : lines[0]
   end
 
@@ -35,7 +35,7 @@ module GitStack
   # commit gives its subject and body, several give the branch name and their
   # subjects. `range` is "<parent>..<branch>" as revs.
   def self.pr_fill_title(branch, range)
-    subjects = unpack_lines(git_out("log --reverse --format=%s #{range}"))
+    subjects = Rows.unpack(git_out("log --reverse --format=%s #{range}"))
     subjects.length == 1 ? subjects[0] : branch
   end
 
@@ -46,15 +46,15 @@ module GitStack
   # counts only a last paragraph made of them, so a "Key: value" line elsewhere
   # stays.
   def self.pr_fill_body(range)
-    subjects = unpack_lines(git_out("log --reverse --format=%s #{range}"))
+    subjects = Rows.unpack(git_out("log --reverse --format=%s #{range}"))
     return subjects.map { |subject| "- #{subject}" }.join("\n") if subjects.length != 1
 
     body = git_out("log -1 --format=%b #{range}")
-    trailers = unpack_lines(git_out("log -1 #{sh("--format=%(trailers:only,unfold)")} #{range}"))
+    trailers = Rows.unpack(git_out("log -1 #{sh("--format=%(trailers:only,unfold)")} #{range}"))
     return body if trailers.empty?
 
     paragraphs = body.split("\n\n")
-    last = unpack_lines(paragraphs[paragraphs.length - 1])
+    last = Rows.unpack(paragraphs[paragraphs.length - 1])
     return body unless last.reject { |line| trailers.include?(line.strip) }.empty?
 
     paragraphs[0...(paragraphs.length - 1)].join("\n\n").strip
@@ -69,14 +69,14 @@ module GitStack
     if found.empty?
       number = gh_api("-X POST #{GH_REPO}/pulls -f #{sh("head=#{branch}")} -f #{sh("base=#{parent}")} " \
                       "-f #{sh("title=#{pr_fill_title(branch, range)}")} -f #{sh("body=#{pr_fill_body(range)}")} --jq .number")
-      info "opened ##{number} for #{cyan(branch)} onto #{cyan(parent)}"
+      Output.info "opened ##{number} for #{Output.cyan(branch)} onto #{Output.cyan(parent)}"
       return number
     end
 
-    number = tab_head(found)
-    if tab_tail(found) != parent
+    number = Rows.head(found)
+    if Rows.tail(found) != parent
       gh_api("-X PATCH #{GH_REPO}/pulls/#{number} -f #{sh("base=#{parent}")} --jq .number")
-      info "retargeted ##{number} (#{cyan(branch)}) onto #{cyan(parent)}"
+      Output.info "retargeted ##{number} (#{Output.cyan(branch)}) onto #{Output.cyan(parent)}"
     end
     number
   end
@@ -99,24 +99,24 @@ module GitStack
 
       fields = numbers.map { |number| " -F #{sh("pull_requests[]=#{number}")}" }.join("")
       stack = gh_api("-X POST #{GH_REPO}/stacks#{fields} --jq .number")
-      info "created GitHub stack ##{stack}: #{pr_list(numbers)}"
+      Output.info "created GitHub stack ##{stack}: #{pr_list(numbers)}"
       return nil
     end
 
-    have = unpack_lines(gh_api("#{GH_REPO}/stacks/#{stack} " \
-                               "--jq #{sh(".pull_requests[] | select(.state == \"open\") | .number")}"))
+    have = Rows.unpack(gh_api("#{GH_REPO}/stacks/#{stack} " \
+                              "--jq #{sh(".pull_requests[] | select(.state == \"open\") | .number")}"))
     return nil if have == numbers
 
     if have.length < numbers.length && numbers[0...have.length] == have
       rest = numbers[have.length..-1]
       fields = rest.map { |number| " -F #{sh("pull_requests[]=#{number}")}" }.join("")
       gh_api("-X POST #{GH_REPO}/stacks/#{stack}/add#{fields} --jq .number")
-      info "added #{pr_list(rest)} to GitHub stack ##{stack}"
+      Output.info "added #{pr_list(rest)} to GitHub stack ##{stack}"
       return nil
     end
 
-    info "warning: GitHub stack ##{stack} holds #{pr_list(have)}, but this stack is #{pr_list(numbers)}; " \
-         "leaving it as it is -- fix it on github.com, or run '#{PROG} mode local'"
+    Output.info "warning: GitHub stack ##{stack} holds #{pr_list(have)}, but this stack is #{pr_list(numbers)}; " \
+                "leaving it as it is -- fix it on github.com, or run '#{PROG} mode local'"
     nil
   end
 
@@ -125,7 +125,7 @@ module GitStack
   def self.gh_last_pr(owner, branch)
     out = gh_api("-X GET #{GH_REPO}/pulls -f #{sh("head=#{owner}:#{branch}")} -f state=all " \
                  "--jq #{sh(".[] | \"\\(.number)\\t\\(.state)\\t\\(.merged_at // \"\")\"")}")
-    lines = unpack_lines(out)
+    lines = Rows.unpack(out)
     lines.empty? ? "" : lines[0]
   end
 
@@ -137,11 +137,11 @@ module GitStack
   def self.follow_trunk_upstream_for_github
     if git_out("config --get stack.trunkUpstream").empty?
       git_config_write("stack.trunkUpstream true")
-      info "set stack.trunkUpstream to true, so github stacks follow the trunk GitHub merges into " \
-           "(this applies to every stack in the repository)"
+      Output.info "set stack.trunkUpstream to true, so github stacks follow the trunk GitHub merges into " \
+                  "(this applies to every stack in the repository)"
     elsif !trunk_upstream_enabled?
-      info "warning: stack.trunkUpstream is false, so this stack restacks onto the local trunk, " \
-           "not the one GitHub merges into; unset it to follow the remote"
+      Output.info "warning: stack.trunkUpstream is false, so this stack restacks onto the local trunk, " \
+                  "not the one GitHub merges into; unset it to follow the remote"
     end
     nil
   end
@@ -154,17 +154,17 @@ module GitStack
     found = members.map { |name| gh_open_pr(owner, name) }
     count = found.index { |row| row.empty? }
     count = found.length if count.nil?
-    numbers = found[0...count].map { |row| tab_head(row) }
+    numbers = found[0...count].map { |row| Rows.head(row) }
     numbers.each_with_index do |number, i|
       parent = topology.parent_of(members[i])
-      next if tab_tail(found[i]) == parent
+      next if Rows.tail(found[i]) == parent
 
       gh_api("-X PATCH #{GH_REPO}/pulls/#{number} -f #{sh("base=#{parent}")} --jq .number")
-      info "retargeted ##{number} (#{cyan(members[i])}) onto #{cyan(parent)}"
+      Output.info "retargeted ##{number} (#{Output.cyan(members[i])}) onto #{Output.cyan(parent)}"
     end
     github_stack!(numbers) unless numbers.empty?
     left = members.length - count
-    info "#{left} branch(es) have no pull request yet; '#{PROG} submit' opens them" if left > 0
+    Output.info "#{left} branch(es) have no pull request yet; '#{PROG} submit' opens them" if left > 0
     nil
   end
 end

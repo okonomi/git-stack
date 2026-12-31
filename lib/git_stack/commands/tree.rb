@@ -153,7 +153,7 @@ module GitStack
         return bold(green(branch)) if branch == @cur
         return branch if default_code.empty?
 
-        GitStack.paint(default_code, branch)
+        Output.paint(default_code, branch)
       end
     end
   end

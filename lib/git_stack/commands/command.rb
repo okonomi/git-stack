@@ -2,9 +2,9 @@
 
 module GitStack
   module Commands
-    # The parent of every command. It lends them the functions that print, under
-    # their short names, and nothing else: any other module function is called as
-    # `GitStack.<name>`, so what a command relies on shows at the call.
+    # The parent of every command. It lends them what `Output` prints with, under
+    # short names, and nothing else: any other function is called with the name it
+    # belongs to in front, so what a command relies on shows at the call.
     #
     # A subclass reads its arguments in `initialize` and does everything else from
     # `run`.
@@ -15,33 +15,33 @@ module GitStack
       end
 
       def info(msg)
-        GitStack.info(msg)
+        Output.info(msg)
         nil
       end
 
       def die(msg)
-        GitStack.die(msg)
+        Output.die(msg)
         nil
       end
 
       def bold(text)
-        GitStack.bold(text)
+        Output.bold(text)
       end
 
       def green(text)
-        GitStack.green(text)
+        Output.green(text)
       end
 
       def cyan(text)
-        GitStack.cyan(text)
+        Output.cyan(text)
       end
 
       def yellow(text)
-        GitStack.yellow(text)
+        Output.yellow(text)
       end
 
       def dim(text)
-        GitStack.dim(text)
+        Output.dim(text)
       end
     end
   end

@@ -67,7 +67,7 @@ module GitStack
       when "version"              then Commands::Version.new(rest).run
       when "help"                 then Commands::Help.new(rest).run
       else
-        GitStack.die("unknown command '#{cmd}' (try '#{PROG} help')")
+        Output.die("unknown command '#{cmd}' (try '#{PROG} help')")
       end
       # Explicit nil: the `case`'s mixed branch types would widen to untyped.
       nil
@@ -77,8 +77,8 @@ module GitStack
 
     # The command that accepts `flag`, or "".
     def flag_owner(flag)
-      row = COMMAND_FLAGS.find { |r| GitStack.tab_head(r) == flag }
-      row.nil? ? "" : GitStack.tab_tail(row)
+      row = COMMAND_FLAGS.find { |r| Rows.head(r) == flag }
+      row.nil? ? "" : Rows.tail(row)
     end
 
     def command_flag?(arg)
@@ -114,20 +114,20 @@ module GitStack
     # wording, since to the user it is the same mistake.
     def validate_args!(cmd, args)
       max = max_operands(cmd)
-      GitStack.die("unknown command '#{cmd}' (try '#{PROG} help')") if max == UNKNOWN_COMMAND
+      Output.die("unknown command '#{cmd}' (try '#{PROG} help')") if max == UNKNOWN_COMMAND
 
       args.each do |arg|
         owner = flag_owner(arg)
-        GitStack.die("invalid option: #{arg}") if !owner.empty? && owner != cmd
+        Output.die("invalid option: #{arg}") if !owner.empty? && owner != cmd
       end
       return nil if max < 0
 
       operands = args.reject { |a| !GitStack.operand?(a) }
       return nil if operands.length <= max
 
-      GitStack.die("'#{cmd}' takes no arguments") if max == 0
+      Output.die("'#{cmd}' takes no arguments") if max == 0
 
-      GitStack.die("'#{cmd}' takes at most #{max == 1 ? "one argument" : "#{max} arguments"}")
+      Output.die("'#{cmd}' takes at most #{max == 1 ? "one argument" : "#{max} arguments"}")
       nil
     end
 
@@ -145,10 +145,10 @@ module GitStack
       begin
         parser.parse!(argv)
       rescue OptionParser::ParseError => e
-        GitStack.die(e.message)
+        Output.die(e.message)
       end
       leftover = argv.find { |arg| arg.start_with?("-") }
-      GitStack.die("invalid option: #{leftover}") unless leftover.nil?
+      Output.die("invalid option: #{leftover}") unless leftover.nil?
       cmd
     end
   end

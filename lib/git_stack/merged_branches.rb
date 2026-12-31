@@ -74,7 +74,7 @@ module GitStack
           GitStack.untrack!(branch)
           above[branch] = parent
           homes[branch] = anchor.empty? ? parent : anchor
-          GitStack.info "'#{branch}': already in '#{GitStack.ref_label(@trunk_refs.ref_of(trunk))}'; dropped it from the stack"
+          Output.info "'#{branch}': already in '#{GitStack.ref_label(@trunk_refs.ref_of(trunk))}'; dropped it from the stack"
         end
       end
       homes
@@ -84,8 +84,8 @@ module GitStack
     # commit the trunk lacks, and an upstream that is gone. Not dropped, since a
     # remote branch can be deleted for other reasons.
     def note_finished(roots)
-      rows = GitStack.unpack_lines(GitStack.git_out("for-each-ref --format='%(refname)%09%(upstream:track)' refs/heads/"))
-      gone = rows.select { |row| GitStack.tab_field(row, 1) == "[gone]" }.map { |row| GitStack.tab_field(row, 0).delete_prefix("refs/heads/") }
+      rows = Rows.unpack(GitStack.git_out("for-each-ref --format='%(refname)%09%(upstream:track)' refs/heads/"))
+      gone = rows.select { |row| Rows.field(row, 1) == "[gone]" }.map { |row| Rows.field(row, 0).delete_prefix("refs/heads/") }
       return nil if gone.empty?
 
       roots.each do |root|
@@ -93,8 +93,8 @@ module GitStack
           next if !gone.include?(branch) || @topology.trunk?(branch)
           next unless GitStack.ahead_behind(@trunk_refs.ref_of(landing_trunk(branch)), branch)[1] == 0
 
-          GitStack.info "note: '#{branch}' has no commits of its own and its upstream is gone; " \
-                        "if it is finished, run '#{PROG} drop #{branch} --delete'"
+          Output.info "note: '#{branch}' has no commits of its own and its upstream is gone; " \
+                      "if it is finished, run '#{PROG} drop #{branch} --delete'"
         end
       end
       nil

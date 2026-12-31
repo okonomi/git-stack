@@ -10,7 +10,7 @@ module GitStack
   #
   #   @parents   branch -> recorded parent           (config scan, trunks dropped)
   #   @branches  the set of existing local branches
-  #   @children  parent -> "<child>\n<child>\n..."    (packed, see pack_lines)
+  #   @children  parent -> "<child>\n<child>\n..."    (packed, see Rows.pack)
   class Topology
     attr_reader :trunks
 
@@ -41,7 +41,7 @@ module GitStack
     #     (#73). `--get-regexp` prints the key plus one space for an empty value,
     #     so without the strip it parsed differently on the last line.
     def load(scan)
-      GitStack.unpack_lines(scan).each do |line|
+      Rows.unpack(scan).each do |line|
         space = line.index(" ")
         next if space.nil?
 
@@ -94,7 +94,7 @@ module GitStack
       row = @children[branch]
       return [] if row.nil?
 
-      GitStack.unpack_lines(row.to_s).sort
+      Rows.unpack(row.to_s).sort
     end
 
     # The only view the snapshot gets of the parent index.
@@ -111,11 +111,11 @@ module GitStack
     # Readers for one `order` line. A tab-less line answers "" (and depth 0), which
     # callers skip.
     def order_line_branch(line)
-      GitStack.tab_tail(line)
+      Rows.tail(line)
     end
 
     def order_line_depth(line)
-      GitStack.tab_head(line).to_i
+      Rows.head(line).to_i
     end
 
     # `order` without depths, for callers that traverse but never render. Decoded
@@ -146,7 +146,7 @@ module GitStack
       return acc if row.nil?
 
       # `.to_s`: see children_of.
-      GitStack.unpack_lines(row.to_s).sort.each do |child|
+      Rows.unpack(row.to_s).sort.each do |child|
         acc = walk_order(child, depth + 1, visited, acc)
       end
       acc
@@ -306,9 +306,9 @@ module GitStack
 
     # `verb` words the cycle error for the calling command.
     def validate_new_parent!(branch, candidate, verb)
-      GitStack.die("branch '#{candidate}' does not exist") unless branch?(candidate)
-      GitStack.die("a branch cannot be its own parent") if candidate == branch
-      GitStack.die("'#{candidate}' is downstream of '#{branch}'; #{verb} would create a cycle") if would_cycle?(branch, candidate)
+      Output.die("branch '#{candidate}' does not exist") unless branch?(candidate)
+      Output.die("a branch cannot be its own parent") if candidate == branch
+      Output.die("'#{candidate}' is downstream of '#{branch}'; #{verb} would create a cycle") if would_cycle?(branch, candidate)
       nil
     end
   end

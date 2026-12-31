@@ -52,7 +52,7 @@ module GitStack
   # commands that would sidestep the stack, so they are left out -- here for a git too
   # old to know `GIT_ADVICE`.
   def self.git_says(err)
-    lines = unpack_lines(err).reject { |line| line.start_with?("hint:") }
+    lines = Rows.unpack(err).reject { |line| line.start_with?("hint:") }
     "git says:\n#{lines.map { |line| "    #{line}" }.join("\n")}"
   end
 
@@ -71,7 +71,7 @@ module GitStack
   # reads the same under CRuby and Spinel.
   def self.git_scan(subcmd, empty_ok)
     out = `git #{subcmd} 2>/dev/null`
-    die("scan failed: git #{subcmd}") unless $? == 0 || empty_ok
+    Output.die("scan failed: git #{subcmd}") unless $? == 0 || empty_ok
     out.strip
   end
 
@@ -102,23 +102,23 @@ module GitStack
 
       # Any other reason (a read-only `.git`, as under a sandbox) leaves no lock to
       # wait for, and naming one would send the user after a file that is not there.
-      die("cannot write git config: #{err.strip.delete_prefix("error: ")}") unless err.include?("File exists")
+      Output.die("cannot write git config: #{err.strip.delete_prefix("error: ")}") unless err.include?("File exists")
 
       tries += 1
     end
     lock = "#{git_out("rev-parse --path-format=absolute --git-common-dir")}/config.lock"
-    die("git config is locked by '#{lock}'.\n" \
-        "If no git command is running, a killed one left it behind; remove it and re-run.")
+    Output.die("git config is locked by '#{lock}'.\n" \
+               "If no git command is running, a killed one left it behind; remove it and re-run.")
     false
   end
 
   # A bare name, not `branch_ref`, which would detach HEAD (see there).
   def self.checkout!(branch)
-    die("failed to check out '#{branch}'") unless git_run("checkout #{sh(branch)}")
+    Output.die("failed to check out '#{branch}'") unless git_run("checkout #{sh(branch)}")
   end
 
   def self.require_repo
-    die("not a git repository") unless git_ok("rev-parse --git-dir")
+    Output.die("not a git repository") unless git_ok("rev-parse --git-dir")
   end
 
   # The current branch, or "" when detached.
@@ -174,9 +174,9 @@ module GitStack
 
     # A rebase detaches HEAD, so a re-run before the conflict is dealt with lands here.
     if worktree_path_exists?(".", "rebase-merge") || worktree_path_exists?(".", "rebase-apply")
-      die("a rebase is in progress; finish it with 'git rebase --continue' or drop it with 'git rebase --abort' first")
+      Output.die("a rebase is in progress; finish it with 'git rebase --continue' or drop it with 'git rebase --abort' first")
     end
-    die("you are in 'detached HEAD' state; check out a branch first")
+    Output.die("you are in 'detached HEAD' state; check out a branch first")
     head
   end
 
@@ -198,7 +198,7 @@ module GitStack
   # present.
   def self.branch_ref_exists?(name)
     rows = git_out("for-each-ref --format='%(refname)' #{branch_ref(name)}")
-    unpack_lines(rows).include?("refs/heads/#{name}")
+    Rows.unpack(rows).include?("refs/heads/#{name}")
   end
 
   # [behind, ahead] of `branch` relative to `onto`, a full ref (see

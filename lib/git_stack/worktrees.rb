@@ -21,7 +21,7 @@ module GitStack
     def self.other_checkouts(here)
       held = {}
       path = ""
-      GitStack.unpack_lines(GitStack.git_out("worktree list --porcelain")).each do |line|
+      Rows.unpack(GitStack.git_out("worktree list --porcelain")).each do |line|
         if line.start_with?("worktree ")
           path = line.delete_prefix("worktree ")
         else
@@ -103,8 +103,8 @@ module GitStack
   def self.worktree_busy_reason(path)
     return "is missing (see 'git worktree prune')" unless git_ok("-C #{sh(path)} rev-parse --git-dir")
 
-    marker = IN_PROGRESS_MARKERS.find { |row| worktree_path_exists?(path, tab_head(row)) }
-    return "has #{tab_tail(marker)} in progress" unless marker.nil?
+    marker = IN_PROGRESS_MARKERS.find { |row| worktree_path_exists?(path, Rows.head(row)) }
+    return "has #{Rows.tail(marker)} in progress" unless marker.nil?
 
     dirty = git_out("--no-optional-locks -C #{sh(path)} status --porcelain --untracked-files=no")
     return "has uncommitted changes" unless dirty.empty?

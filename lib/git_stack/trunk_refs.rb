@@ -20,12 +20,12 @@ module GitStack
     def self.present_upstreams(rows)
       upstreams = {}
       rows.each do |row|
-        trunk = GitStack.tab_field(row, 0)
-        up = GitStack.tab_field(row, 1)
+        trunk = Rows.field(row, 0)
+        up = Rows.field(row, 1)
         if GitStack.git_ok("rev-parse --verify --quiet #{GitStack.sh(up)}")
           upstreams[trunk] = up
         else
-          GitStack.info "warning: trunk '#{trunk}' has no '#{GitStack.ref_label(up)}' yet; using the local branch"
+          Output.info "warning: trunk '#{trunk}' has no '#{GitStack.ref_label(up)}' yet; using the local branch"
         end
       end
       upstreams

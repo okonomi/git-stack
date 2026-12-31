@@ -33,7 +33,7 @@ module GitStack
   def self.record_reparent_base(branch, parent)
     base = git_out("merge-base #{branch_ref(branch)} #{branch_ref(parent)}")
     if base.empty?
-      info "warning: no common ancestor of '#{branch}' and '#{parent}'; stack base not recorded"
+      Output.info "warning: no common ancestor of '#{branch}' and '#{parent}'; stack base not recorded"
       return
     end
     set_base(branch, base)
@@ -58,7 +58,7 @@ module GitStack
   # recovers as a merge-base. The other order would leave a base beside the old
   # parent.
   def self.reparent!(branch, parent, err)
-    die(err) unless set_parent(branch, parent)
+    Output.die(err) unless set_parent(branch, parent)
     record_reparent_base(branch, parent)
     nil
   end
@@ -90,7 +90,7 @@ module GitStack
   # `Set#find` is on Spinel's poly path and would widen every caller.
   def self.branch_names
     out = git_scan("for-each-ref --format='%(refname)' refs/heads/", false)
-    unpack_lines(out).map { |name| name.delete_prefix("refs/heads/") }
+    Rows.unpack(out).map { |name| name.delete_prefix("refs/heads/") }
   end
 
   # The parent `parent`/`down` answer with: a trunk is its own (the bottom), a

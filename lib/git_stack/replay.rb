@@ -17,12 +17,12 @@ module GitStack
   def self.resolve_stack_base(branch, onto)
     base = get_base(branch)
     if base.empty?
-      info "'#{branch}': no recorded stack base; rebasing onto '#{ref_label(onto)}'"
+      Output.info "'#{branch}': no recorded stack base; rebasing onto '#{ref_label(onto)}'"
       return ""
     end
     unless git_ok("rev-parse --verify --quiet #{sh(base)}^{commit}") &&
            git_ok("merge-base --is-ancestor #{sh(base)} #{branch_ref(branch)}")
-      info "'#{branch}': stack base #{base} is not in its history; rebasing onto '#{ref_label(onto)}'"
+      Output.info "'#{branch}': stack base #{base} is not in its history; rebasing onto '#{ref_label(onto)}'"
       return ""
     end
     mb = onto.empty? ? "" : git_out("merge-base #{branch_ref(branch)} #{sh(onto)}")
@@ -47,7 +47,7 @@ module GitStack
   # `TrunkRefs#ref_of`). `home` is the branch the command was run from, or "".
   def self.replay_onto!(branch, onto, verb, wt, home)
     parent = ref_label(onto)
-    info "restacking #{cyan(branch)} onto #{cyan(parent)}#{worktree_suffix(wt)}"
+    Output.info "restacking #{Output.cyan(branch)} onto #{Output.cyan(parent)}#{worktree_suffix(wt)}"
     base = resolve_stack_base(branch, onto)
     at = worktree_at(wt)
     # The rev is qualified; the trailing branch stays bare because git checks it out
@@ -68,38 +68,38 @@ module GitStack
       # Left stopped: the graph is worked out afresh on every run, so once the user
       # continues the rebase, the same command picks up from there.
       back = home.empty? || home == branch ? "" : "git checkout #{home} && "
-      die("conflict while rebasing '#{branch}' onto '#{parent}'; the rebase is stopped there.\n" \
-          "Resolve the files 'git status' lists and 'git add' them, then:\n" \
-          "    git rebase --continue\n" \
-          "    #{back}#{PROG} #{verb}\n" \
-          "Or put '#{branch}' back with 'git rebase --abort'.")
+      Output.die("conflict while rebasing '#{branch}' onto '#{parent}'; the rebase is stopped there.\n" \
+                 "Resolve the files 'git status' lists and 'git add' them, then:\n" \
+                 "    git rebase --continue\n" \
+                 "    #{back}#{PROG} #{verb}\n" \
+                 "Or put '#{branch}' back with 'git rebase --abort'.")
     end
 
     git_ok("#{at}rebase --abort")
     # The walk, and the abort, leave HEAD on a branch the user did not ask for.
     git_ok("checkout #{sh(home)}") unless home.empty?
     unless conflicted
-      die("could not rebase '#{branch}' onto '#{parent}'#{worktree_suffix(wt)}; it is where it was. #{git_says(err)}\n" \
-          "Deal with that, then re-run '#{PROG} #{verb}'.")
+      Output.die("could not rebase '#{branch}' onto '#{parent}'#{worktree_suffix(wt)}; it is where it was. #{git_says(err)}\n" \
+                 "Deal with that, then re-run '#{PROG} #{verb}'.")
     end
     # Not left stopped in another worktree: whoever works there did not ask for it.
     recover = base.empty? ? "git rebase #{parent}" : "git rebase --onto #{parent} #{base}"
-    die("conflict while rebasing '#{branch}' onto '#{parent}'#{worktree_suffix(wt)}.\n" \
-        "Resolve it manually with:\n" \
-        "    cd #{sh(wt)} && #{recover}\n" \
-        "then re-run '#{PROG} #{verb}'.")
+    Output.die("conflict while rebasing '#{branch}' onto '#{parent}'#{worktree_suffix(wt)}.\n" \
+               "Resolve it manually with:\n" \
+               "    cd #{sh(wt)} && #{recover}\n" \
+               "then re-run '#{PROG} #{verb}'.")
     nil
   end
 
   # Move `branch`, which has no commits of its own, up to `parent`'s tip.
   def self.fast_forward!(branch, onto, wt)
     parent = ref_label(onto)
-    info "fast-forwarding #{cyan(branch)} to #{cyan(parent)}#{worktree_suffix(wt)}"
+    Output.info "fast-forwarding #{Output.cyan(branch)} to #{Output.cyan(parent)}#{worktree_suffix(wt)}"
     # `checkout` names a branch, `merge` takes a rev (see `branch_ref`).
     merge = "merge --ff-only #{sh(onto)}"
     err = wt.empty? ? git_error("checkout #{sh(branch)}") : ""
     err = git_error("#{worktree_at(wt)}#{merge}") if err.empty?
-    die("failed to fast-forward '#{branch}' to '#{parent}'#{worktree_suffix(wt)}. #{git_says(err)}") unless err.empty?
+    Output.die("failed to fast-forward '#{branch}' to '#{parent}'#{worktree_suffix(wt)}. #{git_says(err)}") unless err.empty?
     nil
   end
 end
