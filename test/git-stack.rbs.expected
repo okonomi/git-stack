@@ -28,10 +28,11 @@ class GitStack::Git
   def self.sh: (String?) -> String
   def self.ok?: (String) -> bool
   def self.out: (String) -> String
+  def self.out!: (String) -> String
   def self.error: (String) -> String
   def self.says: (String) -> String
   def self.run: (String) -> bool
-  def self.scan: (String, bool) -> String
+  def self.ancestor?: (String, String) -> bool
   def self.config_write: (String) -> bool
   def self.require_repo: () -> nil
 end

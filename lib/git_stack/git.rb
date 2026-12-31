@@ -4,8 +4,9 @@ module GitStack
   # Running git. Every git command goes through here but `Push.run`'s push, which
   # needs both the output and the status.
   #
-  # Need the output: `out`. Need only success: `ok?`, or `run` when git's own messages
-  # should reach the user (only `Head.checkout!`, for "Switched to branch").
+  # Need the output: `out`, or `out!` where a failure must stop the run. Need only
+  # success: `ok?`, or `run` when git's own messages should reach the user (only
+  # `Head.checkout!`, for "Switched to branch"). Need git's reason: `error`.
   class Git
     # Quote a single argument for a shell command.
     def self.sh(arg)
@@ -22,6 +23,20 @@ module GitStack
     # The trimmed stdout of `git <subcmd>`, or "" on failure.
     def self.out(subcmd)
       `git #{subcmd} 2>/dev/null`.strip
+    end
+
+    # `out`, but dying instead of answering when git fails: for the branch list, which
+    # every traversal trusts. A partial or empty list is a wrong answer, not a smaller
+    # one: each branch it misses reads as deleted, and `sync` would reparent healthy
+    # branches onto trunk.
+    #
+    # Not for `git config --get-regexp`, whose non-zero exit also means "nothing
+    # matched": the two cannot be told apart, as only `$? == 0` reads the same under
+    # CRuby and Spinel.
+    def self.out!(subcmd)
+      out = `git #{subcmd} 2>/dev/null`
+      Output.die("scan failed: git #{subcmd}") unless $? == 0
+      out.strip
     end
 
     # `git <subcmd>`'s own words when it fails, or "" on success. Never "" on
@@ -49,18 +64,10 @@ module GitStack
       $? == 0
     end
 
-    # `out` for the two scans every traversal trusts -- the branch list and the
-    # stack config -- dying instead of answering when git fails. A partial or empty
-    # scan is a wrong answer, not a smaller one: each branch it misses reads as
-    # deleted, and `sync` would reparent healthy branches onto trunk.
-    #
-    # `empty_ok` is for `git config --get-regexp`, whose non-zero exit also means
-    # "nothing matched". Any non-zero counts as failure, not just 1: only `$? == 0`
-    # reads the same under CRuby and Spinel.
-    def self.scan(subcmd, empty_ok)
-      out = `git #{subcmd} 2>/dev/null`
-      Output.die("scan failed: git #{subcmd}") unless $? == 0 || empty_ok
-      out.strip
+    # Whether `commit` is `of` or one of its ancestors. Both are quoted already, as
+    # `Branches.ref` answers.
+    def self.ancestor?(commit, of)
+      ok?("merge-base --is-ancestor #{commit} #{of}")
     end
 
     # How often a config write retries a lock another git holds, and the pause
