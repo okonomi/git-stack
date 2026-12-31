@@ -30,8 +30,8 @@ module GitStack
         if cleaned.empty?
           cmd = "help"
         else
-          cmd = cleaned[0]
-          rest = cleaned[1..-1]
+          cmd = cleaned.first
+          rest = cleaned[1..]
         end
       end
       rest += flags
@@ -122,7 +122,7 @@ module GitStack
       end
       return nil if max < 0
 
-      operands = args.reject { |a| !Operands.operand?(a) }
+      operands = args.select { |a| Operands.operand?(a) }
       return nil if operands.length <= max
 
       Output.die("'#{cmd}' takes no arguments") if max == 0

@@ -17,7 +17,7 @@ module GitStack
       lines = Rows.unpack(out)
       reasons = lines.select { |line| line.start_with?("gh: ") }
       reasons = lines if reasons.empty?
-      Output.die("gh api failed: #{reasons.empty? ? args : reasons[reasons.length - 1].strip}")
+      Output.die("gh api failed: #{reasons.empty? ? args : reasons.last.strip}")
       ""
     end
 
@@ -28,7 +28,7 @@ module GitStack
       out = api("-X GET #{REPO}/pulls -f #{Git.sh("head=#{owner}:#{branch}")} -f state=open " \
                 "--jq #{Git.sh(".[] | \"\\(.number)\\t\\(.base.ref)\"")}")
       lines = Rows.unpack(out)
-      lines.empty? ? "" : lines[0]
+      lines.first || ""
     end
 
     # A new pull request's title and body, by `gh pr create --fill`'s rule: one
@@ -36,7 +36,7 @@ module GitStack
     # subjects. `range` is "<parent>..<branch>" as revs.
     def self.pr_fill_title(branch, range)
       subjects = Rows.unpack(Git.out("log --reverse --format=%s #{range}"))
-      subjects.length == 1 ? subjects[0] : branch
+      subjects.length == 1 ? subjects.first : branch
     end
 
     #
@@ -54,7 +54,7 @@ module GitStack
       return body if trailers.empty?
 
       paragraphs = body.split("\n\n")
-      last = Rows.unpack(paragraphs[paragraphs.length - 1])
+      last = Rows.unpack(paragraphs.last)
       return body unless last.reject { |line| trailers.include?(line.strip) }.empty?
 
       paragraphs[0...(paragraphs.length - 1)].join("\n\n").strip
@@ -93,11 +93,11 @@ module GitStack
     # the source of truth, but rewriting GitHub's would undo someone's change
     # there. A single pull request needs no stack.
     def self.stack!(numbers)
-      stack = api("#{REPO}/pulls/#{numbers[0]} --jq #{Git.sh(".stack.number // empty")}")
+      stack = api("#{REPO}/pulls/#{numbers.first} --jq #{Git.sh(".stack.number // empty")}")
       if stack.empty?
         return nil if numbers.length < 2
 
-        fields = numbers.map { |number| " -F #{Git.sh("pull_requests[]=#{number}")}" }.join("")
+        fields = numbers.map { |number| " -F #{Git.sh("pull_requests[]=#{number}")}" }.join
         stack = api("-X POST #{REPO}/stacks#{fields} --jq .number")
         Output.info "created GitHub stack ##{stack}: #{pr_list(numbers)}"
         return nil
@@ -108,8 +108,8 @@ module GitStack
       return nil if have == numbers
 
       if have.length < numbers.length && numbers[0...have.length] == have
-        rest = numbers[have.length..-1]
-        fields = rest.map { |number| " -F #{Git.sh("pull_requests[]=#{number}")}" }.join("")
+        rest = numbers[have.length..]
+        fields = rest.map { |number| " -F #{Git.sh("pull_requests[]=#{number}")}" }.join
         api("-X POST #{REPO}/stacks/#{stack}/add#{fields} --jq .number")
         Output.info "added #{pr_list(rest)} to GitHub stack ##{stack}"
         return nil
@@ -126,7 +126,7 @@ module GitStack
       out = api("-X GET #{REPO}/pulls -f #{Git.sh("head=#{owner}:#{branch}")} -f state=all " \
                 "--jq #{Git.sh(".[] | \"\\(.number)\\t\\(.state)\\t\\(.merged_at // \"\")\"")}")
       lines = Rows.unpack(out)
-      lines.empty? ? "" : lines[0]
+      lines.first || ""
     end
 
     # Turn `stack.trunkUpstream` on for a stack just made github, so it follows the
@@ -189,7 +189,7 @@ module GitStack
       return nil if others.empty?
       return nil unless Stack::Config.sync_mode_of(parent) == "github"
 
-      Output.die("'#{parent}' is in a github stack and already has '#{others[0]}' on it; a github stack must stay linear")
+      Output.die("'#{parent}' is in a github stack and already has '#{others.first}' on it; a github stack must stay linear")
       nil
     end
   end

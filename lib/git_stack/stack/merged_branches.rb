@@ -127,7 +127,7 @@ module GitStack
         # Squash merge: merging the branch again would change nothing. Lost once the
         # trunk edits the same lines, which is what the patch-ids below survive.
         merged = Rows.unpack(Git.out("merge-tree --write-tree #{Git.sh(ref)} #{tip}"))
-        return "all" if !merged.empty? && merged[0] == Git.out("rev-parse #{Git.sh("#{ref}^{tree}")}")
+        return "all" if !merged.empty? && merged.first == Git.out("rev-parse #{Git.sh("#{ref}^{tree}")}")
 
         # `git cherry` passes over merge commits, so it cannot vouch for a range with one.
         return "" unless Git.out("rev-list --merges --count #{Git.sh(base)}..#{tip}") == "0"

@@ -43,7 +43,7 @@ module GitStack
       # `init main main` or a hand-written `config --add` (#83).
       def self.configured
         out = Git.out("config --get-all stack.trunk")
-        out.split("\n").map { |line| line.strip }.reject { |name| name.empty? }.uniq
+        out.split("\n").map(&:strip).reject(&:empty?).uniq
       end
 
       # Replace the trunk list with exactly `trunks`.
@@ -156,9 +156,9 @@ module GitStack
       # left it, and a branch on `develop` also carries develop's commits over `main`.
       # Ties keep config order, so the primary trunk breaks them.
       def containing(branch)
-        return @names[0] if @names.length < 2
+        return @names.first if @names.length < 2
 
-        best = @names[0]
+        best = @names.first
         best_count = -1
         @names.each do |trunk|
           out = Git.out("rev-list --count #{Git::Branches.ref(trunk)}..#{Git::Branches.ref(branch)}")

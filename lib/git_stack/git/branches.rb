@@ -33,8 +33,7 @@ module GitStack
         return name if exist?(name)
 
         folded = name.downcase
-        stored = names.find { |branch| branch.downcase == folded }
-        stored.nil? ? "" : stored
+        names.find { |branch| branch.downcase == folded } || ""
       end
 
       # True when git would refuse to create `name`. Deliberately loose: on a

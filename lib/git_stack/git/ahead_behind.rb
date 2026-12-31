@@ -15,13 +15,13 @@ module GitStack
       # `uniq` keeps first-occurrence order, which `columns` reads back as column
       # numbers.
       def self.bases(group)
-        Rows.pack(Rows.unpack(group).map { |pl| Rows.tail(pl) }.reject { |parent| parent.empty? }.uniq)
+        Rows.pack(Rows.unpack(group).map { |pl| Rows.tail(pl) }.reject(&:empty?).uniq)
       end
 
       # `group`'s branches as the batch's ref arguments.
       def self.refs(group)
-        branches = Rows.unpack(group).map { |pl| Rows.head(pl) }.reject { |branch| branch.empty? }
-        branches.map { |branch| " #{Branches.ref(branch)}" }.join("")
+        branches = Rows.unpack(group).map { |pl| Rows.head(pl) }.reject(&:empty?)
+        branches.map { |branch| " #{Branches.ref(branch)}" }.join
       end
 
       # branch -> the for-each-ref column holding its counts, built once per batch.
@@ -80,7 +80,7 @@ module GitStack
         # unquoted: the atom sits inside `fmt`, which is `Git.sh`-quoted whole, so
         # inner quotes would nest and break it.
         atoms = bases.split("\n").map { |b| "\t%(ahead-behind:#{b})" }
-        fmt = "%(refname)#{atoms.join("")}"
+        fmt = "%(refname)#{atoms.join}"
 
         out = Git.out("for-each-ref --format=#{Git.sh(fmt)}#{refs}")
         readback(out, columns(group, bases))

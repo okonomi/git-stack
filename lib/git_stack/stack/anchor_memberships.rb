@@ -16,13 +16,10 @@ module GitStack
         anchors = {}
         scan = Git.out("config --get-regexp '^branch\\..*\\.stackanchor$'")
         Rows.unpack(scan).each do |line|
-          space = line.index(" ")
-          next if space.nil?
+          key, value = line.split(" ", 2)
+          next if value.nil? || value.strip.empty?
 
-          value = line[(space + 1)..-1].strip
-          next if value.empty?
-
-          anchors[line[0...space].sub(/^branch\./, "").sub(/\.stackanchor$/, "")] = value
+          anchors[key.sub(/^branch\./, "").sub(/\.stackanchor$/, "")] = value.strip
         end
         anchors
       end
@@ -34,8 +31,7 @@ module GitStack
 
       # The anchor `branch` records, or "".
       def anchor_of(branch)
-        anchor = @anchors[branch]
-        anchor.nil? ? "" : anchor
+        @anchors[branch] || ""
       end
 
       # Every branch that records `anchor`, whether or not it still exists.

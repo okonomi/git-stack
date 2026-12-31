@@ -14,7 +14,7 @@ module GitStack
       # Every registered anchor, in config order. Shaped like `Trunks.configured`.
       def self.configured
         out = Git.out("config --get-all stack.anchor")
-        out.split("\n").map { |line| line.strip }.reject { |name| name.empty? }.uniq
+        out.split("\n").map(&:strip).reject(&:empty?).uniq
       end
 
       def self.save(anchors)
