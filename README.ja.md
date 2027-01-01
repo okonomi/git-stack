@@ -69,6 +69,166 @@ git stack help
 spin install                     # ~/.local/bin にコピーする
 ```
 
+## 使い方の流れ
+
+```sh
+git checkout main
+
+git stack create feature-a      # main -> feature-a。今はfeature-aにいる
+# ... 編集してコミット ...
+
+git stack create feature-b      # feature-a -> feature-b。今はfeature-bにいる
+# ... 編集してコミット ...
+
+git stack tree
+#   main (trunk)
+#     feature-a (1 commit(s))
+#     * feature-b (1 commit(s))
+
+# 下のブランチでレビューの指摘に対応する:
+git stack down                  # feature-aに戻る
+# ... amendやコミットの追加 ...
+
+git stack restack               # 新しいfeature-aの上にfeature-bを積み直す
+git stack up                    # feature-bに上がる
+```
+
+親の名前を指定すると、そのブランチをチェックアウトせずに、その上へ積めます。detached HEADの時や、別のworktreeが使っていてgitがチェックアウトを拒否する時に便利です。
+
+```sh
+git stack create feature-c main # main -> feature-c。どこにいても使える
+```
+
+親には任意のブランチ、トランク、アンカーを指定できます。トランクを指定した場合の扱いは `restack` と同じです。`stack.trunkUpstream` が有効なら、新しいブランチは最後にfetchした時点の `origin/main` から始まります。
+
+### 既存のブランチを取り込む
+
+すでにあるブランチをスタックに入れるには、次のようにします。
+
+```sh
+git checkout my-existing-branch
+git stack track main            # 親にはほかのブランチも指定できる
+```
+
+## コマンド
+
+| コマンド | 説明 |
+| --- | --- |
+| `git stack init [branch...]` | トランクを設定する。引数がなければ自動検出する |
+| `git stack plant [branch...]` | 今のトランクを残したまま、ブランチをトランクに加える。引数がなければトランクの一覧を表示する |
+| `git stack fell [branch...]` | ブランチをトランクから外す。ブランチ自体は残る。引数がなければトランクの一覧を表示する |
+| `git stack anchor [branch...]` | ブランチをアンカーとして登録する。引数がなければアンカーの一覧を表示する。[アンカー](#アンカー) を参照 |
+| `git stack unanchor [branch...]` | アンカーの登録を外す。その上のスタックはトランクの上に残る |
+| `git stack create <name> [parent]` | `[parent]` の上に `<name>` を作る。省略すると今のブランチの上に作る。別名は `b` と `branch` |
+| `git stack tree` | スタックを木の形で表示する。別名は `ls` と `list` |
+| `git stack up [child]` | 今のブランチの上に積まれたブランチに切り替える |
+| `git stack down` | 今のブランチの親に切り替える |
+| `git stack parent [branch]` | 今のブランチの親を表示する。引数があれば親を設定する |
+| `git stack track [parent]` | 今のブランチを `[parent]` の上にあるものとして追跡する。省略するとトランクの上とする |
+| `git stack untrack` | 今のブランチの追跡をやめる |
+| `git stack drop [branch]` | ブランチをスタックから抜き、その子を親につなぎ直す。省略すると今のブランチを抜く。`--delete` を付けるとブランチも削除する |
+| `git stack restack` | スタック全体をrebaseし、各ブランチを親の上に載せ直す |
+| `git stack sync [--all] [--prune]` | トランクにマージ済みのブランチを外し、今のスタックを積み直す。親が削除されたブランチは、リポジトリのどこにあってもトランクに付け替える。`--prune` を付けると、マージ済みのブランチも削除する。アンカーでの動作は [アンカーでの `sync`](#アンカーでの-sync) を参照 |
+| `git stack mode [local\|github]` | 今のスタックの同期モードを表示または設定する。[同期モード](#同期モード) を参照 |
+| `git stack submit` | 今のスタックの全ブランチを、親から順に `--force-with-lease` でpushする。[push](#push) を参照 |
+| `git stack merge` | 今のブランチと、それより下のプルリクエストのマージをGitHubに依頼し、すぐに戻る。githubモード専用 |
+| `git stack version` | git-stackのバージョンと、ビルドに使ったSpinelのリビジョンを表示する |
+| `git stack help` | 組み込みのヘルプを表示する |
+
+## ブランチがマージされたら
+
+ブランチがマージされたら、`sync` がスタックから外します。その上に積んであったブランチは1つ下の親に移り、まだ取り込まれていないコミットだけが積み直されます。
+
+```sh
+git checkout main && git pull && git checkout feature-b
+
+git stack sync
+# 'feature-a': already in 'main'; dropped it from the stack
+# the branches are kept; delete them with: git branch -D 'feature-a'
+```
+
+マージ済みとみなすのは、自分のコミットを持ち、その変更内容がすでにトランクに入っているブランチです。マージコミット、rebase merge、squash mergeのどれでも判定できます。判定はgitだけで行い、プルリクエストは調べません。
+
+トランクの同じ行がその後さらに変わっていると、squash mergeを見落とすことがあります。その場合、rebaseがコンフリクトで止まります。取り込み済みのコミットごとに `git rebase --skip` を実行し、もう一度 `sync` を実行してください。
+
+`--prune` を付けない限り、ブランチ自体は残ります。間違って外されたブランチは `git stack track` で戻せます。
+
+### `drop` でブランチを外す
+
+ブランチを1つだけ自分で外すには `drop` を使います。その上に積んであったブランチを親につなぎ直し、積み直します。外すブランチがまだ存在するうちに行うので、正確につなぎ直せます。
+
+```sh
+git checkout main && git pull
+
+git stack drop feature-a        # feature-bをmainに付け替えて積み直す
+git branch -d feature-a         # 必要がなくなったら、マージ済みのブランチを削除する
+                                # (または git stack drop feature-a --delete)
+```
+
+`drop` が変えるのはスタックの親子関係だけです。`--delete` を付けない限りブランチのrefは削除しないので、破壊的な操作は必ず自分で指示することになります。
+
+外したブランチ自身のコミットがどうなるかは、取り込み済みかどうかで変わります。マージ済みのブランチのコミットは子に引き継がれません。マージされていないブランチのコミットは子に引き継がれ、子の一部になります。
+
+順番は重要です。削除する前につなぎ直すからこそ、`drop` は子を本来の祖父母に付け替えられます。`main → feature-a → feature-b → feature-c` から `feature-b` を外すと、`feature-c` は `feature-a` につながります。`feature-b` に記録された親を、`drop` の時点でまだ読めるためです。
+
+```sh
+git stack drop feature-b        # feature-cの親がfeature-aになる
+```
+
+似たコマンドとの違いは次のとおりです。
+
+- `git stack untrack` は子を付け替えないので、子は親を失います。
+- `git stack sync` は、親が削除された後の修復です。祖父母へのつながりはもう失われているので、つなぎ直す先は必ずトランクになります。
+
+### 親を失ったブランチを `sync` で直す
+
+プルリクエストのマージでブランチが自動的に削除された場合など、スタックの途中のブランチがすでに消えている時は、`sync` で修復します。
+
+```sh
+git checkout main && git pull
+git branch -d feature-a         # マージ後、先に削除してしまった
+
+git stack sync                  # 親を失ったfeature-bをmainに付け替える
+```
+
+`sync` は、今いるスタックに限らず、リポジトリ内の親を失ったブランチをすべて修復します。`git stack tree` が親を失ったブランチの横に `sync` の実行を勧めている時は、チェックアウトし直さなくても、その場で実行すれば直ります。
+
+## `tree` の見方
+
+`git stack tree` は、親からずれたブランチに印を付けます。
+
+```
+  main (trunk)
+    feature-a (2 commit(s))
+      feature-b (needs restack: 1 behind)
+```
+
+親の追跡をやめた場合や、親がマージされて削除された場合、そのスタックは表示から消えず、独立した根として理由付きで描かれます。字下げはトランクの直接の子と同じです。`restack` がトランクではなく、記録された親 (この例では `feature-a`) の上に積み直すことは、行の注記で分かります。
+
+```
+  main (trunk)
+    feature-b (1 commit(s)) (parent 'feature-a' is untracked)
+      feature-c (1 commit(s))
+```
+
+トランクが2つ以上ある時は、履歴が実際に載っているトランクの下に描かれます。`git stack up` で選択肢に出るのも同じトランクからです。`develop` の上に作ったスタックが `main` のものとして描かれることはありません。
+
+## 積み直しでのコンフリクト
+
+rebaseがコンフリクトすると、`restack`、`sync`、`drop` は、`git rebase` と同じく、rebaseの途中の状態で止まります。解決してから、もう一度コマンドを実行してください。
+
+```sh
+# git statusに出るファイルを直し、git addする
+git rebase --continue
+git checkout <元いたブランチ> && git stack restack   # 残りを積み直す
+```
+
+再開専用のコマンドはありません。実行するたびに、今のブランチの状態から残りの作業を割り出すので、積み直しの済んだブランチにもう一度触ることはありません。`git rebase --abort` を実行すると、コンフリクトしたブランチは元の位置に戻ります。その下のブランチは積み直されたままです。
+
+別のworktreeが使っているブランチでコンフリクトした場合は、rebaseを中止します。そこで誰かが作業しているかもしれないためです。実行すべきコマンドはメッセージに表示されます。
+
+今のworktreeでrebaseするブランチがある時、追跡中のファイルにコミットしていない変更があると、`restack`、`sync`、`drop` は何も動かさずに止まります。`rebase.autoStash` を設定していても同じです。autoStashでは最初に積み直したブランチの上に変更が戻されてしまうためです。ほかの理由でgitが拒否した時は、gitのメッセージをそのまま表示します。
+
 ## 仕組み
 
 各ブランチについて、親と、そのブランチを積んだ時点で親が指していたコミットの2つを、リポジトリのgit configに記録します。このコミットをベースと呼びます。
@@ -90,6 +250,8 @@ branch.<name>.stackBase   = <sha>
 通常のrebaseなら、親がすでに持っているパッチのコミットをgitが取り除きます。親をgit-stackの外でrebaseした後、ブランチの下に残った古いコピーなどがこれに当たります。
 
 すべてのスタックの一番下には `main` や `master` のようなトランクがあり、`stack.trunk` に記録します。情報はすべてgit configにあるので、コミットが必要な状態ファイルも、同期が必要なものもありません。
+
+## トランク
 
 ### 複数のトランク
 
@@ -167,148 +329,6 @@ git config stack.trunkUpstream true
 
 githubモードのスタックは例外です。GitHub上のトランクにマージされるので、`stack.trunkUpstream` が未設定なら、`git stack mode github` が `true` に設定します。この設定はリポジトリ全体に適用されます。明示的に `false` にしてある場合は、警告を出してそのままにします。`stack.defaultSync = github` の時は未設定の `stack.trunkUpstream` を `true` とみなします。詳しくは [同期モード](#同期モード) を見てください。
 
-## コマンド
-
-| コマンド | 説明 |
-| --- | --- |
-| `git stack init [branch...]` | トランクを設定する。引数がなければ自動検出する |
-| `git stack plant [branch...]` | 今のトランクを残したまま、ブランチをトランクに加える。引数がなければトランクの一覧を表示する |
-| `git stack fell [branch...]` | ブランチをトランクから外す。ブランチ自体は残る。引数がなければトランクの一覧を表示する |
-| `git stack anchor [branch...]` | ブランチをアンカーとして登録する。引数がなければアンカーの一覧を表示する。[アンカー](#アンカー) を参照 |
-| `git stack unanchor [branch...]` | アンカーの登録を外す。その上のスタックはトランクの上に残る |
-| `git stack create <name> [parent]` | `[parent]` の上に `<name>` を作る。省略すると今のブランチの上に作る。別名は `b` と `branch` |
-| `git stack tree` | スタックを木の形で表示する。別名は `ls` と `list` |
-| `git stack up [child]` | 今のブランチの上に積まれたブランチに切り替える |
-| `git stack down` | 今のブランチの親に切り替える |
-| `git stack parent [branch]` | 今のブランチの親を表示する。引数があれば親を設定する |
-| `git stack track [parent]` | 今のブランチを `[parent]` の上にあるものとして追跡する。省略するとトランクの上とする |
-| `git stack untrack` | 今のブランチの追跡をやめる |
-| `git stack drop [branch]` | ブランチをスタックから抜き、その子を親につなぎ直す。省略すると今のブランチを抜く。`--delete` を付けるとブランチも削除する |
-| `git stack restack` | スタック全体をrebaseし、各ブランチを親の上に載せ直す |
-| `git stack sync [--all] [--prune]` | トランクにマージ済みのブランチを外し、今のスタックを積み直す。親が削除されたブランチは、リポジトリのどこにあってもトランクに付け替える。`--prune` を付けると、マージ済みのブランチも削除する。アンカーでの動作は [アンカーでの `sync`](#アンカーでの-sync) を参照 |
-| `git stack mode [local\|github]` | 今のスタックの同期モードを表示または設定する。[同期モード](#同期モード) を参照 |
-| `git stack submit` | 今のスタックの全ブランチを、親から順に `--force-with-lease` でpushする。[push](#push) を参照 |
-| `git stack merge` | 今のブランチと、それより下のプルリクエストのマージをGitHubに依頼し、すぐに戻る。githubモード専用 |
-| `git stack version` | git-stackのバージョンと、ビルドに使ったSpinelのリビジョンを表示する |
-| `git stack help` | 組み込みのヘルプを表示する |
-
-## 使い方の流れ
-
-```sh
-git checkout main
-
-git stack create feature-a      # main -> feature-a。今はfeature-aにいる
-# ... 編集してコミット ...
-
-git stack create feature-b      # feature-a -> feature-b。今はfeature-bにいる
-# ... 編集してコミット ...
-
-git stack tree
-#   main (trunk)
-#     feature-a (1 commit(s))
-#     * feature-b (1 commit(s))
-
-# 下のブランチでレビューの指摘に対応する:
-git stack down                  # feature-aに戻る
-# ... amendやコミットの追加 ...
-
-git stack restack               # 新しいfeature-aの上にfeature-bを積み直す
-git stack up                    # feature-bに上がる
-```
-
-親の名前を指定すると、そのブランチをチェックアウトせずに、その上へ積めます。detached HEADの時や、別のworktreeが使っていてgitがチェックアウトを拒否する時に便利です。
-
-```sh
-git stack create feature-c main # main -> feature-c。どこにいても使える
-```
-
-親には任意のブランチ、トランク、アンカーを指定できます。トランクを指定した場合の扱いは `restack` と同じです。`stack.trunkUpstream` が有効なら、新しいブランチは最後にfetchした時点の `origin/main` から始まります。
-
-### マージされたブランチを外す
-
-ブランチがマージされたら、`sync` がスタックから外します。その上に積んであったブランチは1つ下の親に移り、まだ取り込まれていないコミットだけが積み直されます。
-
-```sh
-git checkout main && git pull && git checkout feature-b
-
-git stack sync
-# 'feature-a': already in 'main'; dropped it from the stack
-# the branches are kept; delete them with: git branch -D 'feature-a'
-```
-
-マージ済みとみなすのは、自分のコミットを持ち、その変更内容がすでにトランクに入っているブランチです。マージコミット、rebase merge、squash mergeのどれでも判定できます。判定はgitだけで行い、プルリクエストは調べません。
-
-トランクの同じ行がその後さらに変わっていると、squash mergeを見落とすことがあります。その場合、rebaseがコンフリクトで止まります。取り込み済みのコミットごとに `git rebase --skip` を実行し、もう一度 `sync` を実行してください。
-
-`--prune` を付けない限り、ブランチ自体は残ります。間違って外されたブランチは `git stack track` で戻せます。
-
-### ブランチを自分で外す
-
-ブランチを1つだけ自分で外すには `drop` を使います。その上に積んであったブランチを親につなぎ直し、積み直します。外すブランチがまだ存在するうちに行うので、正確につなぎ直せます。
-
-```sh
-git checkout main && git pull
-
-git stack drop feature-a        # feature-bをmainに付け替えて積み直す
-git branch -d feature-a         # 必要がなくなったら、マージ済みのブランチを削除する
-                                # (または git stack drop feature-a --delete)
-```
-
-`drop` が変えるのはスタックの親子関係だけです。`--delete` を付けない限りブランチのrefは削除しないので、破壊的な操作は必ず自分で指示することになります。
-
-外したブランチ自身のコミットがどうなるかは、取り込み済みかどうかで変わります。マージ済みのブランチのコミットは子に引き継がれません。マージされていないブランチのコミットは子に引き継がれ、子の一部になります。
-
-順番は重要です。削除する前につなぎ直すからこそ、`drop` は子を本来の祖父母に付け替えられます。`main → feature-a → feature-b → feature-c` から `feature-b` を外すと、`feature-c` は `feature-a` につながります。`feature-b` に記録された親を、`drop` の時点でまだ読めるためです。
-
-```sh
-git stack drop feature-b        # feature-cの親がfeature-aになる
-```
-
-似たコマンドとの違いは次のとおりです。
-
-- `git stack untrack` は子を付け替えないので、子は親を失います。
-- `git stack sync` は、親が削除された後の修復です。祖父母へのつながりはもう失われているので、つなぎ直す先は必ずトランクになります。
-
-プルリクエストのマージでブランチが自動的に削除された場合など、スタックの途中のブランチがすでに消えている時は、`sync` で修復します。
-
-```sh
-git checkout main && git pull
-git branch -d feature-a         # マージ後、先に削除してしまった
-
-git stack sync                  # 親を失ったfeature-bをmainに付け替える
-```
-
-`sync` は、今いるスタックに限らず、リポジトリ内の親を失ったブランチをすべて修復します。`git stack tree` が親を失ったブランチの横に `sync` の実行を勧めている時は、チェックアウトし直さなくても、その場で実行すれば直ります。
-
-### `tree` の表示
-
-`git stack tree` は、親からずれたブランチに印を付けます。
-
-```
-  main (trunk)
-    feature-a (2 commit(s))
-      feature-b (needs restack: 1 behind)
-```
-
-親の追跡をやめた場合や、親がマージされて削除された場合、そのスタックは表示から消えず、独立した根として理由付きで描かれます。字下げはトランクの直接の子と同じです。`restack` がトランクではなく、記録された親 (この例では `feature-a`) の上に積み直すことは、行の注記で分かります。
-
-```
-  main (trunk)
-    feature-b (1 commit(s)) (parent 'feature-a' is untracked)
-      feature-c (1 commit(s))
-```
-
-トランクが2つ以上ある時は、履歴が実際に載っているトランクの下に描かれます。`git stack up` で選択肢に出るのも同じトランクからです。`develop` の上に作ったスタックが `main` のものとして描かれることはありません。
-
-## 既存のブランチを取り込む
-
-すでにあるブランチをスタックに入れるには、次のようにします。
-
-```sh
-git checkout my-existing-branch
-git stack track main            # 親にはほかのブランチも指定できる
-```
-
 ## push
 
 `git stack submit` は、今のスタックの全ブランチを、親から順にリモートの同じ名前へpushします。プルリクエストは作りません。`gh` やWebで、それぞれ1つ下のブランチをベースにして作ってください。
@@ -376,22 +396,6 @@ githubモードのスタックでは、`git stack sync` は積み直しをせず
 
 `restack` を実行すれば、githubモードのスタックも積み直せます。その結果は `submit` でpushします。`stack.trunkUpstream` が有効なら、スタックはGitHub上のトランクである `origin/main` に追従します。githubモードでは、通常この動作が適しています。
 
-## 積み直しでのコンフリクト
-
-rebaseがコンフリクトすると、`restack`、`sync`、`drop` は、`git rebase` と同じく、rebaseの途中の状態で止まります。解決してから、もう一度コマンドを実行してください。
-
-```sh
-# git statusに出るファイルを直し、git addする
-git rebase --continue
-git checkout <元いたブランチ> && git stack restack   # 残りを積み直す
-```
-
-再開専用のコマンドはありません。実行するたびに、今のブランチの状態から残りの作業を割り出すので、積み直しの済んだブランチにもう一度触ることはありません。`git rebase --abort` を実行すると、コンフリクトしたブランチは元の位置に戻ります。その下のブランチは積み直されたままです。
-
-別のworktreeが使っているブランチでコンフリクトした場合は、rebaseを中止します。そこで誰かが作業しているかもしれないためです。実行すべきコマンドはメッセージに表示されます。
-
-今のworktreeでrebaseするブランチがある時、追跡中のファイルにコミットしていない変更があると、`restack`、`sync`、`drop` は何も動かさずに止まります。`rebase.autoStash` を設定していても同じです。autoStashでは最初に積み直したブランチの上に変更が戻されてしまうためです。ほかの理由でgitが拒否した時は、gitのメッセージをそのまま表示します。
-
 ## worktree
 
 スタックの情報はリポジトリの全worktreeが共有するgit configにあります。`tree`、`restack`、`sync`、`drop` からは、どのworktreeでも同じスタックが見えます。
@@ -455,7 +459,7 @@ git-stackがアンカーやworktreeを削除することはありません。wor
 
 トランクはアンカーにできません。アンカーを親にすることもできず、`track` と `parent` は拒否します。`unanchor` を実行してもスタックは残り、トランクの上の普通のスタックになります。
 
-## テスト
+## 開発
 
 テストは `test/` にあり、`init_test.rb`、`sync_test.rb`、`drop_test.rb` のように話題ごとに分かれています。共通の仕組みは `test/support/helper.rb` にあります。
 

@@ -74,6 +74,196 @@ git stack help
 spin install                     # copies it to ~/.local/bin
 ```
 
+## Walkthrough
+
+```sh
+git checkout main
+
+git stack create feature-a      # main -> feature-a, now on feature-a
+# ... hack, commit ...
+
+git stack create feature-b      # feature-a -> feature-b, now on feature-b
+# ... hack, commit ...
+
+git stack tree
+#   main (trunk)
+#     feature-a (1 commit(s))
+#     * feature-b (1 commit(s))
+
+# Address review feedback on the lower branch:
+git stack down                  # back to feature-a
+# ... amend, add a commit ...
+
+git stack restack               # replay feature-b on the new feature-a
+git stack up                    # back up to feature-b
+```
+
+Name the parent to stack on a branch without checking it out first — from a
+detached HEAD, or when another worktree holds it and git refuses the checkout:
+
+```sh
+git stack create feature-c main # main -> feature-c, wherever you are
+```
+
+The parent may be any branch, a trunk or an anchor. A trunk named this way is
+read as `restack` reads it: with `stack.trunkUpstream` on, the new branch starts
+from `origin/main` as last fetched.
+
+### Adopting existing branches
+
+Already have a branch you want to fold into a stack?
+
+```sh
+git checkout my-existing-branch
+git stack track main            # or any other branch as the parent
+```
+
+## Commands
+
+| Command                 | Description                                                        |
+| ----------------------- | ------------------------------------------------------------------ |
+| `git stack init [branch...]` | Set (or auto-detect) the trunk branch(es).                    |
+| `git stack plant [branch...]` | Add branch(es) to the trunks, keeping the rest. With no argument, list the trunks. |
+| `git stack fell [branch...]`  | Remove branch(es) from the trunks; the branch itself is kept. With no argument, list the trunks. |
+| `git stack anchor [branch...]` | Register branch(es) as anchors to stack on (see [Anchors](#anchors)). With no argument, list the anchors. |
+| `git stack unanchor [branch...]` | Unregister anchor(s); their stacks stay on the trunk. |
+| `git stack create <name> [parent]` | Create `<name>` stacked on `[parent]` (or the current branch). (aliases: `b`, `branch`) |
+| `git stack tree`          | Show the stack as a tree. (aliases: `ls`, `list`)               |
+| `git stack up [child]`    | Check out the branch stacked on the current one.                |
+| `git stack down`          | Check out the current branch's parent.                          |
+| `git stack parent [branch]` | Show or set the parent of the current branch.                 |
+| `git stack track [parent]`  | Track the current branch on top of `[parent]` (or trunk).     |
+| `git stack untrack`       | Stop tracking the current branch in a stack.                    |
+| `git stack drop [branch]` | Splice `[branch]` (or the current branch) out of the stack, reconnecting its children to its parent. (`--delete` also removes the branch) |
+| `git stack restack`       | Rebase the whole stack so each branch sits on its parent.       |
+| `git stack sync [--all] [--prune]` | Drop the branches already merged into the trunk, restack the current stack, and reparent every branch whose parent was deleted onto trunk — wherever in the repository it sits. `--prune` also deletes the merged branches. In an [anchor](#anchors), restack all of its stacks, heal only its orphans (`--all`: every orphan), and fast-forward the anchor. |
+| `git stack mode [local\|github]` | Show or set the current stack's sync-mode (see [Sync-mode](#sync-mode)). |
+| `git stack submit`        | Push every branch of the current stack, parents first, with `--force-with-lease` (see [Pushing](#pushing)). |
+| `git stack merge`         | Ask GitHub to merge the current branch's pull request and those below it, then return (github mode). |
+| `git stack version`       | Show the git-stack version and the Spinel build revision.       |
+| `git stack help`          | Show the built-in help.                                         |
+
+## After a branch merges
+
+Once a branch merges, `sync` takes it out of the stack: whatever was stacked on
+it moves to its parent, and only the commits that have not landed are replayed.
+
+```sh
+git checkout main && git pull && git checkout feature-b
+
+git stack sync
+# 'feature-a': already in 'main'; dropped it from the stack
+# the branches are kept; delete them with: git branch -D 'feature-a'
+```
+
+A branch counts as merged when it has commits of its own and the trunk already
+has what they change, whether by a merge commit, a rebase merge or a squash
+merge. git alone answers that; no pull request is looked up. It can miss a
+squash merge when the trunk has since changed the same lines, and then the
+rebase stops at a conflict: `git rebase --skip` each commit that has landed, and
+run `sync` again. The branches themselves are kept unless you pass `--prune`, and `git stack track` puts back
+one that was dropped by mistake.
+
+### Taking a branch out with `drop`
+
+To take one branch out yourself, `drop` it: this reconnects whatever was stacked
+on it to its parent and restacks — *while the branch still exists*, so the
+reconnection is exact:
+
+```sh
+git checkout main && git pull
+
+git stack drop feature-a        # reparents feature-b onto main and restacks it
+git branch -d feature-a         # delete the merged branch when you're ready
+                                # (or `git stack drop feature-a --delete`)
+```
+
+`drop` touches the **stack graph only** — it never deletes the branch ref unless
+you pass `--delete`, keeping every destructive act explicit and in your hands.
+What happens to the branch's own commits depends on whether they have landed: a
+merged branch's are left behind, while an unmerged branch's pass to its children,
+which folds it into them.
+
+The order matters. Reconnecting *before* deleting is what lets `drop` re-anchor a
+child onto its true grandparent. Dropping `feature-b` from
+`main → feature-a → feature-b → feature-c` reconnects `feature-c` onto
+**`feature-a`**, because `feature-b`'s recorded parent is still readable at drop
+time:
+
+```sh
+git stack drop feature-b        # feature-c is reparented onto feature-a
+```
+
+### Repairing orphans with `sync`
+
+Contrast with `git stack untrack`, which just orphans the children, and with
+`git stack sync`, which heals *after* a parent was already deleted and only ever
+reconnects onto trunk (the grandparent link is gone by then). `sync` is still the
+right tool when a branch was deleted out from under a stack — for example by a
+PR merge that auto-deleted the remote branch — and you're repairing the orphans
+after the fact:
+
+```sh
+git checkout main && git pull
+git branch -d feature-a         # merged and deleted first
+
+git stack sync                  # reparents the orphaned feature-b onto main
+```
+
+It heals every orphan in the repository, not just the stack you happen to be
+standing in — so the `sync` `git stack tree` recommends beside an orphaned
+branch repairs it from wherever you run it, no checkout first.
+
+## Reading `tree`
+
+`git stack tree` flags branches that have drifted from their parent:
+
+```
+  main (trunk)
+    feature-a (2 commit(s))
+      feature-b (needs restack: 1 behind)
+```
+
+A stack whose parent is no longer part of the tree — untracked, or merged and
+deleted — is drawn as a root of its own rather than dropped from the picture,
+with the reason on the row. It sits at the indent a trunk's own children get, so
+the note is what tells you `restack` still replays it onto the recorded parent
+(`feature-a` here) and not onto the trunk:
+
+```
+  main (trunk)
+    feature-b (1 commit(s)) (parent 'feature-a' is untracked)
+      feature-c (1 commit(s))
+```
+
+With more than one trunk, the trunk it is drawn under is the one its history
+actually rests on, and that is the same trunk `git stack up` offers it from — so
+a stack grown on `develop` is never drawn as though it belonged to `main`.
+
+## Restack conflicts
+
+If a rebase hits a conflict, `restack`, `sync` and `drop` stop with the rebase in
+progress, as `git rebase` itself does. Resolve it and run the command again:
+
+```sh
+# fix the files `git status` lists, then git add them
+git rebase --continue
+git checkout <branch you were on> && git stack restack   # restacks the rest
+```
+
+There is no separate "continue" command: every run works out what is left from
+the branches as they are, so branches already restacked are not touched again.
+`git rebase --abort` puts the conflicting branch back where it was; the branches
+below it stay restacked.
+
+A conflict in a branch that another worktree holds is aborted there instead,
+since someone may be working in it, and the message gives the command to run.
+
+Uncommitted changes to tracked files stop `restack`, `sync` and `drop` before
+anything moves, if a branch would be rebased in the current worktree. This holds
+with `rebase.autoStash` too, which would restore the changes on whichever branch
+is replayed first. When git refuses something else, its own message is shown.
+
 ## How it works
 
 Each branch records two things in your repository's git config: its parent, and
@@ -99,6 +289,8 @@ left under a branch after its parent was rebased outside git-stack.
 The bottom of every stack rests on a **trunk** (`main`/`master`), stored
 as `stack.trunk`. Because everything lives in git config, there is no extra
 state file to commit and nothing to keep in sync.
+
+## Trunks
 
 ### Multiple trunks
 
@@ -218,164 +410,6 @@ for the whole repository, as the setting is — and leaves an explicit `false`
 alone with a warning. With `stack.defaultSync = github`, an unset
 `stack.trunkUpstream` reads as `true`.
 
-## Commands
-
-| Command                 | Description                                                        |
-| ----------------------- | ------------------------------------------------------------------ |
-| `git stack init [branch...]` | Set (or auto-detect) the trunk branch(es).                    |
-| `git stack plant [branch...]` | Add branch(es) to the trunks, keeping the rest. With no argument, list the trunks. |
-| `git stack fell [branch...]`  | Remove branch(es) from the trunks; the branch itself is kept. With no argument, list the trunks. |
-| `git stack anchor [branch...]` | Register branch(es) as anchors to stack on (see [Anchors](#anchors)). With no argument, list the anchors. |
-| `git stack unanchor [branch...]` | Unregister anchor(s); their stacks stay on the trunk. |
-| `git stack create <name> [parent]` | Create `<name>` stacked on `[parent]` (or the current branch). (aliases: `b`, `branch`) |
-| `git stack tree`          | Show the stack as a tree. (aliases: `ls`, `list`)               |
-| `git stack up [child]`    | Check out the branch stacked on the current one.                |
-| `git stack down`          | Check out the current branch's parent.                          |
-| `git stack parent [branch]` | Show or set the parent of the current branch.                 |
-| `git stack track [parent]`  | Track the current branch on top of `[parent]` (or trunk).     |
-| `git stack untrack`       | Stop tracking the current branch in a stack.                    |
-| `git stack drop [branch]` | Splice `[branch]` (or the current branch) out of the stack, reconnecting its children to its parent. (`--delete` also removes the branch) |
-| `git stack restack`       | Rebase the whole stack so each branch sits on its parent.       |
-| `git stack sync [--all] [--prune]` | Drop the branches already merged into the trunk, restack the current stack, and reparent every branch whose parent was deleted onto trunk — wherever in the repository it sits. `--prune` also deletes the merged branches. In an [anchor](#anchors), restack all of its stacks, heal only its orphans (`--all`: every orphan), and fast-forward the anchor. |
-| `git stack mode [local\|github]` | Show or set the current stack's sync-mode (see [Sync-mode](#sync-mode)). |
-| `git stack submit`        | Push every branch of the current stack, parents first, with `--force-with-lease` (see [Pushing](#pushing)). |
-| `git stack merge`         | Ask GitHub to merge the current branch's pull request and those below it, then return (github mode). |
-| `git stack version`       | Show the git-stack version and the Spinel build revision.       |
-| `git stack help`          | Show the built-in help.                                         |
-
-## Walkthrough
-
-```sh
-git checkout main
-
-git stack create feature-a      # main -> feature-a, now on feature-a
-# ... hack, commit ...
-
-git stack create feature-b      # feature-a -> feature-b, now on feature-b
-# ... hack, commit ...
-
-git stack tree
-#   main (trunk)
-#     feature-a (1 commit(s))
-#     * feature-b (1 commit(s))
-
-# Address review feedback on the lower branch:
-git stack down                  # back to feature-a
-# ... amend, add a commit ...
-
-git stack restack               # replay feature-b on the new feature-a
-git stack up                    # back up to feature-b
-```
-
-Name the parent to stack on a branch without checking it out first — from a
-detached HEAD, or when another worktree holds it and git refuses the checkout:
-
-```sh
-git stack create feature-c main # main -> feature-c, wherever you are
-```
-
-The parent may be any branch, a trunk or an anchor. A trunk named this way is
-read as `restack` reads it: with `stack.trunkUpstream` on, the new branch starts
-from `origin/main` as last fetched.
-
-Once a branch merges, `sync` takes it out of the stack: whatever was stacked on
-it moves to its parent, and only the commits that have not landed are replayed.
-
-```sh
-git checkout main && git pull && git checkout feature-b
-
-git stack sync
-# 'feature-a': already in 'main'; dropped it from the stack
-# the branches are kept; delete them with: git branch -D 'feature-a'
-```
-
-A branch counts as merged when it has commits of its own and the trunk already
-has what they change, whether by a merge commit, a rebase merge or a squash
-merge. git alone answers that; no pull request is looked up. It can miss a
-squash merge when the trunk has since changed the same lines, and then the
-rebase stops at a conflict: `git rebase --skip` each commit that has landed, and
-run `sync` again. The branches themselves are kept unless you pass `--prune`, and `git stack track` puts back
-one that was dropped by mistake.
-
-To take one branch out yourself, `drop` it: this reconnects whatever was stacked
-on it to its parent and restacks — *while the branch still exists*, so the
-reconnection is exact:
-
-```sh
-git checkout main && git pull
-
-git stack drop feature-a        # reparents feature-b onto main and restacks it
-git branch -d feature-a         # delete the merged branch when you're ready
-                                # (or `git stack drop feature-a --delete`)
-```
-
-`drop` touches the **stack graph only** — it never deletes the branch ref unless
-you pass `--delete`, keeping every destructive act explicit and in your hands.
-What happens to the branch's own commits depends on whether they have landed: a
-merged branch's are left behind, while an unmerged branch's pass to its children,
-which folds it into them.
-
-The order matters. Reconnecting *before* deleting is what lets `drop` re-anchor a
-child onto its true grandparent. Dropping `feature-b` from
-`main → feature-a → feature-b → feature-c` reconnects `feature-c` onto
-**`feature-a`**, because `feature-b`'s recorded parent is still readable at drop
-time:
-
-```sh
-git stack drop feature-b        # feature-c is reparented onto feature-a
-```
-
-Contrast with `git stack untrack`, which just orphans the children, and with
-`git stack sync`, which heals *after* a parent was already deleted and only ever
-reconnects onto trunk (the grandparent link is gone by then). `sync` is still the
-right tool when a branch was deleted out from under a stack — for example by a
-PR merge that auto-deleted the remote branch — and you're repairing the orphans
-after the fact:
-
-```sh
-git checkout main && git pull
-git branch -d feature-a         # merged and deleted first
-
-git stack sync                  # reparents the orphaned feature-b onto main
-```
-
-It heals every orphan in the repository, not just the stack you happen to be
-standing in — so the `sync` `git stack tree` recommends beside an orphaned
-branch repairs it from wherever you run it, no checkout first.
-
-`git stack tree` flags branches that have drifted from their parent:
-
-```
-  main (trunk)
-    feature-a (2 commit(s))
-      feature-b (needs restack: 1 behind)
-```
-
-A stack whose parent is no longer part of the tree — untracked, or merged and
-deleted — is drawn as a root of its own rather than dropped from the picture,
-with the reason on the row. It sits at the indent a trunk's own children get, so
-the note is what tells you `restack` still replays it onto the recorded parent
-(`feature-a` here) and not onto the trunk:
-
-```
-  main (trunk)
-    feature-b (1 commit(s)) (parent 'feature-a' is untracked)
-      feature-c (1 commit(s))
-```
-
-With more than one trunk, the trunk it is drawn under is the one its history
-actually rests on, and that is the same trunk `git stack up` offers it from — so
-a stack grown on `develop` is never drawn as though it belonged to `main`.
-
-## Adopting existing branches
-
-Already have a branch you want to fold into a stack?
-
-```sh
-git checkout my-existing-branch
-git stack track main            # or any other branch as the parent
-```
-
 ## Pushing
 
 `git stack submit` pushes every branch of the current stack, parents first,
@@ -487,31 +521,6 @@ merges:
 pushes the result. With `stack.trunkUpstream`, the stack follows the trunk as
 GitHub sees it (`origin/main`), which is usually what a github stack wants.
 
-
-## Restack conflicts
-
-If a rebase hits a conflict, `restack`, `sync` and `drop` stop with the rebase in
-progress, as `git rebase` itself does. Resolve it and run the command again:
-
-```sh
-# fix the files `git status` lists, then git add them
-git rebase --continue
-git checkout <branch you were on> && git stack restack   # restacks the rest
-```
-
-There is no separate "continue" command: every run works out what is left from
-the branches as they are, so branches already restacked are not touched again.
-`git rebase --abort` puts the conflicting branch back where it was; the branches
-below it stay restacked.
-
-A conflict in a branch that another worktree holds is aborted there instead,
-since someone may be working in it, and the message gives the command to run.
-
-Uncommitted changes to tracked files stop `restack`, `sync` and `drop` before
-anything moves, if a branch would be rebased in the current worktree. This holds
-with `rebase.autoStash` too, which would restore the changes on whichever branch
-is replayed first. When git refuses something else, its own message is shown.
-
 ## Worktrees
 
 Stack metadata lives in git config, which every worktree of a repository
@@ -608,7 +617,7 @@ A trunk cannot be an anchor, and an anchor cannot be a parent (`track` and
 `parent` refuse it). `unanchor` keeps the stacks; they become ordinary stacks on the
 trunk.
 
-## Tests
+## Development
 
 The suite lives in `test/`, split by topic (`init_test.rb`, `sync_test.rb`,
 `drop_test.rb`, …), with the shared harness in `test/support/helper.rb`. Each
