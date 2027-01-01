@@ -6,7 +6,7 @@ module GitStack
     class AnchorMemberships
       class << self
         def load
-          new(Context.settings.by_branch("stackAnchor"))
+          new(Settings.by_branch("stackAnchor"))
         end
       end
 

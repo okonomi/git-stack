@@ -8,9 +8,9 @@ module GitStack
         # repository's only one; "" when none fits. Resolved here because the lease and
         # the refspec have to name it.
         def remote_for(branch)
-          remote = Context.settings.value_of("branch.#{branch}.pushRemote")
-          remote = Context.settings.value_of("remote.pushDefault") if remote.empty?
-          remote = Context.settings.value_of("branch.#{branch}.remote") if remote.empty?
+          remote = Settings.value_of("branch.#{branch}.pushRemote")
+          remote = Settings.value_of("remote.pushDefault") if remote.empty?
+          remote = Settings.value_of("branch.#{branch}.remote") if remote.empty?
           # "." is this repository, which a push cannot mean.
           remote = "" if remote == "."
           return remote unless remote.empty?
@@ -34,13 +34,13 @@ module GitStack
           pushed = Config.pushed_of(branch)
           lease = pushed.empty? ? "--force-with-lease=#{Git.sh(dst)} --force-if-includes" : "--force-with-lease=#{Git.sh("#{dst}:#{pushed}")}"
           # Only when there is none: an upstream the user chose stays theirs.
-          upstream = Context.settings.value_of("branch.#{branch}.merge").empty? ? " --set-upstream" : ""
+          upstream = Settings.value_of("branch.#{branch}.merge").empty? ? " --set-upstream" : ""
           # `--porcelain`, not `--quiet`, which also drops the status line that tells an
           # up-to-date ref ("=") from a pushed one.
           out = `LC_ALL=C git push --porcelain#{upstream} #{lease} #{Git.sh(remote)} #{Git.sh("#{dst}:#{dst}")} 2>&1`
           if $? == 0
             # `--set-upstream` wrote settings.
-            Context.expire
+            Settings.forget
             Config.set_pushed(branch, Git.out("rev-parse #{Git::Branches.ref(branch)}"))
             status = Rows.unpack(out).find { it.include?("\t#{dst}:#{dst}\t") }
             flag = status.nil? ? "" : status[0]

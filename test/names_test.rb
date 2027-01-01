@@ -35,5 +35,5 @@ print `cd '#{$root}' && grep -rnE '^    (def |class <<)' lib/git_stack/*/`
 section "git/ knows nothing of stacks"
 print `cd '#{$root}' && grep -rnE '(Stack::|Github|Commands::|Cli)' lib/git_stack/git.rb lib/git_stack/git | grep -vE '^[^:]*:[0-9]+: *#'`
 
-section "git config is written only through Context, which drops what it had read"
-print `cd '#{$root}' && grep -rnE 'Git::Config\.' lib | grep -v '^lib/git_stack/context.rb:'`
+section "git config is written only through Stack::Settings, which drops what it had read"
+print `cd '#{$root}' && grep -rnE 'Git::Config\.' lib | grep -v '^lib/git_stack/stack/settings.rb:'`
