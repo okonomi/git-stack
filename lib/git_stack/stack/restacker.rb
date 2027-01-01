@@ -128,7 +128,7 @@ module GitStack
       # or "".
       def replay_onto!(branch, onto, wt)
         parent = Git::Branches.label(onto)
-        Output.info "restacking #{Output.cyan(branch)} onto #{Output.cyan(parent)}#{Git::Worktrees.suffix(wt)}"
+        Output.info "restacking #{Color.cyan(branch)} onto #{Color.cyan(parent)}#{Git::Worktrees.suffix(wt)}"
         base = resolve_stack_base(branch, onto)
         at = Git::Worktrees.at(wt)
         # The rev is qualified; the trailing branch stays bare because git checks it out
@@ -201,7 +201,7 @@ module GitStack
       # Move `branch`, which has no commits of its own, up to `parent`'s tip.
       def fast_forward!(branch, onto, wt)
         parent = Git::Branches.label(onto)
-        Output.info "fast-forwarding #{Output.cyan(branch)} to #{Output.cyan(parent)}#{Git::Worktrees.suffix(wt)}"
+        Output.info "fast-forwarding #{Color.cyan(branch)} to #{Color.cyan(parent)}#{Git::Worktrees.suffix(wt)}"
         # `checkout` names a branch, `merge` takes a rev (see `Git::Branches.ref`).
         merge = "merge --ff-only #{Git.sh(onto)}"
         err = wt.empty? ? Git.error("checkout #{Git.sh(branch)}") : ""

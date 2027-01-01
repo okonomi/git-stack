@@ -39,14 +39,14 @@ module GitStack
         if found.empty?
           number = api("-X POST #{REPO}/pulls -f #{Git.sh("head=#{branch}")} -f #{Git.sh("base=#{parent}")} " \
                        "-f #{Git.sh("title=#{pr_fill_title(branch, range)}")} -f #{Git.sh("body=#{pr_fill_body(range)}")} --jq .number")
-          Output.info "opened ##{number} for #{Output.cyan(branch)} onto #{Output.cyan(parent)}"
+          Output.info "opened ##{number} for #{Color.cyan(branch)} onto #{Color.cyan(parent)}"
           return number
         end
 
         number = Rows.head(found)
         if Rows.tail(found) != parent
           api("-X PATCH #{REPO}/pulls/#{number} -f #{Git.sh("base=#{parent}")} --jq .number")
-          Output.info "retargeted ##{number} (#{Output.cyan(branch)}) onto #{Output.cyan(parent)}"
+          Output.info "retargeted ##{number} (#{Color.cyan(branch)}) onto #{Color.cyan(parent)}"
         end
         number
       end
@@ -119,7 +119,7 @@ module GitStack
           next if Rows.tail(found[i]) == parent
 
           api("-X PATCH #{REPO}/pulls/#{number} -f #{Git.sh("base=#{parent}")} --jq .number")
-          Output.info "retargeted ##{number} (#{Output.cyan(members[i])}) onto #{Output.cyan(parent)}"
+          Output.info "retargeted ##{number} (#{Color.cyan(members[i])}) onto #{Color.cyan(parent)}"
         end
         stack!(numbers) unless numbers.empty?
         left = members.length - count
