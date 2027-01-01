@@ -23,6 +23,9 @@ module GitStack
         @branch = @operand.empty? ? Git::Head.require_branch(@original) : @operand
         trunks = Stack::Trunks.load
         die("cannot drop trunk '#{@branch}'") if trunks.member?(@branch)
+        if Stack::Anchors.configured.include?(@branch)
+          die("cannot drop anchor '#{@branch}'; '#{PROG} unanchor #{@branch}' unregisters it")
+        end
 
         topology = Stack::Repository.load_topology(trunks)
         die("branch '#{@branch}' does not exist") unless topology.branch?(@branch)
@@ -66,7 +69,12 @@ module GitStack
           end
         end
 
+        in_stack = !moved.empty? || !Stack::Config.parent_of(@branch).empty?
         Stack::Config.untrack!(@branch)
+        unless in_stack
+          info "'#{@branch}' is not in a stack"
+          return
+        end
         info "dropped #{green(@branch)}#{"; reparented children onto #{cyan(parent)}" unless moved.empty?}"
         nil
       end

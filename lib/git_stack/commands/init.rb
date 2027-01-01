@@ -34,6 +34,7 @@ module GitStack
         refs = Git::Branches.all
         @names.each do |name|
           die("branch '#{name}' does not exist") unless refs.include?(name)
+          Stack::Anchors.refuse_trunk!(name)
         end
         Stack::Trunks.check_repeats!(@names)
 

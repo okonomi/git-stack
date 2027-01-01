@@ -62,6 +62,15 @@ $ git stack drop
 dropped feat-b
 [exit 0]
 
+### drop says so when the branch is in no stack, and can still delete it
+$ git stack drop loose
+'loose' is not in a stack
+[exit 0]
+$ git stack drop loose --delete
+'loose' is not in a stack
+deleted branch loose
+[exit 0]
+
 ### drop refuses a trunk and a non-existent branch
 $ git stack drop main
 error: cannot drop trunk 'main'

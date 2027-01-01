@@ -366,3 +366,13 @@ new_repo
 gsq("create feat-a")
 setup("printf '[branch \"feat-a\"]\\n\\tstackAnchor\\n' | tee -a .git/config")
 run("tree")
+
+section "an anchor cannot be a trunk as well, nor be dropped"
+new_repo
+setup("git branch wt-x")
+gsq("anchor wt-x")
+run("plant wt-x")
+run("init main wt-x")
+run("drop wt-x --delete")
+show("trunks", "git config --get-all stack.trunk")
+show("wt-x", "git rev-parse --verify --quiet refs/heads/wt-x >/dev/null && echo kept")
