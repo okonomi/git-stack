@@ -19,6 +19,9 @@ Naming:
 Layout/LineLength:
   Enabled: false
 
+Layout/ClassStructure:
+  Enabled: true
+
 # Leading spaces there are the indentation of a line in the message.
 Layout/LineContinuationLeadingSpace:
   Enabled: false
@@ -26,6 +29,9 @@ Layout/LineContinuationLeadingSpace:
 # The parent is `Command`, whose `initialize` is empty.
 Lint/MissingSuper:
   Enabled: false
+
+Style/MethodCalledOnDoEndBlock:
+  Enabled: true
 
 Style/ClassMethodsDefinitions:
   Enabled: true

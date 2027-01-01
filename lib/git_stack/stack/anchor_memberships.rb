@@ -44,9 +44,10 @@ module GitStack
       # and what `sync` takes in its scope. Live branches only, since `up` checks one
       # out.
       def stacks_on(anchor, topology)
-        topology.tracked_branches.select do |name|
+        roots = topology.tracked_branches.select do |name|
           anchor_of(name) == anchor && topology.branch?(name) && topology.trunk?(topology.parent_of(name))
-        end.sort
+        end
+        roots.sort
       end
     end
   end

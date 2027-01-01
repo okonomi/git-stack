@@ -18,6 +18,7 @@ module GitStack
         "CHERRY_PICK_HEAD" => "a cherry-pick",
         "REVERT_HEAD" => "a revert"
       }.freeze
+      private_constant :IN_PROGRESS_MARKERS
 
       class << self
         # `here` is the current worktree's branch, left out because the usual
