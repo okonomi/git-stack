@@ -207,11 +207,15 @@ class GitStack::Stack::Config
   def self.reparent_past!: (String, String, String?) -> nil
   def self.anchor_of: (String?) -> String
   def self.set_anchor: (String, String) -> bool
+  def self.clear_anchor: (String) -> bool
   def self.mark_anchor_used: (String) -> bool
   def self.anchor_used?: (String) -> bool
   def self.sync_mode_of: (String?) -> String
+  def self.github?: (String?) -> bool
+  def self.own_sync_mode_of: (String?) -> String
   def self.set_sync_mode: (String, String) -> bool
   def self.pushed_of: (String) -> String
+  def self.set_pushed: (String, String) -> bool
   def self.untrack!: (String) -> nil
   private def self.clear_parent: (String) -> bool
   private def self.clear_base: (String) -> bool

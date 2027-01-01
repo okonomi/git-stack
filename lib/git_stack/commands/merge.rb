@@ -32,7 +32,7 @@ module GitStack
         topology = Stack::Repository.load_topology(Stack::Trunks.load)
         die("'#{branch}' is not in a stack; check out a branch of a github stack to merge") unless topology.tracked?(branch)
         root = topology.stack_root(branch)
-        unless Stack::Config.sync_mode_of(root) == "github"
+        unless Stack::Config.github?(root)
           die("'#{PROG} merge' needs a github stack; merge on your hosting service, then run '#{PROG} sync'")
         end
         Github.require_cli!

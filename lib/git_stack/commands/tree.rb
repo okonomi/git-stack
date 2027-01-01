@@ -96,7 +96,7 @@ module GitStack
       def print_order(root, base)
         @snapshot.topology.each_preorder(root) do |branch, depth|
           # Only a root says its mode: every branch below shares it.
-          tag = depth == 0 && Stack::Config.sync_mode_of(branch) == "github" ? cyan("[github]") : ""
+          tag = depth == 0 && Stack::Config.github?(branch) ? cyan("[github]") : ""
           print_branch_row(branch, depth + base, tag)
         end
         nil
