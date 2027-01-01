@@ -1,12 +1,11 @@
 # frozen_string_literal: true
 
 # sync: healing orphans, fast-forwarding merged branches, and clamping a stale base.
-# See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 
 require_relative "support/helper"
 
-# One section on purpose: `tree`, `restack` and `sync` have to name the same root, and
-# a difference only shows side by side (#80).
+# One section on purpose: `tree`, `restack` and `sync` naming different roots only
+# shows side by side (#80).
 section "restack and sync name the same root tree draws, with an untracked parent"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
@@ -18,8 +17,7 @@ setup("git checkout -q feat-b")
 run("tree")
 run("restack")
 run("sync")
-# feat-b still rests on feat-a, and sync did not "heal" it onto the trunk: an
-# untracked parent that still EXISTS is not an orphan.
+# an untracked parent that still EXISTS is not an orphan
 show("feat-b stackParent after both", "git config --get branch.feat-b.stackParent")
 show("feat-c stackParent after both", "git config --get branch.feat-c.stackParent")
 
@@ -27,7 +25,6 @@ section "sync reparents an orphaned branch onto trunk and restacks it"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
 gsq("create feat-b"); commit("b.txt", "b1")
-# simulate "merge feat-a into main, then delete it"
 setup("git checkout -q main")
 setup("git merge -q --no-edit feat-a")
 setup("git branch -d feat-a")
@@ -42,8 +39,7 @@ new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
 gsq("create feat-b"); commit("b.txt", "b1")
 gsq("create feat-c"); commit("c.txt", "c1")
-# merge and delete both feat-a and feat-b, leaving feat-c's parent chain
-# (feat-c -> feat-b -> feat-a -> main) with two missing links
+# feat-c's parent chain now has two missing links
 setup("git checkout -q main")
 setup("git merge -q --no-edit feat-b") # feat-b already contains feat-a's commit
 setup("git branch -d feat-a")
@@ -78,10 +74,8 @@ run("tree")
 gsq("sync")
 run("tree")
 
-# `tree` recommends `sync` beside any orphan, from anywhere, so `sync` has to
-# heal every orphan from anywhere (#55); side by side for the same reason as
-# above. other-b is detached too, but its parent is merely untracked: not an
-# orphan, and not touched.
+# `tree` recommends `sync` beside any orphan, from anywhere, so `sync` has to heal it
+# from anywhere (#55). other-b's parent is merely untracked: not touched.
 section "sync heals an orphan in another stack when run from the trunk"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
@@ -91,8 +85,7 @@ gsq("create other-a"); commit("o.txt", "o1")
 gsq("create other-b"); commit("p.txt", "p1")
 setup("git checkout -q other-a")
 gsq("untrack")
-# merge feat-a into main and delete it, as a merged PR would, then run sync from
-# the trunk -- not from the orphaned subtree
+# from the trunk, not from the orphaned subtree
 setup("git checkout -q main")
 setup("git merge -q --no-edit feat-a")
 setup("git branch -d feat-a")
@@ -104,8 +97,7 @@ show("other-b stackParent (untouched)", "git config --get branch.other-b.stackPa
 show("HEAD", "git branch --show-current")
 run("tree")
 
-# Run from inside an orphaned stack: feat-b roots the first walk, so the sweep
-# that heals other-b must not replay it again.
+# feat-b roots the first walk, so the sweep that heals other-b must not replay it.
 section "sync heals every orphaned stack in one pass, without repeating its own"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
@@ -124,15 +116,13 @@ show("feat-b stackParent", "git config --get branch.feat-b.stackParent")
 show("other-b stackParent", "git config --get branch.other-b.stackParent")
 show("HEAD", "git branch --show-current")
 
-# Two commits on feature-a: a one-commit squash matches its patch-id, so even
-# a plain rebase would drop it, hiding the bug `--onto` exists for.
+# Two commits, as a one-commit squash matches its patch-id and even a plain rebase
+# would drop it, hiding the bug `--onto` exists for.
 section "sync recovers a branch whose parent was squash-merged and deleted"
 new_repo
 gsq("create feature-a"); commit("a.txt", "a1")
 commit("a.txt", "a2") # second commit on feature-a, so the squash differs from any one commit
 gsq("create feature-b"); commit("b.txt", "b1")
-# squash-merge feature-a into main and delete it (as a squash-merge PR would):
-# main gains one combined commit, and feature-a's own commits are gone from any ref.
 setup("git checkout -q main")
 setup("git merge --squash feature-a >/dev/null 2>&1 && git commit -qm squash-feature-a")
 setup("git branch -D feature-a")
@@ -152,8 +142,7 @@ show("feature-b stackBase == main tip",
 section "sync fast-forwards a branch fully merged into its parent"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
-# Fold feat-a into main (fast-forward), then advance main so feat-a is a strict
-# ancestor of main with no commits of its own above it.
+# feat-a becomes a strict ancestor of main, with no commits of its own
 setup("git checkout -q main")
 setup("git merge -q --ff-only feat-a")
 commit("m.txt", "m1")
@@ -165,18 +154,16 @@ show("feat-a stackBase == main tip",
      'test "$(git config --get branch.feat-a.stackBase)" = "$(git rev-parse main)" && echo yes || echo no')
 show("HEAD", "git branch --show-current")
 
-# git-stack re-records the base only when it moves a branch itself, so a manual
-# `git rebase` leaves it stale. Replaying from it would re-apply s2 (already in
-# feat-a) and conflict with s3; clamped to the merge-base, only b1 is replayed.
+# A manual `git rebase` leaves the base stale. Replaying from it would re-apply s2,
+# already in feat-a, and conflict with s3.
 section "sync clamps a stale stackBase to the merge-base instead of re-applying parent commits"
 new_repo
 gsq("create feat-a"); commit("shared.txt", "s1")
 gsq("create feat-b"); commit("b.txt", "b1")
-# advance feat-a, then move feat-b onto it with a plain git rebase (not git-stack),
-# so feat-b now contains s2 but its recorded stackBase is left at the old feat-a tip.
+# feat-b now contains s2, but its recorded base is the old feat-a tip
 setup("git checkout -q feat-a"); commit("shared.txt", "s2"); commit("a.txt", "a1")
 setup("git checkout -q feat-b && git rebase -q feat-a")
-# advance feat-a once more with a commit that conflicts with the stale range's s2
+# conflicts with s2, which the stale range still holds
 setup("git checkout -q feat-a"); commit("shared.txt", "s3")
 setup("git checkout -q feat-b")
 run("sync")

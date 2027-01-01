@@ -2,7 +2,6 @@
 
 # anchors: registering the branch a worktree tool made for a worktree, and
 # stacks created on top of it.
-# See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 #
 # An anchor here is a plain branch at main; the worktree it would normally be
 # checked out in does not change what these commands record.

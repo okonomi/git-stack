@@ -2,7 +2,6 @@
 
 # github mode, the other way: asking GitHub to merge a stack, and `sync` taking
 # in what GitHub did to it.
-# See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 #
 # test/support/fake-gh stands in for `gh`; a local bare repository is the
 # remote, and a second clone plays GitHub rewriting branches server-side.

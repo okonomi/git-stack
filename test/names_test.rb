@@ -1,10 +1,8 @@
 # frozen_string_literal: true
 
-# Every class is in the file Zeitwerk would look for it in: one class a file, named
-# after it, and a directory is the class or module its files are nested in. Zeitwerk
-# itself is no help here, since Spinel resolves each `require_relative` while
-# compiling. And every function is in one of those classes.
-# See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
+# Every class is in the file Zeitwerk would look for it in, and every function is in
+# one of those classes. Zeitwerk itself is no help here, since Spinel resolves each
+# `require_relative` while compiling.
 
 require_relative "support/helper"
 

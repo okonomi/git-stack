@@ -1,23 +1,19 @@
 # frozen_string_literal: true
 
-# up / down / parent: walking the stack, including through untracked parents and detached roots.
-# See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
+# up / down / parent: walking the stack, including untracked parents and detached
+# roots.
 
 require_relative "support/helper"
 
-# With no recorded parent, the trunk comes from the branch's history rather than
-# defaulting to the primary.
 section "down and parent walk an untracked branch to the trunk it rests on"
 new_repo
 setup("git branch develop main")
 gsq("init main develop")
 setup("git checkout -q develop"); commit("d.txt", "d1")
-# created with plain git, so nothing is recorded in stack config
 setup("git checkout -q -b feat-d"); commit("x.txt", "x1")
 run("parent")
 run("down")
 show("HEAD", "git branch --show-current")
-# a branch off the primary trunk still resolves to it
 setup("git checkout -q main")
 setup("git checkout -q -b feat-m"); commit("m.txt", "m1")
 run("parent")
@@ -47,10 +43,9 @@ run("up")
 run("up feat-c")
 show("HEAD", "git branch --show-current")
 
-# One section on purpose: `tree`, `up`, `parent` and `down` have to agree, and a
-# disagreement only shows side by side in the transcript (#85). `down` lands on
-# feat-a, a branch `tree` does not draw, because that is what `restack`
-# replays feat-b onto; the note is what makes the jump legible.
+# One section on purpose: a disagreement between the four only shows side by side
+# (#85). `down` lands on feat-a, which `tree` does not draw, because `restack` replays
+# feat-b onto it.
 section "up and down round-trip through an untracked parent"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
@@ -65,12 +60,9 @@ show("HEAD", "git branch --show-current")
 run("parent")
 run("down")
 show("HEAD", "git branch --show-current")
-# feat-a records no parent of its own, so the walk down ends at the trunk
 run("down")
 show("HEAD", "git branch --show-current")
 
-# `tree` and `parent` side by side, printing the same note for the same branch
-# (#85).
 section "parent and down name the untracked parent they walk to"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
@@ -84,7 +76,6 @@ run("parent")
 run("down")
 show("HEAD", "git branch --show-current")
 
-# The menu reads in `tree`'s row order: recorded children, then detached roots.
 section "up lists a detached root alongside the trunk's tracked children"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
@@ -97,8 +88,6 @@ setup("git checkout -q main")
 run("tree")
 run("up")
 
-# `up` moves HEAD, so a detached root is offered only from the trunk its history
-# rests on, not whichever trunk you stand on (#73).
 section "up offers a detached root only from the trunk its stack rests on"
 new_repo
 setup("git branch develop main")
@@ -115,8 +104,7 @@ setup("git checkout -q develop")
 run("up")
 show("HEAD", "git branch --show-current")
 
-# `tree` and `parent` print the same note. `down` dies on the missing ref before
-# reaching it, which is shown here rather than assumed.
+# `down` dies on the missing ref before it reaches the note.
 section "parent notes a parent whose ref is gone"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
@@ -129,8 +117,7 @@ run("tree")
 run("parent")
 run("down")
 
-# The menu refuses a root that belongs to another trunk, but naming it is not a
-# silent jump, so `up m-b` still reaches across (#85, #91).
+# Naming a branch is not a silent jump, so `up m-b` still reaches across (#85, #91).
 section "up <name> reaches another trunk's detached root; the menu still refuses it"
 new_repo
 setup("git branch develop main")
@@ -147,10 +134,8 @@ run("up")
 run("up m-b")
 show("HEAD", "git branch --show-current")
 
-# One detached root per trunk, with `tree` and an `up` from each trunk side by
-# side, since the two have to agree (#91). `d-b` is what makes this a
-# real test: with only main's root, drawing everything under the primary trunk
-# -- also `Stack::Trunks#containing`'s fallback -- would pass.
+# Side by side, since the two have to agree (#91). Without `d-b`, drawing everything
+# under the primary trunk -- also the fallback -- would pass.
 section "tree and up agree on which trunk a detached root belongs to"
 new_repo
 setup("git branch develop main")
@@ -161,7 +146,6 @@ gsq("create m-a"); commit("a.txt", "a1")
 gsq("create m-b"); commit("b.txt", "b1")
 setup("git checkout -q m-a")
 gsq("untrack")
-# develop's own detached root, the mirror of m-b on the non-primary trunk
 setup("git checkout -q develop")
 gsq("create d-a"); commit("da.txt", "da1")
 gsq("create d-b"); commit("db.txt", "db1")
@@ -175,9 +159,8 @@ setup("git checkout -q main")
 run("up")
 show("HEAD", "git branch --show-current")
 
-# feat-b's ref is deleted with `update-ref`, so its config outlives it. `tree`
-# still draws the row, but `up` must not offer it: the checkout would die with
-# git's own "did not match any file(s)".
+# Deleted with `update-ref`, so the config outlives the ref. Offered, the checkout
+# would die in git's own words.
 section "up refuses a detached root whose ref no longer exists (a phantom node)"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
@@ -190,8 +173,7 @@ setup("git update-ref -d refs/heads/feat-b")
 run("tree")
 run("up")
 
-# Stacks created in reverse order (zzz-* before aaa-*), so an unsorted menu would
-# show it; `tree` alongside proves the rows agree.
+# Created in reverse order, so that an unsorted menu would show it.
 section "up orders a trunk's tracked child before its detached roots, sorted"
 new_repo
 gsq("create main-child"); commit("mc.txt", "1")

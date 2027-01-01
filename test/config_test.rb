@@ -2,7 +2,6 @@
 
 # config writes: waiting out a config lock another git holds, and giving up on
 # one left behind.
-# See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 
 require_relative "support/helper"
 

@@ -2,7 +2,6 @@
 
 # When git refuses: git-stack says why in git's words, calls only a conflict a
 # conflict, and does not start what it cannot finish.
-# See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 
 require_relative "support/helper"
 

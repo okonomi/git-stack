@@ -2,7 +2,6 @@
 
 # anchors and sync: the scope an anchor gives `sync`, and moving the anchor up to
 # its trunk afterwards.
-# See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 #
 # A worktree sits beside the scenario's repo, so it prints as `<repo>-wt`.
 
