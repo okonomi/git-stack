@@ -24,10 +24,9 @@ module GitStack
 
       # Returns the skipped branches, for `Stack::Restacker.report_skipped!`.
       def take_in!(fetches)
-        if @remote.empty? || !fetches.fetch_once(@remote)
-          Output.info "warning: skipping github stack '#{@root}': fetching its remote failed"
-          return @topology.order_branches(@root)
-        end
+        return skip_all("it has no remote to fetch from") if @remote.empty?
+        return skip_all("fetching its remote failed") unless fetches.fetch_once(@remote)
+
         @owner = Github.owner
         @topology.order_branches(@root).each do |branch|
           take_in_branch!(branch) if @topology.branch?(branch)
@@ -36,6 +35,11 @@ module GitStack
       end
 
       private
+
+      def skip_all(why)
+        Output.info "warning: skipping github stack '#{@root}': #{why}"
+        @topology.order_branches(@root)
+      end
 
       # Drop `branch` if its pull request merged, else move it to its remote tip.
       def take_in_branch!(branch)
