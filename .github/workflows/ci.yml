@@ -31,6 +31,22 @@ jobs:
             exit 1
           '
 
+  # Some rules are off because Spinel cannot take what they ask for; .rubocop.yml
+  # says which.
+  lint:
+    name: Lint (RuboCop)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1.353.0
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+      - name: Run RuboCop
+        run: bundle exec rubocop
+
   # Compile with Spinel and check what CRuby cannot see: `spin test`, the
   # static type-health check, the shipped binary run over a fixture, and the
   # emitted types. Spinel is not packaged, so it is built from source.
@@ -226,9 +242,9 @@ jobs:
     # Without this a failure above would skip the job, and GitHub counts a skipped
     # required check as passed.
     if: always()
-    needs: [cruby, spinel]
+    needs: [cruby, lint, spinel]
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every job succeeded
-        if: needs.cruby.result != 'success' || needs.spinel.result != 'success'
+        if: needs.cruby.result != 'success' || needs.lint.result != 'success' || needs.spinel.result != 'success'
         run: exit 1

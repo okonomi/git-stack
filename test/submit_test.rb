@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # submit: pushing the current stack, guarded by --force-with-lease.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 #
@@ -120,7 +120,7 @@ setup("git remote add fork #{$repo}-fork.git")
 setup("git config remote.pushDefault fork")
 setup("git checkout -q feat-a")
 run("submit")
-show("feat-a on fork", 'test "$(git rev-parse feat-a)" = "$(git --git-dir=' + "#{$repo}-fork.git" + ' rev-parse feat-a)" && echo yes || echo no')
+show("feat-a on fork", %(test "$(git rev-parse feat-a)" = "$(git --git-dir=#{$repo}-fork.git rev-parse feat-a)" && echo yes || echo no))
 show("feat-a on origin", remote_tip("feat-a"))
 
 section "submit needs a remote"

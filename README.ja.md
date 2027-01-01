@@ -479,6 +479,13 @@ ruby test/sync_test.rb > test/sync_test.rb.expected    # そのスナップシ�
 GIT_STACK="$PWD/build/bin/git-stack" ruby test/sync_test.rb   # Spinelでコンパイルしたバイナリ
 ```
 
+CIではRuboCopも実行します。Spinelで問題が起きる規則と、このコードに合わない規則は `.rubocop.yml` で無効にしています。RuboCopに新しく加わった規則も同じ問題を起こすことがあるので、`-a` で自動修正した時は、変更を確かめてから残してください。
+
+```sh
+bundle install
+bundle exec rubocop
+```
+
 ## ライセンス
 
 MITライセンスです。[LICENSE](LICENSE) を見てください。

@@ -33,12 +33,12 @@ module GitStack
     private_class_method def self.red(text) = paint("31", text)
 
     def self.die(msg)
-      $stderr.puts "#{red("error:")} #{msg}"
+      warn "#{red("error:")} #{msg}"
       exit 1
     end
 
     def self.info(msg)
-      $stderr.puts msg
+      warn msg
     end
   end
 end

@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # multiple trunks: how the list is read, kept live, edited one name at a time
 # (plant/fell), and treated as a set of roots.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.

@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # create / track / untrack / parent: the commands that write the stack metadata, and the edges they refuse.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 

@@ -48,7 +48,7 @@ module GitStack
           if flag == "="
             Output.info Output.dim("#{branch} is up to date on #{remote}")
           else
-            Output.info "pushed #{Output.cyan(branch)} to #{Output.cyan(remote)}#{flag == "*" ? " (new branch)" : ""}"
+            Output.info "pushed #{Output.cyan(branch)} to #{Output.cyan(remote)}#{" (new branch)" if flag == "*"}"
           end
           return ""
         end

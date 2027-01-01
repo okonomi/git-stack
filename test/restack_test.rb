@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # restack: replaying descendants onto an updated parent, and what it declines to touch.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 

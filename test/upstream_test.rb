@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # stack.trunkUpstream: restacking a trunk's children onto the trunk's upstream,
 # and `sync` fetching it first.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.

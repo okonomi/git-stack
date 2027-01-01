@@ -26,7 +26,7 @@ module GitStack
             next if col.nil?
 
             # The atom prints "<ahead> <behind>"; callers want [behind, ahead].
-            ab = Rows.field(row, col + 1).split(" ")
+            ab = Rows.field(row, col + 1).split
             index[branch] = "#{ab[1]}\t#{ab[0]}" if ab.length == 2
           end
         end

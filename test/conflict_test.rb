@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # A conflict stops the rebase where it is; resolving it and running the same
 # command again finishes the rest.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.

@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # drop: splicing a branch out and reconnecting its children.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 

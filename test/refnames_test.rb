@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # name resolution: a tag shadowing a branch name, and HEAD / trunk names whose spelling is not the one git stores.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 #

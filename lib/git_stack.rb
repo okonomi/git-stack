@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # git-stack -- manage stacked branches with plain git.
 #
 # A "stack" is a chain of branches where each branch records a parent and the
@@ -27,9 +27,8 @@
 # Every function belongs to a class, and none sits directly under GitStack, so that a
 # call says whose it is. test/names_test.rb checks that.
 
-# Both ship with Spinel too, spliced into the program at compile time.
+# Ships with Spinel too, spliced into the program at compile time.
 require "optparse"
-require "set"
 
 require_relative "git_stack/version"
 require_relative "git_stack/output"

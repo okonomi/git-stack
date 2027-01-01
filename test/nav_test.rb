@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # up / down / parent: walking the stack, including through untracked parents and detached roots.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 

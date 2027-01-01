@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # version, the global flags, and the arity/flag checks every command shares.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 
