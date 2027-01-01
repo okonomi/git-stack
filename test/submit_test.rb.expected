@@ -71,6 +71,53 @@ Deal with the branches warned about above, then re-run 'git stack submit'.
 [exit 1]
 origin feat-a has their commit: 1
 
+### submit says why the server refused a push
+$ git stack submit
+submitting stack rooted at feat-a
+warning: not pushing 'feat-a': git says:
+    remote: policy says no
+    error: failed to push some refs to '<repo>-origin.git'
+    [remote rejected] (pre-receive hook declined)
+warning: not pushing 'feat-b': git says:
+    remote: policy says no
+    error: failed to push some refs to '<repo>-origin.git'
+    [remote rejected] (pre-receive hook declined)
+error: submit failed for 2 branch(es): feat-a, feat-b
+Deal with the branches warned about above, then re-run 'git stack submit'.
+[exit 1]
+feat-a on origin: none
+feat-a stackPushed: none
+
+### submit says what a pre-push hook printed
+$ git stack submit
+submitting stack rooted at feat-a
+warning: not pushing 'feat-a': git says:
+    tests failed
+    error: failed to push some refs to '<repo>-origin.git'
+warning: not pushing 'feat-b': git says:
+    tests failed
+    error: failed to push some refs to '<repo>-origin.git'
+error: submit failed for 2 branch(es): feat-a, feat-b
+Deal with the branches warned about above, then re-run 'git stack submit'.
+[exit 1]
+
+### submit says that the remote is not a repository
+$ git stack submit
+submitting stack rooted at feat-a
+warning: not pushing 'feat-a': git says:
+    fatal: '<repo>-nowhere.git' does not appear to be a git repository
+    fatal: Could not read from remote repository.
+    Please make sure you have the correct access rights
+    and the repository exists.
+warning: not pushing 'feat-b': git says:
+    fatal: '<repo>-nowhere.git' does not appear to be a git repository
+    fatal: Could not read from remote repository.
+    Please make sure you have the correct access rights
+    and the repository exists.
+error: submit failed for 2 branch(es): feat-a, feat-b
+Deal with the branches warned about above, then re-run 'git stack submit'.
+[exit 1]
+
 ### submit pushes to remote.pushDefault when it is set
 $ git stack submit
 submitting stack rooted at feat-a
