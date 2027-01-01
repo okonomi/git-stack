@@ -216,6 +216,23 @@ run("drop feat-a")
 parents
 commits("feat-b")
 
+# Left without one, feat-b would be rebased with a1 and a2 as well, and conflict.
+section "a child without a base gets the merged branch's tip"
+stack
+land("squash", "feat-a")
+setup("git config --unset branch.feat-b.stackBase")
+setup("git checkout -q feat-c")
+run("sync")
+parents
+commits("feat-c")
+
+section "and so it does from drop"
+stack
+land("squash", "feat-a")
+setup("git config --unset branch.feat-b.stackBase")
+run("drop feat-a")
+commits("feat-b")
+
 # feat-b landed with feat-a's first commit in it; a2 came later and is nowhere else.
 section "a branch that moved on after its child was cut is not vouched for by it"
 new_repo

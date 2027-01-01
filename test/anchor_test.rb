@@ -317,6 +317,15 @@ setup("git config branch.wt-x.stackSync github && git config branch.feat-a.stack
 run("anchor wt-x")
 show("feat-a mode", "git config --get branch.feat-a.stackSync")
 
+section "an adopted stack without a mode takes it on every branch"
+new_repo
+gsq("create wt-x")
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+setup("git config branch.wt-x.stackSync github")
+run("anchor wt-x")
+show("modes", "git config --get-regexp stacksync")
+
 section "unanchor with no arguments lists the anchors"
 new_repo
 setup("git branch wt-x")
