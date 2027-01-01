@@ -25,15 +25,15 @@ run("init")
 show("stack.trunk", "git config --get stack.trunk")
 
 # `show-ref --verify refs/heads/Main` succeeds beside `main` on a
-# case-insensitive filesystem, so `init main Main` stored one branch as two
-# trunks and `tree` drew it twice (#83). On a case-sensitive filesystem `Main`
-# simply does not exist, with the same transcript.
+# case-insensitive filesystem, so a check by it would let `init main Main` store
+# one branch as two trunks, and `tree` would draw it twice (#83). On a
+# case-sensitive filesystem `Main` simply does not exist, with the same transcript.
 section "init rejects a trunk whose spelling is not the stored refname"
 new_repo
 run("init main Main")
 
-# A loose liveness check let a trunk stored as `Main` pass in a repo holding only
-# `main`: `tree` drew a phantom `Main (trunk)` and cut the real stack adrift.
+# A loose liveness check would let a trunk stored as `Main` pass in a repo holding
+# only `main`: `tree` would draw a phantom `Main (trunk)` and cut the real stack adrift.
 # Passes trivially on a case-sensitive filesystem; it is the guard on macOS.
 section "a trunk whose stored spelling is not the refname is not live"
 new_repo
@@ -42,7 +42,7 @@ setup("git config --add stack.trunk Main")
 run("tree")
 show("stack.trunk (re-detected)", "git config --get-all stack.trunk")
 
-# In a repo holding only `Main`, a loose check accepted `main` and stored it.
+# In a repo holding only `Main`, a loose check would accept `main` and store it.
 # Renamed via a third name because `git branch -m main Main` fails on a
 # case-insensitive filesystem.
 section "trunk auto-detect will not store a name the refs do not have"
@@ -101,10 +101,10 @@ show("feat-b stackParent", "git config --get branch.feat-b.stackParent")
 show("feat-b behind/ahead of develop",
      "git rev-list --left-right --count refs/heads/develop...refs/heads/feat-b")
 
-# `--short` answers `heads/feat-a` here (#93). The damage is quiet, so the
-# section drives a whole session: `untrack` succeeds and removes nothing,
-# `track` writes keys no reader looks at, `create` records a non-branch parent,
-# and only the `sync` after it destroys anything. `tree` is the witness.
+# `--short` answers `heads/feat-a` here (#93). Reading HEAD with it would do quiet
+# damage, so the section drives a whole session: `untrack` would succeed and remove
+# nothing, `track` write keys no reader looks at, `create` record a non-branch parent,
+# and only the `sync` after it destroy anything. `tree` is the witness.
 section "commands read HEAD past a tag sharing the branch's name"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
@@ -137,9 +137,9 @@ setup("git checkout -q --detach")
 run("parent")
 run("tree")
 
-# `.git/HEAD` says `Feat-A` for the branch `feat-a`: `track` wrote keys nobody
-# reads, `drop` died on the branch it stood in, and `tree` marked no row
-# (#106). On a case-sensitive filesystem the checkout fails and the transcript
+# `.git/HEAD` says `Feat-A` for the branch `feat-a`. Taken as it is, `track` would
+# write keys nobody reads, `drop` die on the branch it stands in, and `tree` mark no
+# row (#106). On a case-sensitive filesystem the checkout fails and the transcript
 # is the same.
 section "HEAD spelled differently from the ref still names the branch"
 new_repo
@@ -161,8 +161,8 @@ run("track")
 show("stack config keys", "git config --get-regexp '^branch\\..*stack' | sort | tr '\\n' ' '")
 run("drop")
 
-# The writing side: `merge-base` and `rebase --onto` resolved a bare name, so
-# feat-b was replayed onto the tag on main and a1/a2 vanished, exit 0 (#96).
+# The writing side: given a bare name, `merge-base` and `rebase --onto` would replay
+# feat-b onto the tag on main, and a1/a2 would vanish with exit 0 (#96).
 section "restack replays onto the parent branch, not a tag that shadows it"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")

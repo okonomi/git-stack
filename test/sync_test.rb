@@ -5,8 +5,8 @@
 
 require_relative "support/helper"
 
-# One section on purpose: the bug was `tree`, `restack` and `sync` naming
-# different roots, which only shows side by side (#80).
+# One section on purpose: `tree`, `restack` and `sync` have to name the same root, and
+# a difference only shows side by side (#80).
 section "restack and sync name the same root tree draws, with an untracked parent"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")

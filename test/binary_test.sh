@@ -11,8 +11,8 @@
 # The multi-sibling fixture reaches the `.sort` calls in
 # `Stack::Topology#children_of` / `#walk_order`, which Spinel dispatches only on a
 # concrete `Array[String]`. The chunked-scan fixture further down is the only one
-# reaching a second ahead/behind batch, where a widened `each_slice` receiver once
-# segfaulted `tree`.
+# reaching a second ahead/behind batch, where a widened `each_slice` receiver would
+# segfault `tree`.
 #
 # `version` expects an unstamped build, as `spin build` makes; the Homebrew one
 # prints its Spinel ref there.
@@ -131,18 +131,18 @@ section "parent reports the recorded parent"
 git_q checkout -q feat-b
 run parent
 
-# Failing commands, for the exit STATUS: scripts read it, and a Spinel codegen
-# bug once let `would_cycle?`'s `return` out of `loop` corrupt a later `exit`,
-# so a rejected cycle exited 0. CRuby cannot see that. Every rejection dies
-# before writing, so the fixture carries on unchanged.
+# Failing commands, for the exit STATUS: scripts read it, and only the binary shows
+# whether Spinel compiled `would_cycle?`'s `return` out of `loop` so that a later
+# `exit` keeps its status. Miscompiled, a rejected cycle exits 0. Every rejection
+# dies before writing, so the fixture carries on unchanged.
 section "parent/track reject a cycle, a self-parent, and a missing branch"
 run parent feat-b1        # downstream of feat-b -> cycle
 run track feat-b1         # same cycle, reached through track
 run parent feat-b
 run parent no-such-branch
 
-# `Commands::Up`'s only bare `exit 1` outside `die`, straight after a block -- the
-# shape of the codegen bug above.
+# `Commands::Up`'s only bare `exit 1` outside `die`, straight after a block --
+# another place where a miscompiled block would lose the exit status.
 section "up with multiple children exits non-zero"
 git_q checkout -q feat-a
 run up
@@ -204,11 +204,11 @@ else
   printf 'feature-b stackBase == main tip: no\n'
 fi
 
-# The two scans that grow with the repo, past 4 KB. A Spinel backtick once kept
-# only the first ~4 KB without error, so every branch past the cut read as
-# deleted: `tree` drew live parents as missing, and `sync` reparented healthy
-# branches onto trunk. CRuby never truncated, so only this test can catch a
-# compiler that brings the cap back.
+# The two scans that grow with the repo, past 4 KB. If a Spinel backtick kept only
+# the first ~4 KB, without error, every branch past the cut would read as deleted:
+# `tree` would draw live parents as missing, and `sync` would reparent healthy
+# branches onto trunk. CRuby never truncates, so only this test can catch a compiler
+# with such a cap.
 #
 # The padding is long-named and tracked so both scans overflow, and the stack
 # under test sorts last (`zzz-`), since truncation drops the tail.
@@ -245,7 +245,7 @@ run_grep zzz tree
 printf 'zzz rows in tree (expect 2): %s\n' \
   "$(cd "$repo" && NO_COLOR=1 "$GIT_STACK" tree 2>&1 | grep -c zzz)"
 
-# Under truncation, sync "healed" zzz-stack-top onto main.
+# Under truncation, sync would "heal" zzz-stack-top onto main.
 git_q checkout -q zzz-stack-top
 run sync
 show "zzz-stack-top parent after sync" "config --get branch.zzz-stack-top.stackParent"
