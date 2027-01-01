@@ -91,3 +91,10 @@ created feat-a on top of develop (anchor wt-x)
 HEAD: feat-a
 feat-a parent: develop
 feat-a commits: d1 base
+
+### create needs a commit to stack on
+$ git stack create feat-a
+error: 'main' has no commits yet; make the first one before stacking on it
+[exit 1]
+recorded: nothing
+HEAD: main
