@@ -638,6 +638,15 @@ build to test that one instead:
 GIT_STACK="$PWD/build/bin/git-stack" ruby test/sync_test.rb   # compiled Spinel binary
 ```
 
+CI also runs RuboCop. `.rubocop.yml` turns off the rules that break under Spinel
+or do not suit this code. A rule new to RuboCop may be another such, so review
+what `-a` changes before keeping it:
+
+```sh
+bundle install
+bundle exec rubocop
+```
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

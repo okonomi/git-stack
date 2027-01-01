@@ -16,3 +16,17 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+
+  # RuboCop, the only gem here. A release that reports something new fails CI, and
+  # its pull request stays open.
+  - package-ecosystem: bundler
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

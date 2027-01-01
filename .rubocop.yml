@@ -1,0 +1,69 @@
+plugins:
+  - rubocop-performance
+
+AllCops:
+  NewCops: enable
+  SuggestExtensions: false
+  Exclude:
+    # Homebrew has a style of its own, checked by `brew style`.
+    - Formula/**/*
+    - build/**/*
+    - vendor/**/*
+
+Metrics:
+  Enabled: false
+
+Naming:
+  Enabled: false
+
+Layout/LineLength:
+  Enabled: false
+
+# Leading spaces there are the indentation of a line in the message.
+Layout/LineContinuationLeadingSpace:
+  Enabled: false
+
+# The parent is `Command`, whose `initialize` is empty.
+Lint/MissingSuper:
+  Enabled: false
+
+# A comment is for what the code cannot say, which not every class has.
+Style/Documentation:
+  Enabled: false
+
+# Spinel dispatches `$stdout.tty?` against `unknown`, and the binary crashes in a
+# terminal. Neither the emitted RBS nor the tests, which have no terminal, show it.
+Style/GlobalStdStream:
+  Enabled: false
+
+# Without a line length, it asks for a modifier on lines of any length.
+Style/IfUnlessModifier:
+  Enabled: false
+
+# `x > 0` is as good as `x.positive?`.
+Style/NumericPredicate:
+  Enabled: false
+
+# `partition` widens about 200 of the types Spinel infers to untyped.
+Style/PartitionInsteadOfDoubleSelect:
+  Enabled: false
+
+# `$?`, as the English names need a library that is not loaded.
+Style/SpecialGlobalVars:
+  EnforcedStyle: use_perl_names
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+
+Style/StringLiteralsInInterpolation:
+  EnforcedStyle: double_quotes
+
+# The tests are scripts in the manner of a shell session: the helper keeps the
+# current repository in globals, and a line of setup holds several commands.
+Style/GlobalVars:
+  Exclude:
+    - test/**/*
+
+Style/Semicolon:
+  Exclude:
+    - test/**/*
