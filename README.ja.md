@@ -2,7 +2,7 @@
 
 [English](README.md) | 日本語
 
-素のgitだけで、積み重ねたブランチ (stacked branches) を管理するツールです。サーバーもデータベースも状態ファイルも使いません。`git-stack` が記録する情報は、すべてリポジトリのgit configに入ります。
+素のgitだけで、積み重ねたブランチ (stacked branches) を管理するツールです。サーバーもデータベースも状態ファイルも使いません。`git-stack` が記録する情報はすべてリポジトリのgit configに入ります。
 
 積み重ねたブランチはstacked diffsとも呼ばれます。これを使うと、大きな変更を、順に依存する小さなブランチの列に分けられます。
 
@@ -27,7 +27,7 @@ main ─▶ feature-a ─▶ feature-b ─▶ feature-c
 
 ## インストール
 
-必要なのは `git` です。Rubyは、スクリプトとして実行する場合だけ必要です。[githubモード](#githubモード) では [GitHub CLI](https://cli.github.com) の `gh` も使います。
+必要なのは `git` です。Rubyはスクリプトとして実行する場合だけ必要です。[githubモード](#githubモード) では [GitHub CLI](https://cli.github.com) の `gh` も使います。
 
 ### Homebrew
 
@@ -41,7 +41,7 @@ git stack help
 
 タグを付けたリリースはまだないので、formulaは `main` の先端からビルドします。Spinelで [ネイティブバイナリ](#ネイティブバイナリ-spinel) にコンパイルするため、インストールした `git-stack` の実行にRubyは要りません。
 
-Spinelはパッケージとして配布されていないので、このtapのformula (`Formula/spinel.rb`) が、固定したリビジョンのソースからビルドします。そのため、初回の `brew install` には少し時間がかかります。
+Spinelはパッケージとして配布されていないので、このtapのformula (`Formula/spinel.rb`) が、固定したリビジョンのソースからSpinelをビルドします。そのため、初回の `brew install` には少し時間がかかります。
 
 ### Rubyスクリプト
 
@@ -93,13 +93,13 @@ git stack restack               # 新しいfeature-aの上にfeature-bを積み�
 git stack up                    # feature-bに上がる
 ```
 
-親の名前を指定すると、そのブランチをチェックアウトせずに、その上へ積めます。detached HEADの時や、別のworktreeが使っていてgitがチェックアウトを拒否する時に便利です。
+親の名前を指定すると、そのブランチをチェックアウトせずに、その上へ新しいブランチを積めます。detached HEADの時や、別のworktreeがそのブランチを使っていてgitがチェックアウトを拒否する時に便利です。
 
 ```sh
 git stack create feature-c main # main -> feature-c。どこにいても使える
 ```
 
-親には任意のブランチ、トランク、[アンカー](#アンカー) を指定できます。トランクを指定し、[`stack.trunkUpstream`](#トランクの上流に積み直す) が有効なら、新しいブランチは最後にfetchした時点の上流から始まります。
+親には任意のブランチ、トランク、[アンカー](#アンカー) を指定できます。トランクを指定した場合、[`stack.trunkUpstream`](#トランクの上流に積み直す) が有効なら、新しいブランチは最後にfetchした時点の上流から始まります。
 
 ### 既存のブランチを取り込む
 
@@ -128,16 +128,16 @@ git stack track main            # 親にはほかのブランチも指定でき�
 | `git stack untrack` | 今のブランチの追跡をやめる |
 | `git stack drop [branch]` | ブランチをスタックから抜き、その子を親につなぎ直す。省略すると今のブランチを抜く。`--delete` を付けるとブランチも削除する |
 | `git stack restack` | スタック全体をrebaseし、各ブランチを親の上に載せ直す |
-| `git stack sync [--all] [--prune]` | マージ済みのブランチをスタックから外して積み直し、リポジトリ内の親を失ったブランチをトランクに付け替える。[ブランチがマージされたら](#ブランチがマージされたら) を参照。`--prune` を付けると、マージ済みのブランチも削除する。アンカーでは、`--all` を付けない限り、そのアンカーの親を失ったブランチだけを直す。[アンカーでの `sync`](#アンカーでの-sync) を参照 |
+| `git stack sync [--all] [--prune]` | マージ済みのブランチをスタックから外し、残りを積み直す。リポジトリ内で親を失ったブランチは、すべてトランクに付け替える。[ブランチがマージされたら](#ブランチがマージされたら) を参照。`--prune` を付けると、マージ済みのブランチも削除する。アンカーでは、`--all` を付けない限り、そのアンカーに属するブランチのうち、親を失ったものだけを直す。[アンカーでの `sync`](#アンカーでの-sync) を参照 |
 | `git stack mode [local\|github]` | 今のスタックの同期モードを表示または設定する。[同期モード](#同期モード) を参照 |
 | `git stack submit` | 今のスタックの全ブランチを、親から順に `--force-with-lease` でpushする。[push](#push) を参照 |
-| `git stack merge` | 今のブランチと、それより下のプルリクエストのマージをGitHubに依頼し、すぐに戻る。githubモード専用 |
+| `git stack merge` | 今のブランチのプルリクエストと、それより下のプルリクエストのマージをGitHubに依頼し、すぐに戻る。githubモード専用 |
 | `git stack version` | git-stackのバージョンと、ビルドに使ったSpinelのリビジョンを表示する |
 | `git stack help` | 組み込みのヘルプを表示する |
 
 ## ブランチがマージされたら
 
-ブランチがマージされたら、`sync` がスタックから外します。その上に積んであったブランチは1つ下の親に移り、まだ取り込まれていないコミットだけが積み直されます。
+ブランチがマージされたら、`sync` がそのブランチをスタックから外します。その上に積んであったブランチは1つ下の親に移り、まだ取り込まれていないコミットだけが積み直されます。
 
 ```sh
 git checkout main && git pull && git checkout feature-b
@@ -169,11 +169,11 @@ git branch -d feature-a         # 必要がなくなったら、マージ済み�
 
 外したブランチ自身のコミットがどうなるかは、取り込み済みかどうかで変わります。マージ済みのブランチのコミットは子に引き継がれません。マージされていないブランチのコミットは子に引き継がれ、子の一部になります。
 
-ブランチは、削除する前に `drop` してください。記録された親をまだ読めるので、`main → feature-a → feature-b → feature-c` から `feature-b` を外すと、`feature-c` は `feature-a` につながります。先に `feature-b` を削除するとこのつながりが失われ、`sync` は `feature-c` をトランクにつなぎ直すことしかできません。`git stack untrack` は何もつなぎ直さないので、子には追跡中の親がなくなります。
+ブランチは削除する前に `drop` してください。削除する前なら記録された親をまだ読めるので、`main → feature-a → feature-b → feature-c` から `feature-b` を外すと、`feature-c` は `feature-a` につながります。先に `feature-b` を削除するとこのつながりが失われ、`sync` は `feature-c` をトランクにつなぎ直すことしかできません。`git stack untrack` は何もつなぎ直さないので、子の親は追跡の対象外になります。
 
 ### 親を失ったブランチを `sync` で直す
 
-プルリクエストのマージでブランチが自動的に削除された場合など、スタックの途中のブランチがすでに消えている時は、`sync` が、親を失ったブランチをトランクに付け替えます。
+プルリクエストのマージでブランチが自動的に削除された場合など、スタックの途中のブランチがすでに消えている時は、親を失ったブランチを `sync` がトランクに付け替えます。
 
 ```sh
 git checkout main && git pull
@@ -202,7 +202,7 @@ git stack sync                  # 親を失ったfeature-bをmainに付け替え
       feature-c (1 commit(s))
 ```
 
-トランクが2つ以上ある時は、履歴が載っているトランクの下に描かれます。`git stack up` で選択肢に出るのも同じトランクからです。
+トランクが2つ以上ある時、そのスタックは履歴が載っているトランクの下に描かれます。`git stack up` で選択肢に出るのも同じトランクからです。
 
 ## 積み直しでのコンフリクト
 
@@ -216,9 +216,9 @@ git checkout <元いたブランチ> && git stack restack   # 残りを積み直
 
 再開専用のコマンドはありません。実行するたびに、今のブランチの状態から残りの作業を割り出すので、積み直しの済んだブランチにもう一度触ることはありません。`git rebase --abort` を実行すると、コンフリクトしたブランチは元の位置に戻ります。その下のブランチは積み直されたままです。
 
-別のworktreeが使っているブランチでは、rebaseを途中のまま残さずに中止します。[worktree](#worktree) を見てください。
+別のworktreeが使っているブランチでは、rebaseを途中のまま残さずに中止します。詳しくは [worktree](#worktree) を見てください。
 
-今のworktreeでrebaseするブランチがある時、追跡中のファイルにコミットしていない変更があると、`restack`、`sync`、`drop` は何も動かさずに止まります。`rebase.autoStash` を設定していても同じです。autoStashでは最初に積み直したブランチの上に変更が戻されてしまうためです。ほかの理由でgitが拒否した時は、gitのメッセージをそのまま表示します。
+今のworktreeでrebaseするブランチがあり、追跡中のファイルにコミットしていない変更もある時は、`restack`、`sync`、`drop` は何も動かさずに止まります。`rebase.autoStash` を設定していても同じです。autoStashでは最初に積み直したブランチの上に変更が戻されてしまうためです。ほかの理由でgitが拒否した時は、gitのメッセージをそのまま表示します。
 
 ## 仕組み
 
@@ -238,7 +238,7 @@ branch.<name>.stackBase   = <sha>
 - 使えるベースがない。この機能より前に作ったブランチや、記録したコミットが履歴に残っていないブランチが当てはまる
 - ベースがブランチと親のmerge-baseと同じか、それより下にある
 
-通常のrebaseなら、親がすでに持っているパッチのコミットをgitが取り除きます。親をgit-stackの外でrebaseした後、ブランチの下に残った古いコピーなどがこれに当たります。
+通常のrebaseなら、親がすでに持っているパッチのコミットをgitが取り除きます。git-stackを使わずに親をrebaseした後、ブランチの下に残った古いコピーなどがこれに当たります。
 
 トランクは `stack.trunk` に記録します。情報はすべてgit configにあるので、コミットが必要な状態ファイルも、同期が必要なものもありません。
 
@@ -277,7 +277,7 @@ git stack plant                 # 引数なし -> trunk(s): main
 git stack fell main    # -> no trunk left -- the next command will auto-detect main
 ```
 
-自動検出されたトランクは登録されたトランクとは別物です。自動検出がまた選ぶトランクの登録を外しても、同じトランクに戻るだけです。リポジトリの土台にするブランチを変えるには、使いたいブランチを登録します。
+自動検出されたトランクは登録されたトランクとは別物です。自動検出で再び選ばれるトランクの登録を外しても、同じトランクに戻るだけです。リポジトリの土台にするブランチを変えるには、使いたいブランチを登録します。
 
 ```sh
 git stack init my-base          # my-baseがトランクになる
@@ -324,7 +324,7 @@ git config stack.trunkUpstream true
 
 既存の環境での積み直し先が変わり、`sync` がネットワークを使うようになるので、既定では無効です。
 
-[githubモード](#同期モード) のスタックは、GitHub上のトランクにマージされます。そのため、`stack.trunkUpstream` が未設定なら、`git stack mode github` が `true` に設定します。この設定はリポジトリ全体に適用されます。明示的に `false` にしてある場合は、警告を出してそのままにします。`stack.defaultSync = github` の時は未設定の `stack.trunkUpstream` を `true` とみなします。
+[githubモード](#同期モード) のスタックはGitHub上のトランクにマージされます。そのため、`stack.trunkUpstream` が未設定なら、`git stack mode github` が `true` に設定します。この設定はリポジトリ全体に適用されます。明示的に `false` にしてある場合は、警告を出してそのままにします。`stack.defaultSync = github` の時は未設定の `stack.trunkUpstream` を `true` とみなします。
 
 ## push
 
@@ -395,7 +395,7 @@ githubモードのスタックでは、`git stack sync` は積み直しをせず
 
 ## worktree
 
-スタックの情報はリポジトリの全worktreeが共有するgit configにあります。`tree`、`restack`、`sync`、`drop` からは、どのworktreeでも同じスタックが見えます。
+スタックの情報はリポジトリの全worktreeが共有するgit configにあります。そのため `tree`、`restack`、`sync`、`drop` は、どのworktreeで実行しても同じスタックを扱います。
 
 別のworktreeでチェックアウトされているブランチは、こちらではチェックアウトできません。そのため `restack`、`sync`、`drop` は、そのworktreeの中で `git -C <worktree> rebase ...` を実行します。コンフリクトした場合は、そこで誰かが作業しているかもしれないのでrebaseを中止し、`git checkout <branch>` ではなく `cd <worktree>` を案内します。
 
@@ -448,7 +448,7 @@ git-stackがアンカーやworktreeを削除することはありません。wor
 
 1. 今のスタックだけでなく、アンカーに属する全スタックを、トランクの上に積み直します。`stack.trunkUpstream` が有効なら、トランクの上流の上に積み直します。
 2. 親を失ったブランチのうち、そのアンカーに属するものだけを修復します。それ以外は別のworktreeのもので、スタックを編集している途中かもしれないためです。`sync` は残した数を表示します。`git stack sync --all` なら、それらも修復します。
-3. アンカーを積み直しに使ったのと同じトランクのrefまでfast-forwardします。次にアンカーの上に作るスタックは、そこから始まります。worktreeでチェックアウトされているアンカーは、そこで `git -C <worktree> merge --ff-only` を実行して進めます。チェックアウトされていないアンカーは `git update-ref` で動かします。アンカーが自分のコミットを持つ場合や、そのworktreeにコミットしていない変更や途中の操作がある場合は、警告を出して動かしません。
+3. 積み直しに使ったのと同じトランクのrefまで、アンカーをfast-forwardします。次にアンカーの上に作るスタックは、そこから始まります。worktreeでチェックアウトされているアンカーは、そこで `git -C <worktree> merge --ff-only` を実行して進めます。チェックアウトされていないアンカーは `git update-ref` で動かします。アンカーが自分のコミットを持つ場合や、そのworktreeにコミットしていない変更や途中の操作がある場合は、警告を出して動かしません。
 
 それ以外の場所で実行した `sync` は通常どおり動き、リポジトリ内の親を失ったブランチをすべて修復します。
 
