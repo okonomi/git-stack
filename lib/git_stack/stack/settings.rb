@@ -19,6 +19,9 @@ module GitStack
         def boolean_of(key) = snapshot.read_boolean(key)
         def by_branch(variable) = snapshot.read_by_branch(variable)
 
+        # Past what is remembered, for a key another worktree may just have written.
+        def value_now(key) = Git::Config.read_now(key)
+
         # Whether writing `value`, or unsetting for "", would change nothing.
         def recorded?(key, value) = snapshot.local?(key, value)
 

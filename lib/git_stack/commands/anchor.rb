@@ -66,13 +66,13 @@ module GitStack
 
         # Against the upstream too, whether or not restacks use it: a standby branch is
         # often moved to the remote's trunk while the local one lags behind.
-        known = ["refs/heads/#{parent}"]
-        Stack::TrunkRefs.upstream_rows([parent]).each do |row|
+        known = [Git::Branches.ref(parent)]
+        Git::Branches.upstream_rows([parent]).each do |row|
           up = Rows.field(row, 1)
-          known << up if Git.ok?("rev-parse --verify --quiet #{Git.sh(up)}")
+          known << up unless Git::Commits.sha_of(up).empty?
         end
-        own = Git.out("rev-list --count #{Git::Branches.ref(name)} --not #{known.map { Git.sh(it) }.join(" ")}")
-        return if own == "0"
+        own = Git::Commits.count_beyond(Git::Branches.ref(name), known)
+        return if own == 0
 
         die("'#{name}' has #{own} commit(s) that '#{parent}' does not, so it cannot be an anchor; " \
             "update '#{parent}' if it is behind, or move them to a branch of their own")

@@ -51,7 +51,7 @@ module GitStack
         pr = Github.last_pr(@owner, branch)
         return leave_stack!(branch, parent, Rows.head(pr)) unless Rows.field(pr, 2).empty?
 
-        tip = Git.out("rev-parse --verify --quiet #{Git.sh("refs/remotes/#{@remote}/#{branch}")}")
+        tip = Git::Commits.sha_of("refs/remotes/#{@remote}/#{branch}")
         if tip.empty?
           Output.info "warning: '#{@remote}/#{branch}' does not exist; leaving '#{branch}' as it is"
           return
@@ -90,13 +90,13 @@ module GitStack
 
       # Move `branch` to `tip`, its remote tip, and return "" or why it could not.
       def follow_remote!(branch, tip)
-        local = Git.out("rev-parse #{Git::Branches.ref(branch)}")
+        local = Git::Commits.sha_of(Git::Branches.ref(branch))
         return "" if local == tip
 
         # Safe to move only when nothing local would be lost: what git-stack last
         # pushed, or something the remote tip already contains.
         unless local == Stack::Branch.new(branch).pushed ||
-               Git.ancestor?(Git.sh(local), Git.sh(tip))
+               Git::Commits.ancestor?(local, tip)
           return "it has commits not on '#{@remote}/#{branch}'; " \
                  "run '#{PROG} submit' to push them, or reset it to '#{@remote}/#{branch}'"
         end
@@ -110,7 +110,7 @@ module GitStack
       def move_ref!(branch, sha, old)
         wt = @workspace.path_of(branch)
         if wt.empty?
-          return "" if Git.ok?("update-ref #{Git.sh("refs/heads/#{branch}")} #{Git.sh(sha)} #{Git.sh(old)}")
+          return "" if Git.ok?("update-ref #{Git.sh(Git::Branches.ref(branch))} #{Git.sh(sha)} #{Git.sh(old)}")
 
           return "its ref moved while this ran"
         end
@@ -126,9 +126,8 @@ module GitStack
       def record_tip(branch, parent, tip)
         Stack::Branch.new(branch).set_pushed(tip)
         ref = @trunk_refs.ref_of(parent)
-        on_parent = Git.ancestor?(Git.sh(ref), Git.sh(tip))
-        base = on_parent ? "rev-parse #{Git.sh(ref)}" : "merge-base #{Git.sh(ref)} #{Git.sh(tip)}"
-        Stack::Branch.new(branch).set_base(Git.out(base))
+        base = Git::Commits.ancestor?(ref, tip) ? Git::Commits.sha_of(ref) : Git::Commits.merge_base(ref, tip)
+        Stack::Branch.new(branch).set_base(base)
         nil
       end
     end

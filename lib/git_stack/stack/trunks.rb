@@ -37,11 +37,8 @@ module GitStack
 
         # The remote's default branch, then main/master, or "". Only a local branch
         # counts: `origin/HEAD` naming one this clone lacks is ordinary.
-        #
-        # Not `--short`, which answers `remotes/origin/<name>` when a local branch is
-        # named `origin/<name>`.
         def detect_or_empty
-          name = Git.out("symbolic-ref --quiet refs/remotes/origin/HEAD").delete_prefix("refs/remotes/origin/")
+          name = Git::Remotes.default_branch
           # Resolved, not merely checked: `origin/HEAD` may say `Develop` where git stores
           # `develop` (#108). The empty guard only saves listing every branch twice.
           stored = name.empty? ? "" : Git::Branches.stored_name(name)
@@ -126,11 +123,9 @@ module GitStack
         best = @names.first
         best_count = -1
         @names.each do |trunk|
-          out = Git.out("rev-list --count #{Git::Branches.ref(trunk)}..#{Git::Branches.ref(branch)}")
-          # Empty when the range failed to resolve; skipped, or `"".to_i`'s 0 would win.
-          next if out.empty?
+          count = Git::Commits.count_beyond(Git::Branches.ref(branch), [Git::Branches.ref(trunk)])
+          next if count < 0
 
-          count = out.to_i
           if best_count < 0 || count < best_count
             best = trunk
             best_count = count

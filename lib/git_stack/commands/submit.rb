@@ -49,7 +49,9 @@ module GitStack
       def check_github_ready!(branches)
         Github.require_cli!
         @topology.refuse_github_base!(branches.first)
-        empty = branches.find { |name| Git.out("rev-list --count #{own_range(name)}") == "0" }
+        empty = branches.find do |name|
+          Git::Commits.count_beyond(Git::Branches.ref(name), [@trunk_refs.ref_of(@topology.parent_of(name))]) == 0
+        end
         die("'#{empty}' has no commits of its own; GitHub cannot open a pull request for it") unless empty.nil?
         nil
       end
@@ -80,7 +82,7 @@ module GitStack
       # The commits `branch` adds over its parent, as "<parent>..<branch>" in quoted
       # revs.
       def own_range(branch)
-        "#{Git.sh(@trunk_refs.ref_of(@topology.parent_of(branch)))}..#{Git::Branches.ref(branch)}"
+        "#{Git.sh(@trunk_refs.ref_of(@topology.parent_of(branch)))}..#{Git.sh(Git::Branches.ref(branch))}"
       end
     end
   end

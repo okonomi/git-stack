@@ -28,7 +28,7 @@ module GitStack
         def ask_at_once(branch, onto, base)
           start = base.empty? ? onto : base
           format = "%(refname)%09%(objectname)%09%(ahead-behind:#{onto})%09%(ahead-behind:#{start})"
-          Rows.unpack(Git.out("for-each-ref --format=#{Git.sh(format)} #{Branches.ref(branch)} #{Git.sh(onto)}"))
+          Rows.unpack(Git.out("for-each-ref --format=#{Git.sh(format)} #{Git.sh(Branches.ref(branch))} #{Git.sh(onto)}"))
         end
 
         # Whether the ref `row` is about has the base in its history: it lacks nothing of
@@ -37,10 +37,10 @@ module GitStack
 
         def ask_apart(branch, onto, base)
           behind, ahead = AheadBehind.of(onto, branch)
-          known = !base.empty? && Git.ok?("rev-parse --verify --quiet #{Git.sh("#{base}^{commit}")}")
-          new(behind, ahead, Git.out("rev-parse #{Git.sh(onto)}"),
-              in_branch: known && Git.ancestor?(Git.sh(base), Branches.ref(branch)),
-              in_onto: known && Git.ancestor?(Git.sh(base), Git.sh(onto)))
+          known = !base.empty? && !Commits.sha_of("#{base}^{commit}").empty?
+          new(behind, ahead, Commits.sha_of(onto),
+              in_branch: known && Commits.ancestor?(base, Branches.ref(branch)),
+              in_onto: known && Commits.ancestor?(base, onto))
         end
       end
 

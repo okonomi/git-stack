@@ -145,8 +145,8 @@ module GitStack
         wt = @workspace.path_of(anchor)
         if wt.empty?
           info "fast-forwarding anchor #{cyan(anchor)} to #{cyan(target)}"
-          old = Git.out("rev-parse #{Git::Branches.ref(anchor)}")
-          err = Git.error("update-ref #{Git.sh("refs/heads/#{anchor}")} #{Git.sh(Git.out("rev-parse #{Git.sh(ref)}"))} #{Git.sh(old)}")
+          old = Git::Commits.sha_of(Git::Branches.ref(anchor))
+          err = Git.error("update-ref #{Git.sh(Git::Branches.ref(anchor))} #{Git.sh(Git::Commits.sha_of(ref))} #{Git.sh(old)}")
         else
           busy = Git::Worktrees.busy_reason(wt)
           unless busy.empty?

@@ -83,8 +83,7 @@ module GitStack
       #
       # `new_parent` is the parent `drop` is about to give the roots, or "".
       def refuse_uncommitted!(roots, new_parent)
-        # Submodules are ignored, as `git rebase` ignores them.
-        return if Git.out("--no-optional-locks status --porcelain --untracked-files=no --ignore-submodules").empty?
+        return unless Git::Worktrees.uncommitted?
 
         roots.each do |root|
           # A Hash, not a Set, as in `restack`.
@@ -146,7 +145,7 @@ module GitStack
       def catch_up!(branch, ref)
         # git before 2.41 measured nothing, and a check costs it several questions. A
         # branch that is up to date needs none.
-        return Git.out("rev-parse #{Git.sh(ref)}") if @counts.empty? && Git::AheadBehind.of(ref, branch)[0] == 0
+        return Git::Commits.sha_of(ref) if @counts.empty? && Git::AheadBehind.of(ref, branch)[0] == 0
 
         base = Branch.new(branch).base_now
         check = Git::RebaseCheck.load(branch, ref, base)

@@ -42,7 +42,7 @@ module GitStack
           # older. A merge commit leaves the branch off the trunk's own line; moving up
           # puts it on that line.
           line = Rows.unpack(Git.out("rev-list --first-parent #{Git.sh(base)}..#{Git.sh(ref)}"))
-          return line.include?(Git.out("rev-parse #{tip}")) ? "" : "all"
+          return line.include?(Commits.sha_of(tip)) ? "" : "all"
         end
         # Commits that cancel out, or change nothing, would pass both tests below.
         return "" if empty_change?(branch)
@@ -82,8 +82,8 @@ module GitStack
         packed = @base_counts[branch] || ""
         return packed.end_with?("\t0") ? "" : base if packed.start_with?("0\t")
 
-        base = Git.out("merge-base #{tip} #{Git.sh(ref)}") if base.empty? || !packed.empty? || !Git.ancestor?(Git.sh(base), tip)
-        return "" if base.empty? || Git.out("rev-list --count #{Git.sh(base)}..#{tip}") == "0"
+        base = Commits.merge_base(tip, ref) if base.empty? || !packed.empty? || !Commits.ancestor?(base, tip)
+        return "" if base.empty? || Commits.count_beyond(tip, [base]) == 0
 
         base
       end
@@ -102,7 +102,7 @@ module GitStack
       end
 
       def tree_of(rev)
-        @trees[rev] || Git.out("rev-parse #{Git.sh("#{rev}^{tree}")}")
+        @trees[rev] || Commits.sha_of("#{rev}^{tree}")
       end
 
       # Whether `branch`'s own commits leave every file as it was.
@@ -165,7 +165,7 @@ module GitStack
         marks = {}
         return marks if ref.empty?
 
-        rows = Rows.unpack(Git.out("rev-list --cherry-mark --right-only --parents #{Git.sh(ref)}...#{Branches.ref(branch)}"))
+        rows = Rows.unpack(Git.out("rev-list --cherry-mark --right-only --parents #{Git.sh(ref)}...#{Git.sh(Branches.ref(branch))}"))
         return marks if rows.any? { it.count(" ") > 1 }
 
         rows.each do |row|
@@ -191,9 +191,9 @@ module GitStack
 
       def picked_alone?(ref, tip, base)
         # `git cherry` passes over merge commits, so it cannot vouch for a range with one.
-        return false unless Git.out("rev-list --merges --count #{Git.sh(base)}..#{tip}") == "0"
+        return false unless Git.out("rev-list --merges --count #{Git.sh(base)}..#{Git.sh(tip)}") == "0"
 
-        own = Rows.unpack(Git.out("cherry #{Git.sh(ref)} #{tip} #{Git.sh(base)}"))
+        own = Rows.unpack(Git.out("cherry #{Git.sh(ref)} #{Git.sh(tip)} #{Git.sh(base)}"))
         !own.empty? && own.all? { it.start_with?("- ") }
       end
 
@@ -201,7 +201,7 @@ module GitStack
         known = @remerged[branch] || ""
         return known unless known.empty?
 
-        rows = Rows.unpack(Git.out("merge-tree --write-tree #{Git.sh(trunk_of(branch))} #{Branches.ref(branch)}"))
+        rows = Rows.unpack(Git.out("merge-tree --write-tree #{Git.sh(trunk_of(branch))} #{Git.sh(Branches.ref(branch))}"))
         rows.first || ""
       end
     end

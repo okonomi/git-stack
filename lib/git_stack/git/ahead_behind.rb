@@ -37,7 +37,7 @@ module GitStack
 
         # [behind, ahead] of `branch` relative to `onto`, a full ref.
         def of(onto, branch)
-          out = Git.out("rev-list --left-right --count #{Git.sh(onto)}...#{Branches.ref(branch)}")
+          out = Git.out("rev-list --left-right --count #{Git.sh(onto)}...#{Git.sh(Branches.ref(branch))}")
           parts = out.split("\t")
           return [0, 0] if parts.length != 2
 
@@ -51,7 +51,7 @@ module GitStack
           # Unquoted, as `fmt` is quoted whole.
           atoms = bases.map { "\t%(ahead-behind:#{it})" }
           fmt = "%(refname)#{atoms.join}"
-          refs = group.map { " #{Branches.ref(it)}" }
+          refs = group.map { " #{Git.sh(Branches.ref(it))}" }
           Rows.unpack(Git.out("for-each-ref --format=#{Git.sh(fmt)}#{refs.join}"))
         end
       end

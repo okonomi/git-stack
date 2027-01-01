@@ -27,7 +27,7 @@ module GitStack
         #
         # `LC_ALL=C` because the lease failure is told apart by git's message.
         def run(branch, remote)
-          dst = "refs/heads/#{branch}"
+          dst = Git::Branches.ref(branch)
           pushed = Branch.new(branch).pushed
           lease = pushed.empty? ? "--force-with-lease=#{Git.sh(dst)} --force-if-includes" : "--force-with-lease=#{Git.sh("#{dst}:#{pushed}")}"
           # Only when there is none: an upstream the user chose stays theirs.
@@ -40,7 +40,7 @@ module GitStack
           if $? == 0
             # `--set-upstream` wrote settings.
             Settings.forget
-            Branch.new(branch).set_pushed(Git.out("rev-parse #{Git::Branches.ref(branch)}"))
+            Branch.new(branch).set_pushed(Git::Commits.sha_of(dst))
             status = Rows.unpack(out).find { it.include?("\t#{dst}:#{dst}\t") }
             flag = status.nil? ? "" : status[0]
             if flag == "="
@@ -76,7 +76,7 @@ module GitStack
         end
 
         def default_remote
-          remotes = Git.out("remote").split("\n").map(&:strip).reject(&:empty?)
+          remotes = Git::Remotes.names
           return "origin" if remotes.include?("origin")
 
           remotes.length == 1 ? remotes.first : ""

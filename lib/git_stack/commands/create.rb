@@ -27,7 +27,7 @@ module GitStack
         refuse_fork!
         mode = below.own_sync_mode
         start = start_ref
-        base = Git.out("rev-parse --verify --quiet #{Git.sh(start)}")
+        base = Git::Commits.sha_of(start)
         die("'#{Git::Branches.label(start)}' has no commits yet; make the first one before stacking on it") if base.empty?
 
         make_branch!(parent, start, base)
@@ -71,7 +71,7 @@ module GitStack
           return Stack::TrunkRefs.load(Stack::Trunks.new([@below])).ref_of(@below)
         end
 
-        "refs/heads/#{@below}"
+        Git::Branches.ref(@below)
       end
 
       # Recorded before the branch exists: a config that cannot be written then leaves
