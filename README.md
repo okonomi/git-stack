@@ -572,7 +572,7 @@ the trunk, its first PR targets the trunk, and the anchor itself is never
 rebased. What the anchor adds is membership: every branch created on it, or on
 top of such a branch, records `branch.<name>.stackAnchor`. It is kept on every
 branch rather than on the stack's root, because deleting a merged root deletes
-its config with it.
+its config with it. The list of anchors itself is the multi-valued `stack.anchor`.
 
 `git stack tree` draws each anchor as a heading under its trunk, with the
 stacks that belong to it one level further in:
