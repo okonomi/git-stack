@@ -2,7 +2,6 @@
 
 module GitStack
   module Commands
-    # Check out the current branch's parent.
     class Down < Command
       def run
         branch = Git::Head.branch

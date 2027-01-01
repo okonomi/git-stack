@@ -31,12 +31,9 @@ module GitStack
         new([trunk])
       end
 
-      # Every configured trunk, in config order.
       def self.configured = Git::Config.get_all("stack.trunk")
 
-      # Replace the trunk list with exactly `trunks`.
       def self.save(trunks)
-        # Fails when the key is absent, which is fine.
         Git::Config.unset_all("stack.trunk")
         trunks.each do |trunk|
           Git::Config.add_value("stack.trunk", trunk)
@@ -112,9 +109,9 @@ module GitStack
         nil
       end
 
-      # Rejected rather than deduped: a repeat is a typo, and a stored one drew a trunk's
-      # subtree twice (#83). Called after the per-name checks, so `init nope nope` still
-      # says "does not exist".
+      # Rejected rather than deduped: a repeat is a typo, and a stored one would draw a
+      # trunk's subtree twice (#83). Called after the per-name checks, so `init nope
+      # nope` still says "does not exist".
       def self.check_repeats!(names)
         seen = Set.new
         names.each do |name|
@@ -132,8 +129,8 @@ module GitStack
       def member?(branch) = @names.include?(branch)
 
       # The trunk `branch` rests on, from ancestry rather than config -- for a branch
-      # whose parent is unrecorded or deleted. Naming the primary trunk instead dragged
-      # stacks built on `develop` over to `main` (#73).
+      # whose parent is unrecorded or deleted. Naming the primary trunk instead would
+      # drag stacks built on `develop` over to `main` (#73).
       #
       # The nearest trunk wins: `<trunk>..<branch>` counts the commits since the branch
       # left it, and a branch on `develop` also carries develop's commits over `main`.

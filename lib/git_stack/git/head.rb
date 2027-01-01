@@ -35,8 +35,7 @@ module GitStack
         return "" if ref.empty?
 
         name = ref.delete_prefix("refs/heads/")
-        # HEAD outside `refs/heads/`: no branch to resolve, so returned whole, as
-        # `--short` did.
+        # HEAD outside `refs/heads/`: no branch to resolve, so returned whole.
         return name if name == ref
 
         # "" for an unborn branch, whose only spelling is HEAD's own.

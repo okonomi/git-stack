@@ -36,9 +36,9 @@ module GitStack
       #   * A trunk's parent. Old or hand-written ones exist, and honouring one would
       #     let `restack` rebase a shared trunk onto another trunk.
       #   * An empty or blank value, which `Config.parent_of` reads as "no parent".
-      #     Indexed, it drew the branch as a root measured against the wrong trunk
-      #     (#73). `--get-regexp` prints the key plus one space for an empty value,
-      #     so without the strip it parsed differently on the last line.
+      #     Indexed, it would draw the branch as a root measured against the wrong
+      #     trunk (#73). `--get-regexp` prints the key plus one space for an empty
+      #     value, and `Git.out` strips that space on the last line only.
       #   * A parent of no branch, from a hand-written `[branch ""]`.
       def load(scan)
         Rows.unpack(scan).each do |line|
@@ -73,16 +73,12 @@ module GitStack
       # "" when none is recorded, which is always the case for a trunk.
       def parent_of(branch) = @parents[branch] || ""
 
-      # The sorted children of `branch`.
-      #
-      # `.to_s` is for a branch without any. It also guards against Spinel widening
-      # `@children` again: a widened value splits to `unknown`, and iterating that is a
-      # baked-in NoMethodError.
+      # `.to_s` is for a branch without any. It also keeps the split typed if Spinel ever
+      # widens `@children`: iterating an `unknown` is a NoMethodError in the binary.
       def children_of(branch)
         Rows.unpack(@children[branch].to_s).sort
       end
 
-      # The only view the snapshot gets of the parent index.
       def tracked_branches = @parents.keys
 
       # The subtree at `root` in pre-order (siblings sorted), `root` first.
@@ -127,7 +123,6 @@ module GitStack
       def detached_roots
         roots = []
         covered = Set.new
-        # `.sort` is safe on `.keys`: the hash widened on its values only.
         @parents.keys.sort.each do |name|
           next if covered.include?(name)
 

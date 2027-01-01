@@ -69,7 +69,6 @@ module GitStack
         nil
       end
 
-      # Delete the refs of the `homes` branches.
       def prune!(homes)
         homes.each_key do |branch|
           wt = @workspace.worktrees.holder_of(branch)

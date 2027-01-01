@@ -23,8 +23,8 @@ module GitStack
       # receiver, so a chain must start at something typed (a `split`, `keys`, or a
       # pinned parameter).
       #
-      # `uniq` because validating input cannot fix a list already doubled by an old
-      # `init main main` or a hand-written `config --add` (#83).
+      # `uniq` because a hand-written `config --add` can list a value twice, which
+      # validating a command's input cannot prevent (#83).
       def self.get_all(key)
         Git.out("config --get-all #{Git.sh(key)}").split("\n").map(&:strip).reject(&:empty?).uniq
       end
@@ -33,8 +33,6 @@ module GitStack
         write("#{Git.sh(key)} #{Git.sh(value)}")
       end
 
-      # One more value for a key that holds several.
-      #
       # Not `add`: Spinel then types it by every `add` in the program, and it widens to
       # untyped.
       def self.add_value(key, value)
@@ -45,7 +43,6 @@ module GitStack
         write("--unset #{Git.sh(key)}")
       end
 
-      # Every value of a key that holds several.
       def self.unset_all(key)
         write("--unset-all #{Git.sh(key)}")
       end

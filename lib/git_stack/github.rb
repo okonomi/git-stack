@@ -42,7 +42,6 @@ module GitStack
       subjects.length == 1 ? subjects.first : branch
     end
 
-    #
     # A single commit's trailers (`Co-Authored-By:`, `Signed-off-by:`) are left out:
     # they credit the commit, and on a pull request they read as body text. Which
     # lines are trailers is git's call (`%(trailers)`), not a pattern here: git
@@ -148,8 +147,8 @@ module GitStack
     end
 
     # On switching a stack to github, gather the pull requests it already has into
-    # one GitHub stack (ADR 0001 D4). Only the run from the bottom that has them
-    # counts: a GitHub stack cannot skip a layer, and `submit` opens the rest.
+    # one GitHub stack. Only the run from the bottom that has them counts: a GitHub
+    # stack cannot skip a layer, and `submit` opens the rest.
     def self.register!(topology, members)
       login = owner
       found = members.map { open_pr(login, it) }

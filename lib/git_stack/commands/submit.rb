@@ -2,8 +2,9 @@
 
 module GitStack
   module Commands
-    # Push every branch of the current stack, parents first, to its remote. No PR is
-    # opened: that needs a host's API, which local mode leaves to the user.
+    # Push every branch of the current stack, parents first, to its remote. Github mode
+    # then opens or retargets their pull requests; local mode leaves those to the user,
+    # since they need a host's API.
     #
     # A branch that cannot be pushed is warned about and the rest still go, as
     # `restack` does with a skipped worktree: each push is a separate ref, and a

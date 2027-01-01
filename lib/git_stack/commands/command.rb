@@ -33,7 +33,7 @@ module GitStack
       end
 
       # Reject what the command would otherwise absorb in silence: an extra operand
-      # (`create feat-b oops` ignored `oops`), or a flag of another command. The latter
+      # (the `oops` of `create feat-b oops`), or a flag of another command. The latter
       # reuses the unknown-option wording, since to the user it is the same mistake.
       def check_args!(name, args)
         foreign = args.find { it.start_with?("-") && !accepts?(it) }

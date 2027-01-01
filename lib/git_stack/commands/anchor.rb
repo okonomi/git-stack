@@ -3,7 +3,6 @@
 module GitStack
   module Commands
     # Register anchors alongside the existing ones; with no arguments, list them.
-    # Shaped like `Plant`.
     class Anchor < Command
       def max_operands = -1
 
@@ -90,7 +89,8 @@ module GitStack
         children = topology.children_of(anchor)
         children.each do |child|
           Stack::Config.reparent_past!(child, anchor, parent)
-          # Kept on a stack's bottom branch, which each of these now is.
+          # Untracking `anchor` below deletes its mode, so a child without one takes it
+          # first.
           next if mode.empty? || !Git.out("config --get branch.#{Git.sh(child)}.stackSync").empty?
 
           Stack::Config.set_sync_mode(child, mode)

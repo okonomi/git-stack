@@ -23,8 +23,9 @@ module GitStack
       def self.from_rows(rows) = new(present_upstreams(rows))
 
       # trunk -> upstream ref. A trunk whose upstream is not there (never fetched, or
-      # deleted on the remote) keeps its local ref, and says so. Apart from
-      # `from_rows` for the reason `Git::Worktrees.other_checkouts` is.
+      # deleted on the remote) keeps its local ref, and says so. A method of its
+      # own because a `{}` filled and passed to `new` in one body widens to untyped under
+      # Spinel.
       private_class_method def self.present_upstreams(rows)
         upstreams = {}
         rows.each do |row|
@@ -44,7 +45,8 @@ module GitStack
       #
       # Unset, it follows `stack.defaultSync`: a github stack is merged into the trunk
       # as GitHub sees it, and the stale local trunk would count GitHub's own merges
-      # as the stack's commits. `mode github` writes it outright (see `Commands::Mode`).
+      # as the stack's commits. `mode github` writes it outright (see
+      # `Github.follow_trunk_upstream`).
       def self.upstream_enabled?
         raw = Git.out("config --get stack.trunkUpstream")
         return Git.out("config --get stack.defaultSync") == "github" if raw.empty?

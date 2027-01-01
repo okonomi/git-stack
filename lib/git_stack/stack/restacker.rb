@@ -43,7 +43,7 @@ module GitStack
       # returned for the caller to report. The rest of the forest is still restacked.
       def restack(root)
         skipped = []
-        # A Hash for `key?`, not a Set: see `climb_to_root`.
+        # A Hash, not a Set: Spinel's Set scans an Array on every `include?`.
         blocked = {}
         @topology.order_branches(root).each do |branch|
           parent = @topology.parent_of(branch)
@@ -107,7 +107,7 @@ module GitStack
         return if Git.out("--no-optional-locks status --porcelain --untracked-files=no --ignore-submodules").empty?
 
         roots.each do |root|
-          # A Hash for `key?`, not a Set: see `climb_to_root`.
+          # A Hash, not a Set, as in `restack`.
           moving = {}
           @topology.order_branches(root).each do |branch|
             parent = @topology.parent_of(branch)

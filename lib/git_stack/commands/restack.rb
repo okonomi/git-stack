@@ -5,7 +5,7 @@ module GitStack
     # Rebase the stack the current branch is in onto its parents. Only that one:
     # anything more would rebase branches the user never named.
     #
-    # It has never touched the network, so unlike `sync` it does not fetch.
+    # Unlike `sync` it does not fetch, so it never touches the network.
     class Restack < Command
       def run
         original = Git::Head.branch
