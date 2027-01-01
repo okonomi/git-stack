@@ -49,6 +49,10 @@ EXAMPLE
     # ... amend feature-a ...
     git stack restack               # replay feature-b on the new feature-a
 
+ENVIRONMENT
+    GIT_STACK_DEBUG       When set, print each git and gh command to stderr before running it.
+    NO_COLOR              When set, print without colors.
+
 Stack metadata is stored in git config: branch.<name>.stackParent (the
 parent branch) and branch.<name>.stackBase (the commit the branch's own
 work begins at, so restack can `git rebase --onto <parent> <base>` and

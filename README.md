@@ -284,6 +284,15 @@ git-stack.
 The trunks are stored as `stack.trunk`. Since everything lives in git config,
 there is no state file to commit and nothing to keep in sync.
 
+### Seeing the commands it runs
+
+Set `GIT_STACK_DEBUG`, to any value, and every `git` and `gh` command is printed
+to stderr before it runs:
+
+```sh
+GIT_STACK_DEBUG=1 git stack restack
+```
+
 ## Trunks
 
 ### Multiple trunks

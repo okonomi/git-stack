@@ -43,3 +43,21 @@ many = commands.map { |command| calls(command) }
 commands.each_with_index do |command, i|
   puts "#{command}: #{few[i] == many[i] && few[i] > 0 ? "the same" : "#{few[i]} for 3 branches, #{many[i]} for more"}"
 end
+
+# A call that is not printed would be missing just when someone looks for it, so what is
+# printed is checked against what git saw.
+section "GIT_STACK_DEBUG prints every git command, on stderr alone"
+new_repo
+origin = new_dir
+setup("git init -q --bare -b main '#{origin}' && git remote add origin '#{origin}' && git push -q -u origin main")
+stack_of_three("c")
+setup("git checkout -q c0")
+commit("more.txt", "more")
+["tree", "restack", "submit", "create d", "track c1", "down", "drop d --delete", "sync --prune"].each do |args|
+  setup("rm -f '#{$log}'; GIT_STACK_DEBUG= PATH='#{$bin}':\"$PATH\" #{$gs} #{args} 2>'#{$tmp}/err' | tee '#{$tmp}/out'")
+  seen = `cat '#{$log}' 2>/dev/null | wc -l`.to_i
+  printed = `grep -c '^debug: git ' '#{$tmp}/err'`.to_i
+  stray = `grep -c 'debug:' '#{$tmp}/out'`.to_i
+  puts "#{args}: #{seen == printed && seen > 0 ? "all" : "#{printed} of #{seen}"} printed#{", and #{stray} on stdout" if stray > 0}"
+end
+run("parent")

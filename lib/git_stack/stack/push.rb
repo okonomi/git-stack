@@ -37,7 +37,9 @@ module GitStack
           upstream = Settings.value_of("branch.#{branch}.merge").empty? ? " --set-upstream" : ""
           # `--porcelain`, not `--quiet`, which also drops the status line that tells an
           # up-to-date ref ("=") from a pushed one.
-          out = `LC_ALL=C git push --porcelain#{upstream} #{lease} #{Git.sh(remote)} #{Git.sh("#{dst}:#{dst}")} 2>&1`
+          args = "--porcelain#{upstream} #{lease} #{Git.sh(remote)} #{Git.sh("#{dst}:#{dst}")}"
+          Output.debug("git push #{args}")
+          out = `LC_ALL=C git push #{args} 2>&1`
           if $? == 0
             # `--set-upstream` wrote settings.
             Settings.forget

@@ -398,6 +398,10 @@ run mode github
 gsq create feat-c; commit c.txt c1
 run submit
 "$GIT_STACK_GH" --fake state
+export GIT_STACK_DEBUG=
+run_grep "debug: git push" submit | sed -E "s/[0-9a-f]{40}/<sha>/"
+run_grep "debug: .*gh api.*state=open" submit | sed "s|$root/||"
+unset GIT_STACK_DEBUG
 unset GIT_STACK_GH FAKE_GH
 
 section "github mode: merge, then sync takes in GitHub's merge and rebase"

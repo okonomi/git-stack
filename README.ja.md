@@ -242,6 +242,14 @@ branch.<name>.stackBase   = <sha>
 
 トランクは `stack.trunk` に記録します。情報はすべてgit configにあるので、コミットが必要な状態ファイルも、同期が必要なものもありません。
 
+### 実行するコマンドの表示
+
+`GIT_STACK_DEBUG` を設定すると、`git` と `gh` のコマンドを、実行する前にすべて標準エラー出力に表示します。値は何でもかまいません。
+
+```sh
+GIT_STACK_DEBUG=1 git stack restack
+```
+
 ## トランク
 
 ### 複数のトランク

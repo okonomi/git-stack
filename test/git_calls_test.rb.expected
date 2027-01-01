@@ -4,3 +4,16 @@ tree: the same
 restack: the same
 sync --all: the same
 parent: the same
+
+### GIT_STACK_DEBUG prints every git command, on stderr alone
+tree: all printed
+restack: all printed
+submit: all printed
+create d: all printed
+track c1: all printed
+down: all printed
+drop d --delete: all printed
+sync --prune: all printed
+$ git stack parent
+c0
+[exit 0]

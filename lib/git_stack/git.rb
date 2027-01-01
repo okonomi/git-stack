@@ -16,18 +16,21 @@ module GitStack
       # The status is read as `$? == 0` on its own line: Spinel drops the boolean when a
       # bare `system` is the method's last expression.
       def ok?(subcmd)
+        Output.debug("git #{subcmd}")
         system("git #{subcmd} >/dev/null 2>&1")
         $? == 0
       end
 
       # The trimmed stdout of `git <subcmd>`, or "" on failure.
       def out(subcmd)
+        Output.debug("git #{subcmd}")
         `git #{subcmd} 2>/dev/null`.strip
       end
 
       # `out`, but dying when git fails. For the branch list: a branch missing from it
       # reads as deleted, and `sync` would reparent healthy branches onto trunk.
       def out!(subcmd)
+        Output.debug("git #{subcmd}")
         out = `git #{subcmd} 2>/dev/null`
         Output.die("scan failed: git #{subcmd}") unless $? == 0
         out.strip
@@ -37,6 +40,7 @@ module GitStack
       # a blank value. Dies like `out!`, except on status 1, by which git says that
       # nothing matched.
       def records!(subcmd)
+        Output.debug("git #{subcmd}")
         out = `git #{subcmd} 2>/dev/null; [ $? -le 1 ]`
         Output.die("scan failed: git #{subcmd}") unless $? == 0
         out.split("\0")
@@ -46,6 +50,7 @@ module GitStack
       # `GIT_ADVICE=0` leaves out git's hints, which `says` cannot recognise once git
       # translates them.
       def error(subcmd)
+        Output.debug("git #{subcmd}")
         err = `GIT_ADVICE=0 git #{subcmd} 2>&1 >/dev/null`
         return "" if $? == 0
 
@@ -61,6 +66,7 @@ module GitStack
       end
 
       def run(subcmd)
+        Output.debug("git #{subcmd}")
         system("git #{subcmd}")
         $? == 0
       end
