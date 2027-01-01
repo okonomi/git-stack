@@ -7,30 +7,13 @@
 # files; `gh_state` prints them. A local bare repository is the remote.
 
 require_relative "support/helper"
-
-$fake = "#{$root}/test/support/fake-gh"
-ENV["GIT_STACK_GH"] = $fake
+require_relative "support/fake_gh"
 
 # A fresh repo with a remote, and a fresh fake GitHub behind it.
 def github_repo
   new_repo
   ENV["FAKE_GH"] = new_dir
-  setup("git init -q --bare -b main #{$repo}-origin.git")
-  setup("git remote add origin #{$repo}-origin.git")
-  setup("git push -q -u origin main")
-end
-
-def fake(args)
-  setup("#{$fake} --fake #{args}")
-end
-
-def gh_state
-  puts gval("#{$fake} --fake state")
-end
-
-# The `gh api` calls made since the last look, then forgotten.
-def gh_calls
-  puts gval("cat \"$FAKE_GH/log\" 2>/dev/null; rm -f \"$FAKE_GH/log\"")
+  add_pushed_origin
 end
 
 # main -> feat-a -> feat-b in github mode.
@@ -96,7 +79,7 @@ github_repo
 gsq("create feat-a")
 gsq("mode github")
 run("submit")
-show("feat-a on origin", "git --git-dir=#{$repo}-origin.git rev-parse --verify --quiet refs/heads/feat-a || echo none")
+show("feat-a on origin", "git --git-dir=#{origin} rev-parse --verify --quiet refs/heads/feat-a || echo none")
 
 section "a failing gh call stops submit with gh's message"
 github_stack
@@ -135,7 +118,7 @@ github_stack
 ENV["GIT_STACK_GH"] = "/nonexistent/gh"
 run("submit")
 ENV["GIT_STACK_GH"] = $fake
-show("feat-a on origin", "git --git-dir=#{$repo}-origin.git rev-parse --verify --quiet refs/heads/feat-a || echo none")
+show("feat-a on origin", "git --git-dir=#{origin} rev-parse --verify --quiet refs/heads/feat-a || echo none")
 
 section "restack of a github stack refuses uncommitted changes too"
 github_stack

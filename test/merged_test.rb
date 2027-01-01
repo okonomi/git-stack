@@ -125,7 +125,7 @@ show("branches", "git branch --format='%(refname:short)' | tr '\\n' ' '")
 section "sync --prune keeps a branch another worktree holds"
 stack
 land("squash", "feat-a")
-setup("git worktree add -q #{$repo}-wt feat-a")
+setup("git worktree add -q #{wt} feat-a")
 setup("git checkout -q feat-c")
 run("sync --prune")
 show("branches", "git branch --format='%(refname:short)' | tr '\\n' ' '")
@@ -185,8 +185,7 @@ commits("feat-c")
 
 section "a finished branch with nothing of its own and a gone upstream is pointed out"
 new_repo
-setup("git init -q --bare -b main #{$repo}-origin.git")
-setup("git remote add origin #{$repo}-origin.git")
+add_origin
 gsq("create feat-a"); setup("git push -q -u origin feat-a")
 gsq("create feat-b"); commit("b.txt", "b1")
 setup("git push -q origin --delete feat-a")
@@ -294,9 +293,7 @@ show("HEAD", "git branch --show-current")
 # `<repo>-origin.git` as origin, main pushed, and stack.trunkUpstream on.
 def upstream_repo
   new_repo
-  setup("git init -q --bare -b main #{$repo}-origin.git")
-  setup("git remote add origin #{$repo}-origin.git")
-  setup("git push -q -u origin main")
+  add_pushed_origin
   setup("git config stack.trunkUpstream true")
 end
 
@@ -319,8 +316,8 @@ parents
 
 section "a gone upstream alone does not make a branch finished, nor a trunk"
 new_repo
-setup("git init -q --bare -b other #{$repo}-origin.git")
-setup("git remote add origin #{$repo}-origin.git")
+setup("git init -q --bare -b other #{origin}")
+setup("git remote add origin #{origin}")
 setup("git push -q -u origin main")
 gsq("create feat-a"); commit("a.txt", "a1")
 setup("git push -q -u origin feat-a")
@@ -331,8 +328,7 @@ run("sync")
 
 section "a branch dropped by a sync is not also pointed out as finished"
 new_repo
-setup("git init -q --bare -b main #{$repo}-origin.git")
-setup("git remote add origin #{$repo}-origin.git")
+add_origin
 gsq("create feat-a")
 gsq("create feat-b"); commit("b.txt", "b1")
 setup("git push -q -u origin feat-b && git push -q origin --delete feat-b")
@@ -343,8 +339,7 @@ parents
 
 section "a branch that was never pushed is not finished for want of commits"
 new_repo
-setup("git init -q --bare -b main #{$repo}-origin.git")
-setup("git remote add origin #{$repo}-origin.git")
+add_origin
 gsq("create feat-a"); commit("a.txt", "a1")
 setup("git push -q -u origin feat-a && git push -q origin --delete feat-a")
 gsq("create feat-b main")

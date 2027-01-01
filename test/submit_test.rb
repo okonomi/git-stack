@@ -7,20 +7,6 @@
 
 require_relative "support/helper"
 
-def origin
-  "#{$repo}-origin.git"
-end
-
-def other
-  "#{$repo}-other"
-end
-
-def add_origin
-  setup("git init -q --bare -b main #{origin}")
-  setup("git remote add origin #{origin}")
-  setup("git push -q -u origin main")
-end
-
 # A teammate's commit on `branch`, pushed to origin.
 def push_from_other(branch, file, msg)
   setup("rm -rf #{other} && git clone -q #{origin} #{other}")
@@ -40,7 +26,7 @@ end
 # main -> feat-a -> feat-b, plus a sibling stack `other-x`, all committed.
 def stack_repo
   new_repo
-  add_origin
+  add_pushed_origin
   gsq("create feat-a"); commit("a.txt", "a1")
   gsq("create feat-b"); commit("b.txt", "b1")
   setup("git checkout -q main")
@@ -129,7 +115,7 @@ run("submit")
 
 section "submit runs from a branch of a stack, not a trunk or an anchor"
 new_repo
-add_origin
+add_pushed_origin
 setup("git branch wt-x")
 gsq("anchor wt-x")
 run("submit")
@@ -138,7 +124,7 @@ run("submit")
 
 section "submit refuses an untracked branch"
 new_repo
-add_origin
+add_pushed_origin
 setup("git checkout -q -b loose")
 run("submit")
 
@@ -149,7 +135,7 @@ run("submit")
 
 section "submit refuses an anchor that records a parent"
 new_repo
-add_origin
+add_pushed_origin
 setup("git branch wt-x")
 gsq("anchor wt-x")
 setup("git checkout -q wt-x && git config branch.wt-x.stackParent main")

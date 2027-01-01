@@ -7,10 +7,6 @@
 
 require_relative "support/helper"
 
-def wt
-  "#{$repo}-wt"
-end
-
 # Run a shell command inside the worktree, discarding output. The subshell keeps
 # `setup`'s trailing `>/dev/null` off the command's own redirect.
 def in_wt(cmd)

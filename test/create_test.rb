@@ -22,7 +22,7 @@ show("feat-b base == feat-a", 'test "$(git config --get branch.feat-b.stackBase)
 section "create on a trunk another worktree holds"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
-setup("git worktree add -q #{$repo}-wt main")
+setup("git worktree add -q #{wt} main")
 run("create feat-b main")
 recorded("feat-b")
 
@@ -52,8 +52,7 @@ show("branches", "git branch --format='%(refname:short)' | tr '\\n' ' '")
 # main tracks origin/main, which is one commit ahead.
 def trunk_behind_origin
   new_repo
-  setup("git init -q --bare -b main #{$repo}-origin.git")
-  setup("git remote add origin #{$repo}-origin.git")
+  add_origin
   commit("m.txt", "m2")
   setup("git push -q -u origin main")
   setup("git reset -q --hard HEAD~1")
