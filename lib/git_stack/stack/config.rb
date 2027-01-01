@@ -122,6 +122,10 @@ module GitStack
           Settings.set("branch.#{branch}.stackSync", mode)
         end
 
+        def clear_sync_mode(branch)
+          Settings.unset("branch.#{branch}.stackSync")
+        end
+
         # The SHA git-stack last pushed `branch` at, or "".
         def pushed_of(branch)
           Settings.value_of("branch.#{branch}.stackPushed")
@@ -135,7 +139,7 @@ module GitStack
           clear_parent(branch)
           clear_base(branch)
           clear_anchor(branch)
-          Settings.unset("branch.#{branch}.stackSync")
+          clear_sync_mode(branch)
           nil
         end
 

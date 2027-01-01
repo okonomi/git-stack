@@ -299,6 +299,7 @@ class GitStack::Stack::Config
   def self.github?: (String?) -> bool
   def self.own_sync_mode_of: (String?) -> String
   def self.set_sync_mode: (String, String) -> bool
+  def self.clear_sync_mode: (String) -> bool
   def self.pushed_of: (String) -> String
   def self.set_pushed: (String, String) -> bool
   def self.untrack!: (String) -> nil
@@ -344,6 +345,18 @@ class GitStack::Stack::Topology
   private def detached_root: (String) -> String
   private def climb_to_root: (String, require_ref: bool) -> String
   private def would_cycle?: (String, String?) -> bool
+end
+
+class GitStack::Stack::Placement
+  @branch: String
+  @parent: String
+  @topology: GitStack::Stack::Topology
+  def initialize: (String, String?, GitStack::Stack::Topology) -> void
+  def check!: (String) -> nil
+  def make!: (String) -> nil
+  private def members: () -> Array[String]
+  private def take_anchor: (String) -> nil
+  private def take_mode: (String) -> nil
 end
 
 class GitStack::Stack::Snapshot

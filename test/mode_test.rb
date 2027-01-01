@@ -119,3 +119,26 @@ section "mode github on a github stack does not go to GitHub again"
 linear_repo
 gsq("mode github")
 run("mode github")
+
+section "a branch that joins a stack takes its mode, with the branches on it"
+linear_repo
+gsq("mode github")
+gsq("create other main"); commit("o.txt", "o1")
+gsq("create other-top"); commit("p.txt", "p1")
+setup("git checkout -q other")
+run("parent feat-b")
+show("other-top stackSync", "git config --get branch.other-top.stackSync")
+gsq("create third main")
+setup("git checkout -q other")
+run("parent third")
+show("other-top stackSync", "git config --get branch.other-top.stackSync || echo none")
+
+section "a stack that forks cannot join a github one"
+linear_repo
+gsq("mode github")
+gsq("create other main"); commit("o.txt", "o1")
+gsq("create top-a other")
+gsq("create top-b other")
+setup("git checkout -q other")
+run("parent feat-b")
+show("other parent", "git config --get branch.other.stackParent")
