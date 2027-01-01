@@ -54,7 +54,7 @@ run("tree")
 
 section "tree measures an anchor against the trunk's upstream"
 new_repo
-setup("git init -q --bare #{origin} && git remote add origin #{origin} && git push -q -u origin main")
+add_pushed_origin
 setup("git config stack.trunkUpstream true")
 setup("git branch wt-x")
 gsq("anchor wt-x")
@@ -74,7 +74,7 @@ new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
 gsq("create feat-b"); commit("b.txt", "b1")
 setup("git checkout -q feat-a"); commit("a2.txt", "a2")
-setup("git init -q --bare #{origin} && git remote add origin #{origin}")
+add_origin
 setup("git checkout -q main && git push -q -u origin main"); commit("m.txt", "m1")
 setup("git push -q origin main && git reset -q --hard HEAD~1")
 $path = ENV.fetch("PATH", nil)

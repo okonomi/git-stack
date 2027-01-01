@@ -48,8 +48,7 @@ end
 # printed is checked against what git saw.
 section "GIT_STACK_DEBUG prints every git command, on stderr alone"
 new_repo
-origin = new_dir
-setup("git init -q --bare -b main '#{origin}' && git remote add origin '#{origin}' && git push -q -u origin main")
+add_pushed_origin
 stack_of_three("c")
 setup("git checkout -q c0")
 commit("more.txt", "more")
@@ -76,8 +75,7 @@ def repeats(args)
   puts "#{args}: #{again}"
 end
 new_repo
-origin = new_dir
-setup("git init -q --bare -b main '#{origin}' && git remote add origin '#{origin}' && git push -q -u origin main")
+add_pushed_origin
 stack_of_three("e")
 repeats("submit")
 setup("(git checkout -q main && git merge -q --squash e1 && git commit -q -m squash && git checkout -q e2)")
