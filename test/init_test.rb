@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # init: detecting the trunk, and validating the trunks it is handed.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 

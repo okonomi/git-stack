@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # mode: a stack's sync-mode (local or github), where it is recorded, and what
 # github mode refuses.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.

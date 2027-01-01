@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # sync: healing orphans, fast-forwarding merged branches, and clamping a stale base.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 

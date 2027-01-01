@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # worktrees: restacking a branch another worktree has checked out, and skipping
 # one whose worktree cannot take a rebase.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.

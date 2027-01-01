@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # Every class is in the file Zeitwerk would look for it in: one class a file, named
 # after it, and a directory is the class or module its files are nested in. Zeitwerk
 # itself is no help here, since Spinel resolves each `require_relative` while
@@ -11,7 +11,7 @@ require_relative "support/helper"
 # "lib/git_stack/git/ahead_behind.rb" -> "GitStack::Git::AheadBehind"
 def class_named_by(path)
   parts = path.delete_prefix("lib/").delete_suffix(".rb").split("/")
-  parts.map { |part| part.split("_").map { |word| word.capitalize }.join }.join("::")
+  parts.map { |part| part.split("_").map(&:capitalize).join }.join("::")
 end
 
 section "a file with a class has one, named after the path"
@@ -19,7 +19,7 @@ found = `cd '#{$root}' && find lib -name '*.rb' | LC_ALL=C sort | xargs grep -HE
 paths = found.map { |line| line.split(":").first }.uniq
 nested = 0
 paths.each do |path|
-  names = found.select { |line| line.start_with?("#{path}:") }.map { |line| line.split(":").last.strip.split(" ")[1] }
+  names = found.select { |line| line.start_with?("#{path}:") }.map { |line| line.split(":").last.strip.split[1] }
   # Constants only, as in version.rb.
   next if names.length == 1
 

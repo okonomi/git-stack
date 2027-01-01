@@ -123,7 +123,7 @@ module GitStack
       # GitHub stack of pull requests (`github`) or leaves the remote to the user
       # (`local`, the default). Recorded on every branch of the stack, as `stackAnchor`
       # is, so deleting a merged root does not drop the rest back to local.
-      SYNC_MODES = ["local", "github"].freeze
+      SYNC_MODES = %w[local github].freeze
 
       # `branch`'s mode: its own `stackSync`, else `stack.defaultSync`, else local. A
       # value that is neither dies rather than reading as local, which would quietly

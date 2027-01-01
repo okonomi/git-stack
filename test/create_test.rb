@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # create <name> [parent]: stacking on a branch without checking it out first.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 

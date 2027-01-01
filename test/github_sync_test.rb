@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # github mode, the other way: asking GitHub to merge a stack, and `sync` taking
 # in what GitHub did to it.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.

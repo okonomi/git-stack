@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # github mode, submit side: opening a pull request per branch and keeping them
 # in one GitHub stack.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.

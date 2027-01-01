@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # Harness shared by the snapshot tests in test/*_test.rb. Under test/support/ so
 # that neither `spin test`'s `test/*.rb` glob nor CI's `test/*_test.rb` picks it
 # up as a test.
@@ -32,7 +32,7 @@ ENV["GIT_COMMITTER_DATE"] = "2001-02-03T04:05:06 +0000"
 # cannot read a non-ASCII branch name.
 ENV["LANGUAGE"] = "en"
 
-$gs = ENV["GIT_STACK"]
+$gs = ENV.fetch("GIT_STACK", nil)
 # git-stack uses no gems, and loading RubyGems is half of its start-up time.
 $gs = "ruby --disable-gems #{$root}/bin/git-stack.rb" if $gs.nil? || $gs == ""
 # The transcript must not depend on the terminal.
@@ -71,7 +71,7 @@ end
 def run(args)
   puts "$ git stack #{args}"
   out = `cd #{$repo} && #{$gs} #{args} 2>&1`
-  rc = ($? == 0) ? "0" : "1"
+  rc = $? == 0 ? "0" : "1"
   # The resolved spelling first: on macOS it contains the other.
   print out.gsub($real, "<repo>").gsub($repo, "<repo>")
   puts "[exit #{rc}]"
@@ -102,7 +102,7 @@ def new_repo
   setup("echo base > file.txt && git add file.txt && git commit -qm base")
 end
 
-def commit(file, msg) # commit <file> <message>
+# commit <file> <message>
+def commit(file, msg)
   setup("echo #{msg} > #{file} && git add #{file} && git commit -qm #{msg}")
 end
-

@@ -10,8 +10,7 @@ module GitStack
     # and overrides `max_operands`, `accepts?` and `needs_repo?` where it differs.
     class Command
       # For the commands that take no arguments.
-      def initialize(_args)
-      end
+      def initialize(_args); end
 
       # How many operands the command takes; -1 for any number.
       def max_operands = 0

@@ -63,33 +63,33 @@ module GitStack
             next
           end
 
-          if !parent.empty? && @topology.branch?(parent)
-            ref = @trunk_refs.ref_of(parent)
-            behind, ahead = Git::AheadBehind.of(ref, branch)
-            # `behind == 0` has nothing to move but is still re-anchored below, which
-            # back-fills a missing base. Nothing moves either, so a busy worktree
-            # holding it is no reason to skip.
-            if behind > 0
-              wt = @worktrees.holder_of(branch)
-              busy = wt.empty? ? "" : Git::Worktrees.busy_reason(wt)
-              unless busy.empty?
-                Output.info "warning: skipping '#{branch}': its worktree '#{wt}' #{busy}"
-                blocked[branch] = true
-                skipped << branch
-                next
-              end
+          next if parent.empty? || !@topology.branch?(parent)
 
-              if ahead == 0
-                # No commits of its own: fast-forward, since `--onto` would re-apply the
-                # parent's work and conflict.
-                fast_forward!(branch, ref, wt)
-              else
-                replay_onto!(branch, ref, wt)
-              end
+          ref = @trunk_refs.ref_of(parent)
+          behind, ahead = Git::AheadBehind.of(ref, branch)
+          # `behind == 0` has nothing to move but is still re-anchored below, which
+          # back-fills a missing base. Nothing moves either, so a busy worktree
+          # holding it is no reason to skip.
+          if behind > 0
+            wt = @worktrees.holder_of(branch)
+            busy = wt.empty? ? "" : Git::Worktrees.busy_reason(wt)
+            unless busy.empty?
+              Output.info "warning: skipping '#{branch}': its worktree '#{wt}' #{busy}"
+              blocked[branch] = true
+              skipped << branch
+              next
             end
-            # Every path above ends on the parent's tip, skips, or dies.
-            Config.record_tip_base(branch, ref)
+
+            if ahead == 0
+              # No commits of its own: fast-forward, since `--onto` would re-apply the
+              # parent's work and conflict.
+              fast_forward!(branch, ref, wt)
+            else
+              replay_onto!(branch, ref, wt)
+            end
           end
+          # Every path above ends on the parent's tip, skips, or dies.
+          Config.record_tip_base(branch, ref)
         end
         skipped
       end
@@ -120,7 +120,7 @@ module GitStack
             next unless @worktrees.holder_of(branch).empty?
 
             Output.die("this worktree has uncommitted changes, and '#{@verb}' would rebase '#{branch}' in it.\n" \
-                "Commit or stash them, then re-run '#{PROG} #{@verb}'. No branch has been rebased.")
+                       "Commit or stash them, then re-run '#{PROG} #{@verb}'. No branch has been rebased.")
           end
         end
         nil
@@ -140,11 +140,11 @@ module GitStack
         # (see `Git::Branches.ref`). In another worktree it is already checked out, and
         # naming it is what git refuses.
         target = wt.empty? ? " #{Git.sh(branch)}" : ""
-        if base.empty?
-          err = Git.error("#{at}rebase --quiet #{Git.sh(onto)}#{target}")
-        else
-          err = Git.error("#{at}rebase --quiet --onto #{Git.sh(onto)} #{Git.sh(base)}#{target}")
-        end
+        err = if base.empty?
+                Git.error("#{at}rebase --quiet #{Git.sh(onto)}#{target}")
+              else
+                Git.error("#{at}rebase --quiet --onto #{Git.sh(onto)} #{Git.sh(base)}#{target}")
+              end
         return if err.empty?
 
         # Read from the index, not from git's message, which is translated. Before any
@@ -203,6 +203,7 @@ module GitStack
         end
         mb = onto.empty? ? "" : Git.out("merge-base #{Git::Branches.ref(branch)} #{Git.sh(onto)}")
         return "" if !mb.empty? && Git.ancestor?(Git.sh(base), Git.sh(mb))
+
         base
       end
 

@@ -1,5 +1,5 @@
 # frozen_string_literal: true
-#
+
 # anchors: registering the branch a worktree tool made for a worktree, and
 # stacks created on top of it.
 # See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
