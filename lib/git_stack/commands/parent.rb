@@ -34,7 +34,7 @@ module GitStack
         Stack::Anchors.refuse_parent!(@new_parent)
         placement = Stack::Placement.new(branch, @new_parent, Stack::Repository.load_topology(trunks))
         placement.check!("setting it as parent")
-        placement.make!("failed to set parent of '#{branch}'")
+        placement.make!
         info "parent of '#{branch}' set to '#{@new_parent}'"
         nil
       end

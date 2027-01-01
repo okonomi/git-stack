@@ -21,7 +21,7 @@ module GitStack
         refuse_move!(branch, parent, topology) if @named_parent.empty?
         placement = Stack::Placement.new(branch, parent, topology)
         placement.check!("tracking it")
-        placement.make!("failed to track '#{branch}'")
+        placement.make!
         info "tracking '#{branch}' on top of '#{parent}'"
         nil
       end

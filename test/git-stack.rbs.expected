@@ -48,11 +48,13 @@ class GitStack::Git
 end
 
 class GitStack::Git::Config
-  def self.set: (String, String?) -> bool
-  def self.add_value: (String, String) -> bool
-  def self.unset: (String) -> bool
-  def self.unset_all: (String) -> bool
-  private def self.write: (String) -> bool
+  def self.set: (String, String?) -> nil
+  def self.add_value: (String, String) -> nil
+  def self.unset: (String) -> nil
+  def self.unset_all: (String) -> nil
+  private def self.write: (String) -> nil
+  private def self.locked_out?: (String) -> bool
+  private def self.give_up!: () -> nil
 end
 
 class GitStack::Git::ConfigSnapshot
@@ -213,13 +215,12 @@ class GitStack::Stack::Settings
   def self.boolean_of: (String) -> String
   def self.by_branch: (String) -> Hash[String, String]
   def self.recorded?: (String, String) -> bool
-  def self.set: (String, String?) -> bool
-  def self.add_value: (String, String) -> bool
-  def self.unset: (String) -> bool
-  def self.unset_all: (String) -> bool
+  def self.set: (String, String?) -> nil
+  def self.add_value: (String, String) -> nil
+  def self.unset: (String) -> nil
+  def self.unset_all: (String) -> nil
   def self.forget: () -> nil
   private def self.snapshot: () -> GitStack::Git::ConfigSnapshot
-  private def self.written: (bool) -> bool
 end
 
 class GitStack::Stack::Trunks
@@ -286,30 +287,30 @@ class GitStack::Stack::Branch
   attr_reader name: String
   def initialize: (String?) -> void
   def parent: () -> String
-  def set_parent: (String?) -> bool
+  def set_parent: (String?) -> nil
   def effective_parent: (GitStack::Stack::Trunks) -> String?
   def base: () -> String
   def base_now: () -> String
-  def set_base: (String) -> bool
+  def set_base: (String) -> nil
   def record_tip_base: (String) -> nil
-  def reparent!: (String?, String) -> nil
+  def reparent!: (String?) -> nil
   def reparent_past!: (String, String?) -> nil
   def anchor: () -> String
-  def set_anchor: (String) -> bool
-  def clear_anchor: () -> bool
-  def mark_anchor_used: () -> bool
+  def set_anchor: (String) -> nil
+  def clear_anchor: () -> nil
+  def mark_anchor_used: () -> nil
   def anchor_used?: () -> bool
   def sync_mode: () -> String
   def github?: () -> bool
   def own_sync_mode: () -> String
-  def set_sync_mode: (String) -> bool
-  def clear_sync_mode: () -> bool
+  def set_sync_mode: (String) -> nil
+  def clear_sync_mode: () -> nil
   def pushed: () -> String
-  def set_pushed: (String) -> bool
+  def set_pushed: (String) -> nil
   def recorded?: (String, String) -> bool
   def untrack!: () -> nil
-  private def clear_parent: () -> bool
-  private def clear_base: () -> bool
+  private def clear_parent: () -> nil
+  private def clear_base: () -> nil
   private def record_reparent_base: (String?) -> nil
   def self.parents: () -> Hash[String, String]
 end
@@ -367,7 +368,7 @@ class GitStack::Stack::Placement
   @topology: GitStack::Stack::Topology
   def initialize: (String, String?, GitStack::Stack::Topology) -> void
   def check!: (String) -> nil
-  def make!: (String) -> nil
+  def make!: () -> nil
   private def members: () -> Array[String]
 end
 

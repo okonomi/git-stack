@@ -38,6 +38,16 @@ run("untrack")
 setup("chmod u+w .git")
 show("feat-a parent", "git config --get branch.feat-a.stackParent")
 
+# git neither overwrites nor unsets a key that is there twice, which only a hand can
+# have written.
+section "a write that git refuses stops the command"
+new_repo
+gsq("create feat-a")
+setup("git config --add branch.feat-a.stackSync local && git config --add branch.feat-a.stackSync github")
+run("mode local")
+run("untrack")
+show("mode", "git config --get branch.feat-a.stackSync")
+
 # git-stack writes none of these spellings, and has to agree with git on them.
 section "settings written by hand are read as git reads them"
 new_repo

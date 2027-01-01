@@ -67,15 +67,16 @@ module GitStack
       # Set the parent and the base together: a base left over from the old parent
       # replays the wrong range. Parent first, so that a newly tracked branch cut off
       # between the two lacks only its base, which `Restacker` can do without.
-      def reparent!(parent, err)
-        Output.die(err) unless set_parent(parent)
+      def reparent!(parent)
+        set_parent(parent)
         record_reparent_base(parent)
         nil
       end
 
-      # Set a new parent because the old one, `merged`, has landed. The base stays: moved to the merge-base, it would replay the landed commits.
+      # Set a new parent because the old one, `merged`, has landed. The base stays: moved
+      # to the merge-base, it would replay the landed commits.
       def reparent_past!(merged, parent)
-        Output.die("failed to reparent '#{@name}' onto '#{parent}'") unless set_parent(parent)
+        set_parent(parent)
         record_tip_base("refs/heads/#{merged}") if base.empty?
         nil
       end

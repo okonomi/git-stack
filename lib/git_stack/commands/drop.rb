@@ -65,7 +65,7 @@ module GitStack
           if merged
             Stack::Branch.new(child).reparent_past!(@branch, parent)
           else
-            Stack::Branch.new(child).reparent!(parent, "failed to reparent '#{child}' onto '#{parent}'")
+            Stack::Branch.new(child).reparent!(parent)
           end
         end
 

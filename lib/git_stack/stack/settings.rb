@@ -27,14 +27,26 @@ module GitStack
         # `set` leaves alone a key that has the value already. It never loads a snapshot
         # to find out: once one write has dropped it, that costs as much as writing.
         def set(key, value)
-          return true if !@snapshot.nil? && @snapshot.local?(key, value)
+          return if !@snapshot.nil? && @snapshot.local?(key, value)
 
-          written(Git::Config.set(key, value))
+          Git::Config.set(key, value)
+          forget
         end
 
-        def add_value(key, value) = written(Git::Config.add_value(key, value))
-        def unset(key) = written(Git::Config.unset(key))
-        def unset_all(key) = written(Git::Config.unset_all(key))
+        def add_value(key, value)
+          Git::Config.add_value(key, value)
+          forget
+        end
+
+        def unset(key)
+          Git::Config.unset(key)
+          forget
+        end
+
+        def unset_all(key)
+          Git::Config.unset_all(key)
+          forget
+        end
 
         # Have the next read ask git again. For after a git command that changes settings
         # itself, as `branch -D` does.
@@ -46,11 +58,6 @@ module GitStack
         private
 
         def snapshot = (@snapshot ||= Git::ConfigSnapshot.load(KEYS))
-
-        def written(done)
-          forget
-          done
-        end
       end
     end
   end

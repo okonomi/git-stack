@@ -8,7 +8,8 @@ topic/x config:
 
 ### create makes no branch when its parent cannot be recorded
 $ git stack create feat-a
-error: cannot write git config: could not lock config file .git/config: Permission denied
+error: cannot write git config. git says:
+    error: could not lock config file .git/config: Permission denied
 [exit 1]
 branches: main
 
