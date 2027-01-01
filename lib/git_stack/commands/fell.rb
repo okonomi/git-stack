@@ -2,16 +2,13 @@
 
 module GitStack
   module Commands
-    # Unregister trunks, keeping the rest. Config only: the branch stays as an
-    # untracked branch, and stacks on it are drawn as detached roots.
+    # Unregister trunks. The branches stay, and stacks on them are drawn as detached
+    # roots. Felling the last one leaves the key unset, so the next command
+    # auto-detects.
     #
-    # Felling the last trunk is allowed and leaves the key unset, so the next command
-    # auto-detects. That is how a wrong detection is undone without an `init` naming
-    # the very branch you wanted gone.
-    #
-    # Reads `Stack::Trunks.configured`, not the live list, so a dead name can still be
-    # felled: when it is the last name and nothing is detectable, `Stack::Trunks.load`
-    # dies before it can prune it.
+    # Reads `Stack::Trunks.configured`, so a dead name can be felled too: when it is the
+    # only one and nothing is detectable, `Stack::Trunks.load` dies before it can prune
+    # it.
     class Fell < Command
       def initialize(args)
         @names = args
@@ -23,12 +20,10 @@ module GitStack
         return Stack::Trunks.report if @names.empty?
 
         trunks = Stack::Trunks.configured
-        # Asked once, before removing anything, so each dead name is announced once. The
-        # removal works on this list: a remainder of only dead names reads as empty, and
-        # the next command would re-detect the branch just felled.
+        # The removal works on the live names: a remainder of only dead ones would read
+        # as empty, and the next command would re-detect the branch just felled.
         live = Stack::Trunks.live(trunks)
-        # With no live configured trunk, the trunk in force is a detection. Asked only
-        # then, since the ladder costs several `git` calls.
+        # With no live configured trunk, the trunk in force is a detection.
         detected = live.empty? ? Stack::Trunks.detect_or_empty : ""
         refuse_unregistered!(trunks, detected)
         Stack::Trunks.check_repeats!(@names)
@@ -62,7 +57,6 @@ module GitStack
         nil
       end
 
-      # Says which branch the next command will detect, `now`, or that none is left.
       def report_none_left(now)
         felled = green(@names.join(", "))
         if now.empty?

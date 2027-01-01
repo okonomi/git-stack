@@ -44,10 +44,8 @@ module GitStack
 
       private
 
-      # Drop the merged branches out of the replayed stacks. If any went, `@workspace`,
-      # `@roots` and `@replayed` are replaced, so the steps after this one must read those
-      # and not a copy made before. `run`'s `scope` stays as planned: only its anchor and
-      # its count of orphans are read later.
+      # If any went, `@workspace`, `@roots` and `@replayed` are replaced, so the steps
+      # after this one must read those and not a copy made before.
       def drop_merged!
         homes = Stack::MergedBranches.new(@workspace).drop!(@replayed)
         unless homes.empty?
@@ -115,8 +113,6 @@ module GitStack
         skipped
       end
 
-      # Move the anchor `scope` runs under, if any, up to its trunk, and say how
-      # many orphans were left out.
       def advance_anchor(scope)
         anchor = scope.anchor
         return if anchor.empty?
@@ -128,16 +124,12 @@ module GitStack
         nil
       end
 
-      # Fast-forward `anchor` to `ref`, the trunk ref its stacks were restacked onto,
-      # so a stack created on it next starts from there.
+      # Fast-forward `anchor` to `ref`, the trunk ref its stacks were restacked onto, so
+      # a stack created on it next starts from there. Only a warning when it cannot:
+      # commits on an anchor are the user's to keep.
       #
-      # Only ever a fast-forward, and a warning rather than a failure when that is not
-      # possible: the anchor is not a stack branch, so nothing of the user's is
-      # replayed onto it, and commits on it are theirs to keep.
-      #
-      # Checked out, here or in another worktree, it is merged there (see
-      # `Stack::Workspace#path_of`). Otherwise `update-ref` with the old value, which
-      # fails rather than clobbers a concurrent move.
+      # `update-ref` is given the old value, so it fails rather than clobbers a
+      # concurrent move.
       def follow_anchor(anchor, ref)
         behind, ahead = Git::AheadBehind.of(ref, anchor)
         return if behind == 0

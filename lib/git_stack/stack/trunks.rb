@@ -2,21 +2,15 @@
 
 module GitStack
   module Stack
-    # The trunks, in config order, as of when they were loaded. `plant` and `fell`
-    # edit the configured list, dead names included, so they use `configured`.
-    #
-    # Trunks are peers. The first configured one is the primary: the fallback when a
-    # branch's own trunk cannot be told (see `containing`).
+    # The trunks, in config order, as of when they were loaded. The first is the
+    # primary: the fallback when a branch's own trunk cannot be told.
     class Trunks
       attr_reader :names
 
       class << self
-        # Every trunk, auto-detecting and caching one on first use.
-        #
-        # Configured names are re-checked here, for every command, because a trunk
-        # renamed or deleted after `init` leaves a ghost: `sync` and `drop` would record
-        # it as a parent, skip the rebase, and report success. Survivors are re-cached so
-        # the notice prints once, and an empty list re-detects as an unset key does.
+        # Detects and caches one on first use. Configured names are re-checked on every
+        # command: a trunk renamed or deleted since would be recorded as a parent, its
+        # rebase skipped, and success reported.
         def load
           configured = Trunks.configured
           list = live(configured)
@@ -41,15 +35,11 @@ module GitStack
           end
         end
 
-        # The trunk to auto-detect -- the remote's default branch, then main/master -- or
-        # "" when none fits. Split from `detect` because `plant`/`fell` report the
-        # answer without dying on its absence.
+        # The remote's default branch, then main/master, or "". Only a local branch
+        # counts: `origin/HEAD` naming one this clone lacks is ordinary.
         #
-        # Every candidate must be a local branch. `origin/HEAD` naming a branch this clone
-        # lacks is ordinary, and storing it would leave a phantom trunk.
-        #
-        # Strips `refs/remotes/origin/` itself rather than asking for `--short`, which
-        # answers `remotes/origin/<name>` when a local branch is named `origin/<name>`.
+        # Not `--short`, which answers `remotes/origin/<name>` when a local branch is
+        # named `origin/<name>`.
         def detect_or_empty
           name = Git.out("symbolic-ref --quiet refs/remotes/origin/HEAD").delete_prefix("refs/remotes/origin/")
           # Resolved, not merely checked: `origin/HEAD` may say `Develop` where git stores
@@ -65,12 +55,8 @@ module GitStack
           ""
         end
 
-        # The configured trunks that still exist, announcing each that doesn't. A `git`
-        # call per trunk rather than a `Git::Branches.all` scan: there is rarely more
-        # than one.
-        #
-        # `select` on a concrete receiver (see `Git::Config.get_all`). If this widens,
-        # `load` hands out two array representations and the cast segfaults.
+        # `select` on a concrete receiver: if this widens, `load` hands out two array
+        # representations and the binary segfaults.
         def live(configured)
           configured.select do |trunk|
             live = Git::Branches.exist?(trunk)
@@ -79,14 +65,11 @@ module GitStack
           end
         end
 
-        # `plant`/`fell` with no arguments: report the trunks without registering one.
+        # Registers none: merely looking would turn the next `plant my-base` into "main
+        # and my-base".
         #
-        # Not `init`'s listing, which registers what it detects: merely looking would turn
-        # the next `plant my-base` into "main and my-base", and it dies in a repo `fell`
-        # has to work in. A detection is labelled as one because `fell` cannot remove it.
-        #
-        # The order -- live configured trunks, else detection -- restates `load`'s rule, as
-        # `Commands::Fell` does. Nothing couples the three, so change them together.
+        # Live configured trunks, else detection: `load` and `Commands::Fell` follow the
+        # same rule and nothing couples the three, so change them together.
         def report
           live = Trunks.live(configured)
           unless live.empty?
@@ -103,9 +86,8 @@ module GitStack
           nil
         end
 
-        # Rejected rather than deduped: a repeat is a typo, and a stored one would draw a
-        # trunk's subtree twice (#83). Called after the per-name checks, so `init nope
-        # nope` still says "does not exist".
+        # Rejected rather than deduped: a repeat is a typo (#83). Called after the
+        # per-name checks, so `init nope nope` still says "does not exist".
         def check_repeats!(names)
           seen = Set.new
           names.each do |name|
@@ -132,13 +114,12 @@ module GitStack
       # widens to untyped.
       def member?(branch) = @names.include?(branch)
 
-      # The trunk `branch` rests on, from ancestry rather than config -- for a branch
-      # whose parent is unrecorded or deleted. Naming the primary trunk instead would
-      # drag stacks built on `develop` over to `main` (#73).
+      # The trunk `branch` rests on, from ancestry, for a branch whose parent is
+      # unrecorded or deleted. The primary trunk instead would drag stacks built on
+      # `develop` over to `main` (#73).
       #
-      # The nearest trunk wins: `<trunk>..<branch>` counts the commits since the branch
-      # left it, and a branch on `develop` also carries develop's commits over `main`.
-      # Ties keep config order, so the primary trunk breaks them.
+      # The nearest wins, by commits since the branch left it: a branch on `develop`
+      # also carries develop's commits over `main`.
       def containing(branch)
         return @names.first if @names.length < 2
 

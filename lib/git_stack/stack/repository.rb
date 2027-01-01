@@ -2,8 +2,6 @@
 
 module GitStack
   module Stack
-    # Reads config and refs, and builds the topology or the rendering snapshot from
-    # them.
     class Repository
       class << self
         def load_topology(trunks)

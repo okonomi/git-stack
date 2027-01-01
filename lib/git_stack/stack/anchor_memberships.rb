@@ -2,9 +2,8 @@
 
 module GitStack
   module Stack
-    # Which anchor each branch records (`stackAnchor`), read for every branch at once:
-    # `tree` would otherwise spend a `git config` per row. The anchor need not still
-    # exist or be registered.
+    # Which anchor each branch records, read for every branch at once: `tree` would
+    # otherwise spend a `git config` per row. The anchor need not still exist.
     class AnchorMemberships
       class << self
         def load
@@ -13,7 +12,7 @@ module GitStack
 
         private
 
-        # branch -> anchor. A method of its own because a `{}` filled and passed to `new`
+        # branch -> anchor. Apart from `load` because a `{}` filled and passed to `new`
         # in one body widens to untyped under Spinel.
         def recorded_anchors
           anchors = {}
@@ -40,9 +39,8 @@ module GitStack
         @anchors.keys.select { |branch| anchor_of(branch) == anchor }
       end
 
-      # The roots of the stacks created on `anchor`, sorted: what `up` offers from it,
-      # and what `sync` takes in its scope. Live branches only, since `up` checks one
-      # out.
+      # The roots of the stacks created on `anchor`. Live branches only, since `up`
+      # checks one out.
       def stacks_on(anchor, topology)
         roots = topology.tracked_branches.select do |name|
           anchor_of(name) == anchor && topology.branch?(name) && topology.trunk?(topology.parent_of(name))

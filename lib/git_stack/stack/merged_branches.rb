@@ -3,7 +3,7 @@
 module GitStack
   module Stack
     # Which stack branches have landed in their trunk, and taking those out of the
-    # stack. What makes one branch count as landed is in `landed_part`.
+    # stack.
     #
     # Answers for the topology of the workspace it was given: after a rewrite, reload
     # that and build a new one.
@@ -16,8 +16,8 @@ module GitStack
       # The branches in `roots`' subtrees that have landed, as the keys of a Hash.
       #
       # A branch whose child was squash-merged after it, over the same lines, fails
-      # every test of its own: the trunk no longer reads as it left it. So one that has
-      # landed whole vouches for the stack branches under it that its history contains.
+      # every test of its own. So one that has landed whole vouches for the stack
+      # branches under it that its history contains.
       def landed(roots)
         merged = {}
         roots.each do |root|
@@ -81,9 +81,7 @@ module GitStack
         homes
       end
 
-      # Point out branches that look finished but give git nothing to prove it by: no
-      # commit the trunk lacks, and an upstream that is gone. Not dropped, since a
-      # remote branch can be deleted for other reasons.
+      # Not dropped, since a remote branch can be deleted for other reasons.
       def note_finished(roots)
         rows = Rows.unpack(Git.out("for-each-ref --format='%(refname)%09%(upstream:track)' refs/heads/"))
         gone = rows.select { |row| Rows.field(row, 1) == "[gone]" }.map { |row| Rows.field(row, 0).delete_prefix("refs/heads/") }
@@ -103,9 +101,8 @@ module GitStack
 
       private
 
-      # How much of `branch` its trunk, `ref`, already has, by a merge commit, a rebase
-      # merge or a squash merge: "all" up to its tip, its "own" commits, or "" when
-      # neither, or when it has none. Asked of git alone, so it needs no host and no `gh`.
+      # How much of `branch` its trunk, `ref`, already has, however it was merged: "all"
+      # up to its tip, its "own" commits, or "".
       def landed_part(branch, ref)
         behind, ahead = Git::AheadBehind.of(ref, branch)
         return "" if behind == 0

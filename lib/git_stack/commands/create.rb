@@ -55,8 +55,7 @@ module GitStack
         nil
       end
 
-      # A named trunk is read as `restack` reads it, through its upstream. Without a
-      # name the branch is cut from HEAD, where the user is standing.
+      # A named trunk is read as `restack` reads it, through its upstream.
       def start_ref
         if !@named_parent.empty? && Stack::Trunks.load.member?(@below)
           return Stack::TrunkRefs.load(Stack::Trunks.new([@below])).ref_of(@below)
@@ -65,9 +64,8 @@ module GitStack
         "refs/heads/#{@below}"
       end
 
-      # Recorded before the branch exists: a config that cannot be written then stops
-      # the command with nothing made, not with a branch that has no parent. The base
-      # is the tip the branch is cut from -- the anchor's, which may lag its trunk.
+      # Recorded before the branch exists: a config that cannot be written then leaves
+      # nothing made, not a branch without a parent.
       def make_branch!(parent, start)
         Stack::Config.set_parent(@name, parent)
         Stack::Config.record_tip_base(@name, start)

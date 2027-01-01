@@ -9,8 +9,7 @@ module GitStack
     # An instance answers which branches other worktrees hold, as of when it was loaded;
     # the class functions look at one worktree by its path.
     class Worktrees
-      # The state files of an operation git leaves half-done in a worktree ->
-      # what to call it.
+      # The state files of an operation git leaves half-done -> what to call it.
       IN_PROGRESS_MARKERS = {
         "rebase-merge" => "a rebase",
         "rebase-apply" => "a rebase",
@@ -30,8 +29,7 @@ module GitStack
         # " in worktree '<path>'" for a branch another worktree holds, else "".
         def suffix(wt) = wt.empty? ? "" : " in worktree '#{wt}'"
 
-        # `git` options that run a command where `branch` is checked out: nothing here,
-        # `-C <wt>` in another worktree.
+        # `git` options that run a command in the worktree `wt`, or here when it is "".
         def at(wt) = wt.empty? ? "" : "-C #{Git.sh(wt)} "
 
         def path_exists?(path, name)
@@ -43,10 +41,7 @@ module GitStack
         end
 
         # Why the worktree at `path` cannot take a rebase now, or "" when it can.
-        #
-        # Only tracked changes count, as they do for git's own rebase: an untracked file
-        # is carried across unless the rebase would overwrite it, and then it fails like
-        # a conflict and is aborted.
+        # Untracked files do not count, as git's own rebase carries them across.
         #
         # `--no-optional-locks`: a plain `status` refreshes that worktree's index, and
         # would race whatever the user is running there.
@@ -64,11 +59,8 @@ module GitStack
 
         private
 
-        # branch -> worktree path. A method of its own because a `{}` filled and passed
-        # to `new` in one body widens to untyped under Spinel.
-        #
-        # Not keyed by path: `worktree list` answers the resolved path, which need not
-        # match the one this process was started in (a symlinked /tmp).
+        # branch -> worktree path. Apart from `load` because a `{}` filled and passed to
+        # `new` in one body widens to untyped under Spinel.
         def other_checkouts(here)
           held = {}
           path = ""
@@ -83,9 +75,8 @@ module GitStack
           held
         end
 
-        # The branch a `worktree list --porcelain` line says `path` holds, or "".
-        #
-        # A worktree mid-rebase lists as `detached`, yet git still refuses the branch
+        # The branch a `worktree list --porcelain` line says `path` holds, or "". A
+        # worktree mid-rebase lists as `detached`, yet git still refuses the branch
         # being rebased, so that one is read from the rebase's own `head-name`.
         def line_branch(line, path)
           return line.delete_prefix("branch refs/heads/") if line.start_with?("branch refs/heads/")
@@ -96,9 +87,8 @@ module GitStack
           head.start_with?("refs/heads/") ? head.delete_prefix("refs/heads/") : ""
         end
 
-        # The contents of `name` in `path`'s git dir, or "" when it is absent.
-        #
-        # `cat`, not `File.read`: Spinel's subset has no File.
+        # The contents of `name` in `path`'s git dir, or "". `cat`, as Spinel's subset
+        # has no File.
         def file(path, name)
           file = git_path(path, name)
           return "" if file.empty?
@@ -106,8 +96,7 @@ module GitStack
           `cat #{Git.sh(file)} 2>/dev/null`.strip
         end
 
-        # `name` resolved in `path`'s own git dir, where a linked worktree keeps its
-        # rebase and merge state -- not under `<path>/.git`, which is a file there.
+        # Not `<path>/.git/<name>`: in a linked worktree `.git` is a file.
         def git_path(path, name)
           Git.out("-C #{Git.sh(path)} rev-parse --path-format=absolute --git-path #{Git.sh(name)}")
         end

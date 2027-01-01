@@ -2,15 +2,12 @@
 
 module GitStack
   module Commands
-    # Push every branch of the current stack, parents first, to its remote. Github mode
-    # then opens or retargets their pull requests; local mode leaves those to the user,
-    # since they need a host's API.
+    # Push every branch of the current stack, parents first. Github mode then opens or
+    # retargets their pull requests; local mode leaves those to the user, since they
+    # need a host's API.
     #
-    # A branch that cannot be pushed is warned about and the rest still go, as
-    # `restack` does with a skipped worktree: each push is a separate ref, and a
-    # half-pushed stack is still better than none. The command then fails, naming
-    # them. Every remote is resolved before the first push, so a missing one stops
-    # the command with nothing pushed.
+    # A branch that cannot be pushed is warned about and the rest still go: a
+    # half-pushed stack is better than none.
     class Submit < Command
       def run
         branch = Git::Head.branch
@@ -37,7 +34,8 @@ module GitStack
 
       private
 
-      # The remote each branch goes to. Dies if one has none.
+      # For every branch before the first push, so a missing remote stops the command
+      # with nothing pushed.
       def remotes_of(branches)
         remotes = branches.map { Stack::Push.remote_for(it) }
         branches.each_with_index do |name, i|
@@ -78,8 +76,8 @@ module GitStack
         nil
       end
 
-      # "<parent>..<branch>" as quoted revs: the commits `branch` adds over the parent
-      # it is restacked onto (see `Stack::TrunkRefs#ref_of`).
+      # The commits `branch` adds over its parent, as "<parent>..<branch>" in quoted
+      # revs.
       def own_range(branch)
         "#{Git.sh(@trunk_refs.ref_of(@topology.parent_of(branch)))}..#{Git::Branches.ref(branch)}"
       end

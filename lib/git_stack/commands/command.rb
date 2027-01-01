@@ -2,12 +2,11 @@
 
 module GitStack
   module Commands
-    # The parent of every command. It lends them what `Output` prints with, under
-    # short names, and nothing else: any other function is called with the name it
-    # belongs to in front, so what a command relies on shows at the call.
+    # The parent of every command. It lends them what `Output` prints with, and nothing
+    # else, so that what a command relies on shows at the call.
     #
-    # A subclass reads its arguments in `initialize`, does everything else from `run`,
-    # and overrides `max_operands`, `accepts?` and `needs_repo?` where it differs.
+    # A subclass reads its arguments in `initialize` and does everything else from
+    # `run`.
     class Command
       # For the commands that take no arguments.
       def initialize(_args); end
@@ -20,7 +19,6 @@ module GitStack
 
       def needs_repo? = true
 
-      # Runs the command, which the user called `name`, unless `args` do not fit it.
       def start(name, args)
         # Before `Git.require_repo`: a bad command line is wrong in any directory.
         check_args!(name, args)
@@ -32,9 +30,8 @@ module GitStack
         nil
       end
 
-      # Reject what the command would otherwise absorb in silence: an extra operand
-      # (the `oops` of `create feat-b oops`), or a flag of another command. The latter
-      # reuses the unknown-option wording, since to the user it is the same mistake.
+      # An extra operand, or another command's flag, would otherwise be ignored in
+      # silence.
       def check_args!(name, args)
         foreign = args.find { it.start_with?("-") && !accepts?(it) }
         die("invalid option: #{foreign}") unless foreign.nil?

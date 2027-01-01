@@ -31,8 +31,6 @@ module GitStack
 
       def step_up_to_named
         children = @anchored ? anchor_roots : named_children
-        # The menu path's wording: "'x' is not stacked..." would imply some other name
-        # would have worked.
         die("no branch stacked on top of '#{@branch}'") if children.empty?
         die("'#{@want}' is not stacked directly on '#{@branch}'") unless children.include?(@want)
         Git::Head.checkout!(@want)
@@ -60,20 +58,12 @@ module GitStack
         Stack::AnchorMemberships.load.stacks_on(@branch, topology)
       end
 
-      # The branches the menu offers: the recorded children, plus, for a trunk, the
-      # detached roots `tree` draws under it -- stacks whose parent was untracked or
-      # deleted (#85). Only the roots `Stack::Trunks#containing` assigns to this trunk, as
-      # `Tree` places them, or `up` from `main` would check out a stack built on
-      # `develop` (#91).
+      # For a trunk, also the detached roots `tree` draws under it, and no other
+      # trunk's: `up` from `main` must not check out a stack built on `develop` (#85,
+      # #91).
       #
-      # Live roots only: a phantom would reach `Git::Head.checkout!` and fail in git's
-      # words, not ours. `Stack::Trunks#containing` runs last because it costs a
-      # `rev-list` per trunk.
-      #
-      # `select`/`concat` are safe here only because both receivers are inferred as
-      # `Array[String]`. Off a concrete receiver they compile and pass
-      # `spin test`, then die in the shipped binary; test/binary_test.sh drives this
-      # path on the compiled artifact.
+      # `select`/`concat` need a receiver typed `Array[String]`. On anything wider they
+      # pass `spin test` and die in the shipped binary.
       def menu_children
         topology = Stack::Repository.load_topology(@trunks)
         children = topology.children_of(@branch)
@@ -83,10 +73,8 @@ module GitStack
         children.concat(ours)
       end
 
-      # What `up <name>` accepts: the menu's list plus every other trunk's detached
-      # roots. Naming a branch is not the silent jump the menu's
-      # `Stack::Trunks#containing` gate prevents, and refusing a row `tree` drew would
-      # leave the two disagreeing (#85).
+      # The detached roots of every trunk: naming one is no silent jump, and refusing a
+      # row `tree` drew would leave the two disagreeing (#85).
       def named_children
         topology = Stack::Repository.load_topology(@trunks)
         children = topology.children_of(@branch)

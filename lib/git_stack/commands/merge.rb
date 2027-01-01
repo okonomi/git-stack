@@ -2,13 +2,11 @@
 
 module GitStack
   module Commands
-    # Ask GitHub to merge the current branch's pull request -- and, as GitHub merges
-    # a stack, every one below it -- then return at once. The merge runs on
-    # GitHub's side; `sync` takes in the result.
+    # Ask GitHub to merge the current branch's pull request and every one below it, then
+    # return at once: `sync` takes in the result.
     #
-    # Every branch up to here must be exactly what git-stack pushed, and the head
-    # SHA is passed along, so GitHub merges what was reviewed and not a push made
-    # since.
+    # The head SHA is passed along, so GitHub merges what was reviewed and not a push
+    # made since.
     class Merge < Command
       def run
         branch = Git::Head.branch
@@ -51,7 +49,6 @@ module GitStack
         nil
       end
 
-      # Returns the status GitHub answers with.
       def ask_to_merge!(number, branch)
         out = Github.api("-X PUT #{Github::REPO}/pulls/#{number}/merge-async -f #{Git.sh("sha=#{Stack::Config.pushed_of(branch)}")} " \
                          "--jq #{Git.sh(".status + \"\\t\" + (.details.message // \"\")")}")
