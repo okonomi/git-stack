@@ -7,10 +7,6 @@
 
 require_relative "support/helper"
 
-def wt
-  "#{$repo}-wt"
-end
-
 # wt-x anchored with two stacks on it (feat-a, fix-c), a plain stack (other) on
 # main, and main one commit ahead of all of them.
 def anchored_repo
@@ -117,16 +113,13 @@ run("restack --all")
 
 section "with stack.trunkUpstream, sync moves the anchor to the fetched upstream"
 new_repo
-origin = "#{$repo}-origin.git"
-setup("git init -q --bare -b main #{origin}")
-setup("git remote add origin #{origin}")
-setup("git push -q -u origin main")
+add_pushed_origin
 setup("git branch wt-x")
 gsq("anchor wt-x")
 setup("git checkout -q wt-x")
 gsq("create feat-a"); commit("a.txt", "a1")
-setup("git clone -q #{origin} #{$repo}-other")
-setup("(cd #{$repo}-other && git config user.email o@example.com && git config user.name Other && " \
+setup("git clone -q #{origin} #{other}")
+setup("(cd #{other} && git config user.email o@example.com && git config user.name Other && " \
       "echo o1 > o.txt && git add o.txt && git commit -qm o1 && git push -q origin main)")
 setup("git config stack.trunkUpstream true")
 run("sync")
@@ -151,7 +144,7 @@ setup("git checkout -q -b wt-x")
 gsq("anchor wt-x")
 gsq("create feat-a"); commit("a.txt", "a1")
 setup("git checkout -q main"); commit("m.txt", "m1")
-setup("git worktree add -q #{$repo}-wt feat-a && echo edit | tee #{$repo}-wt/a.txt")
+setup("git worktree add -q #{wt} feat-a && echo edit | tee #{wt}/a.txt")
 setup("git checkout -q wt-x")
 run("sync")
 show("wt-x behind main", "git rev-list --count wt-x..main")

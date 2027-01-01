@@ -7,39 +7,14 @@
 # remote, and a second clone plays GitHub rewriting branches server-side.
 
 require_relative "support/helper"
-
-$fake = "#{$root}/test/support/fake-gh"
-ENV["GIT_STACK_GH"] = $fake
-
-def origin
-  "#{$repo}-origin.git"
-end
-
-def other
-  "#{$repo}-other"
-end
-
-def fake(args)
-  setup("#{$fake} --fake #{args}")
-end
-
-def gh_state
-  puts gval("#{$fake} --fake state")
-end
-
-# The `gh api` calls made since the last look, then forgotten.
-def gh_calls
-  puts gval("cat \"$FAKE_GH/log\" 2>/dev/null; rm -f \"$FAKE_GH/log\"")
-end
+require_relative "support/fake_gh"
 
 # main -> feat-a -> feat-b in github mode, submitted: pull requests #1 and #2 in
 # GitHub stack #3.
 def submitted_stack
   new_repo
   ENV["FAKE_GH"] = new_dir
-  setup("git init -q --bare -b main #{origin}")
-  setup("git remote add origin #{origin}")
-  setup("git push -q -u origin main")
+  add_pushed_origin
   gsq("create feat-a"); commit("a.txt", "a1")
   gsq("create feat-b"); commit("b.txt", "b1")
   gsq("mode github")
@@ -130,9 +105,9 @@ section "sync moves a branch checked out in another worktree from there"
 submitted_stack
 github_merges_bottom
 setup("git checkout -q feat-a")
-setup("git worktree add -q #{$repo}-wt feat-b")
+setup("git worktree add -q #{wt} feat-b")
 run("sync")
-show("worktree HEAD == origin/feat-b", "test \"$(git -C #{$repo}-wt rev-parse HEAD)\" = \"$(git rev-parse origin/feat-b)\" && echo yes || echo no")
+show("worktree HEAD == origin/feat-b", "test \"$(git -C #{wt} rev-parse HEAD)\" = \"$(git rev-parse origin/feat-b)\" && echo yes || echo no")
 
 section "sync does not restack a github stack onto a trunk that moved"
 submitted_stack
@@ -204,11 +179,11 @@ gsq("create feat-c"); commit("c.txt", "c1")
 gsq("submit")
 github_merges_bottom
 setup("git checkout -q feat-c")
-setup("git worktree add -q #{$repo}-wt feat-b")
-setup("(echo dirty >> #{$repo}-wt/file.txt)")
+setup("git worktree add -q #{wt} feat-b")
+setup("(echo dirty >> #{wt}/file.txt)")
 run("sync")
 show("feat-b behind origin/feat-b", "git rev-list --count feat-b..origin/feat-b")
-show("worktree change kept", "tail -1 #{$repo}-wt/file.txt")
+show("worktree change kept", "tail -1 #{wt}/file.txt")
 
 section "sync moves the current branch's files along with it"
 submitted_stack
@@ -268,9 +243,7 @@ run("sync")
 def github_stack_beside_a_replayed_one
   new_repo
   ENV["FAKE_GH"] = new_dir
-  setup("git init -q --bare -b main #{origin}")
-  setup("git remote add origin #{origin}")
-  setup("git push -q -u origin main")
+  add_pushed_origin
   setup("git branch wt-x")
   gsq("anchor wt-x")
   setup("git checkout -q wt-x")

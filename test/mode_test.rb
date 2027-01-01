@@ -10,11 +10,6 @@ require_relative "support/helper"
 
 ENV["GIT_STACK_GH"] = "true"
 
-def add_origin
-  setup("git init -q --bare -b main #{$repo}-origin.git")
-  setup("git remote add origin #{$repo}-origin.git")
-end
-
 # main -> feat-a -> feat-b, with a remote.
 def linear_repo
   new_repo

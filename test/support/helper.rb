@@ -93,3 +93,19 @@ end
 def commit(file, msg)
   setup("echo #{msg} > #{file} && git add #{file} && git commit -qm #{msg}")
 end
+
+# What a scenario puts beside its repo, printed as `<repo>-...`: a bare remote, a
+# second clone playing a teammate, and another worktree.
+def origin = "#{$repo}-origin.git"
+def other = "#{$repo}-other"
+def wt = "#{$repo}-wt"
+
+def add_origin
+  setup("git init -q --bare -b main #{origin}")
+  setup("git remote add origin #{origin}")
+end
+
+def add_pushed_origin
+  add_origin
+  setup("git push -q -u origin main")
+end

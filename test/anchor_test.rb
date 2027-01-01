@@ -265,8 +265,7 @@ show("fix-c above main", "git log --format=%s main..fix-c | tr '\\n' ' '")
 # The local trunk lags; stack.trunkUpstream is off, which must not matter.
 section "a standby branch at the remote's trunk is not ahead of it"
 stacks_on_standby
-setup("git init -q --bare -b main #{$repo}-origin.git")
-setup("git remote add origin #{$repo}-origin.git")
+add_origin
 setup("git checkout -q main"); commit("m.txt", "m1")
 setup("git push -q -u origin main")
 setup("git reset -q --hard HEAD~1")

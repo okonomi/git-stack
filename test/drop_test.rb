@@ -125,7 +125,7 @@ run("drop")
 section "drop --delete fails when git keeps the branch, which is spliced all the same"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
-setup("git checkout -q main && git worktree add -q #{$repo}-wt feat-a")
+setup("git checkout -q main && git worktree add -q #{wt} feat-a")
 show("exit", "#{$gs} drop feat-a --delete >/dev/null 2>&1; echo $?")
 show("feat-a stackParent (untracked)", "git config --get branch.feat-a.stackParent")
 
@@ -133,7 +133,7 @@ show("feat-a stackParent (untracked)", "git config --get branch.feat-a.stackPare
 section "drop --delete of the current branch does not bring it back from its remote"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
-setup("git init -q --bare #{$repo}-origin.git && git remote add origin #{$repo}-origin.git && git push -q origin feat-a")
+setup("git init -q --bare #{origin} && git remote add origin #{origin} && git push -q origin feat-a")
 run("drop --delete")
 show("feat-a exists", "git show-ref --verify --quiet refs/heads/feat-a && echo yes || echo no")
 show("HEAD", "git branch --show-current")
