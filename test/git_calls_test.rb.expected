@@ -22,6 +22,8 @@ c0
 submit: none
 sync: none
 tree: none
+create g wt-a: none
+down: none
 
 ### looking for merged branches asks as much of git however many branches there are
 the same

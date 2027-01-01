@@ -19,6 +19,9 @@ module GitStack
       # The upstream `trunk`'s children restack onto, or "" for the local branch.
       def upstream_of(trunk) = @trunk_refs.upstream_of(trunk)
 
+      # The full ref `trunk`'s children restack onto.
+      def ref_of(trunk) = @trunk_refs.ref_of(trunk)
+
       # [behind, ahead] of `branch` relative to its parent.
       def ahead_behind_of(branch) = Git::AheadBehind.within(@ab, parent_ref_of(branch), branch)
 
