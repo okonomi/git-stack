@@ -137,6 +137,11 @@ done.
 $ git stack sync
 syncing stack rooted at feat-a
 fetching origin
+warning: fetching 'origin' failed. git says:
+    fatal: '<repo>-gone.git' does not appear to be a git repository
+    fatal: Could not read from remote repository.
+    Please make sure you have the correct access rights
+    and the repository exists.
 warning: skipping github stack 'feat-a': fetching its remote failed
 error: sync skipped 2 branch(es): feat-a, feat-b
 Deal with the branches warned about above, then re-run 'git stack sync'.
@@ -145,7 +150,7 @@ Deal with the branches warned about above, then re-run 'git stack sync'.
 ### sync skips a github stack that has no remote
 $ git stack sync
 syncing stack rooted at feat-a
-warning: skipping github stack 'feat-a': fetching its remote failed
+warning: skipping github stack 'feat-a': it has no remote to fetch from
 error: sync skipped 2 branch(es): feat-a, feat-b
 Deal with the branches warned about above, then re-run 'git stack sync'.
 [exit 1]

@@ -93,6 +93,7 @@ class GitStack::Git::Fetches
   def initialize: () -> void
   def fetch_all: (Array[String]) -> nil
   def fetch_once: (String?) -> bool
+  private def fetch_from: (String?, String) -> nil
 end
 
 class GitStack::Git::Worktrees
@@ -192,6 +193,7 @@ class GitStack::Github::Intake
   @moved_to: Hash[String, String]
   def initialize: (String, GitStack::Stack::Workspace?) -> void
   def take_in!: (GitStack::Git::Fetches) -> Array[String]
+  private def skip_all: (String) -> Array[String]
   private def take_in_branch!: (String) -> nil
   private def parent_now: (String) -> String?
   private def skip!: (String, String) -> nil
