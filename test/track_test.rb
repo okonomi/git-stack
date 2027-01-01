@@ -44,6 +44,10 @@ gsq("create feat-a")
 run("untrack")
 show("branch.feat-a.stackParent", "git config --get branch.feat-a.stackParent")
 
+section "untrack says so when the branch is in no stack"
+new_repo
+run("untrack")
+
 section "parent rejects an indirect cycle"
 new_repo
 gsq("create feat-a")

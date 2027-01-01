@@ -36,6 +36,11 @@ $ git stack untrack
 [exit 0]
 branch.feat-a.stackParent: 
 
+### untrack says so when the branch is in no stack
+$ git stack untrack
+'main' is not in a stack
+[exit 0]
+
 ### parent rejects an indirect cycle
 $ git stack parent feat-b
 error: 'feat-b' is downstream of 'feat-a'; setting it as parent would create a cycle

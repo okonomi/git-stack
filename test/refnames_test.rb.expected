@@ -104,7 +104,7 @@ tracking 'feat-a' on top of 'main'
 [exit 0]
 stack config keys: branch.feat-a.stackbase a097b8cb21d0a3114fe7a3669070f020c25f7aed branch.feat-a.stackparent main
 $ git stack drop
-dropped feat-a; reparented children onto main
+dropped feat-a
 [exit 0]
 
 ### HEAD spelled differently outside ASCII still names the branch
@@ -117,7 +117,7 @@ tracking 'feat-ä' on top of 'main'
 [exit 0]
 stack config keys: branch.feat-ä.stackbase a097b8cb21d0a3114fe7a3669070f020c25f7aed branch.feat-ä.stackparent main
 $ git stack drop
-dropped feat-ä; reparented children onto main
+dropped feat-ä
 [exit 0]
 
 ### restack replays onto the parent branch, not a tag that shadows it
