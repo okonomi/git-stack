@@ -293,6 +293,7 @@ class GitStack::Stack::Workspace
   def initialize: (GitStack::Stack::Topology, GitStack::Git::Worktrees, GitStack::Stack::TrunkRefs, String) -> void
   def reload: (String) -> GitStack::Stack::Workspace
   def path_of: (String) -> String
+  def self.load: (GitStack::Stack::Topology, String) -> GitStack::Stack::Workspace
 end
 
 class GitStack::Stack::MergedBranches

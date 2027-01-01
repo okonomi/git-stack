@@ -9,7 +9,7 @@ module GitStack
         original = Git::Head.branch
         topology = Stack::Repository.load_topology(Stack::Trunks.load)
         root = topology.stack_root(original)
-        workspace = Stack::Workspace.new(topology, Git::Worktrees.load(original), Stack::TrunkRefs.load(topology.trunks), original)
+        workspace = Stack::Workspace.load(topology, original)
         restacker = Stack::Restacker.new(workspace, heal_orphans: false, verb: "restack")
         restacker.refuse_uncommitted!([root], "")
 

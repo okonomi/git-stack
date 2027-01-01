@@ -10,6 +10,13 @@ module GitStack
     class Workspace
       attr_reader :topology, :worktrees, :trunk_refs, :home
 
+      class << self
+        # Not for `Commands::Sync`, which has to fetch before the trunk refs are read.
+        def load(topology, home)
+          new(topology, Git::Worktrees.load(home), TrunkRefs.load(topology.trunks), home)
+        end
+      end
+
       def initialize(topology, worktrees, trunk_refs, home)
         @topology = topology
         @worktrees = worktrees
