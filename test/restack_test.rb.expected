@@ -23,9 +23,8 @@ rebase in progress: 1
 
 ### restack leaves an untracked branch alone
 $ git stack restack
-restacking stack rooted at feat-a
-done.
-[exit 0]
+error: 'feat-a' is not in a stack; check out a branch of the stack to restack
+[exit 1]
 HEAD: feat-a
 
 ### restack falls back to merge-base when stackBase is unrecorded
@@ -62,6 +61,14 @@ done.
 feat-b behind feat-a: 0
 feat-b commits above feat-a: 1
 feat-b contains b1: 1
+
+### restack on an untracked branch replays what is stacked on it
+$ git stack restack
+restacking stack rooted at plain
+restacking feat-a onto plain
+done.
+[exit 0]
+feat-a behind plain: 0
 
 ### restack heals no orphan, neither its own nor another stack's
 $ git stack restack

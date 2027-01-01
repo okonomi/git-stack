@@ -621,6 +621,9 @@ on that anchor only:
 Run anywhere else, `sync` behaves as it always has and heals every orphan in
 the repository.
 
+`git stack restack` on an anchor does the first of these alone, for its stacks
+as they are.
+
 A branch that stacks already grew on can be anchored too, as long as it sits on
 a trunk with no commits of its own. Its stacks move onto the trunk and join the
 anchor; only the metadata changes, and the next `sync` does the rebasing. A

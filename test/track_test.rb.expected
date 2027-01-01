@@ -72,3 +72,15 @@ $ git stack parent nope
 error: branch 'nope' does not exist
 [exit 1]
 branch.feat-a.stackParent: main
+
+### track with no argument does not move a branch off its parent
+$ git stack track
+error: 'feat-b' is already stacked on 'feat-a'; to move it, run 'git stack parent <branch>'
+[exit 1]
+feat-b stackParent: feat-a
+$ git stack track main
+tracking 'feat-b' on top of 'main'
+[exit 0]
+$ git stack track
+tracking 'feat-b' on top of 'main'
+[exit 0]

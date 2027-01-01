@@ -80,6 +80,14 @@ setup("git config --unset branch.feat-b.stackBase")
 run("restack")
 show_replayed_on_rewritten_parent
 
+section "restack on an untracked branch replays what is stacked on it"
+new_repo
+setup("git checkout -q -b plain"); commit("p.txt", "p1")
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git checkout -q plain"); commit("p2.txt", "p2")
+run("restack")
+show("feat-a behind plain", "git rev-list --count feat-a..plain")
+
 section "restack heals no orphan, neither its own nor another stack's"
 new_repo
 gsq("create gone"); commit("g.txt", "g1")

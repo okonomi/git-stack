@@ -85,3 +85,15 @@ gsq("create feat-a")
 run("parent feat-a")
 run("parent nope")
 show("branch.feat-a.stackParent", "git config --get branch.feat-a.stackParent")
+
+# The parent named is another matter, and so is a parent that is gone.
+section "track with no argument does not move a branch off its parent"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+run("track")
+show("feat-b stackParent", "git config --get branch.feat-b.stackParent")
+run("track main")
+gsq("parent feat-a")
+setup("git branch -D feat-a")
+run("track")
