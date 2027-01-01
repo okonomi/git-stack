@@ -63,14 +63,15 @@ module GitStack
       def splice_out!(moved, parent, merged)
         moved.each do |child|
           if merged
-            Stack::Config.reparent_past!(child, @branch, parent)
+            Stack::Branch.new(child).reparent_past!(@branch, parent)
           else
-            Stack::Config.reparent!(child, parent, "failed to reparent '#{child}' onto '#{parent}'")
+            Stack::Branch.new(child).reparent!(parent, "failed to reparent '#{child}' onto '#{parent}'")
           end
         end
 
-        in_stack = !moved.empty? || !Stack::Config.parent_of(@branch).empty?
-        Stack::Config.untrack!(@branch)
+        branch = Stack::Branch.new(@branch)
+        in_stack = !moved.empty? || !branch.parent.empty?
+        branch.untrack!
         unless in_stack
           info "'#{@branch}' is not in a stack"
           return

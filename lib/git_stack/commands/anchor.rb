@@ -82,22 +82,24 @@ module GitStack
       # Turn `anchor`, a branch stacks were grown on before it was registered, from
       # their parent into their anchor. Config only: the next `sync` moves them.
       def adopt_stacks!(anchor, parent, topology)
-        mode = Stack::Config.own_sync_mode_of(anchor)
+        adopted = Stack::Branch.new(anchor)
+        mode = adopted.own_sync_mode
         members = topology.order_branches(anchor).reject { |name| name == anchor }
         children = topology.children_of(anchor)
-        children.each do |child|
-          Stack::Config.reparent_past!(child, anchor, parent)
+        children.each do |name|
+          child = Stack::Branch.new(name)
+          child.reparent_past!(anchor, parent)
           # Untracking `anchor` below deletes its mode, so a child without one takes it
           # first.
-          next if mode.empty? || !Stack::Config.own_sync_mode_of(child).empty?
+          next if mode.empty? || !child.own_sync_mode.empty?
 
-          Stack::Config.set_sync_mode(child, mode)
+          child.set_sync_mode(mode)
         end
-        members.each { Stack::Config.set_anchor(it, anchor) }
-        Stack::Config.untrack!(anchor)
+        members.each { Stack::Branch.new(it).set_anchor(anchor) }
+        adopted.untrack!
         return if members.empty?
 
-        Stack::Config.mark_anchor_used(anchor)
+        adopted.mark_anchor_used
         info "moved #{green(children.join(", "))} from '#{anchor}' onto #{cyan(parent)}"
         nil
       end

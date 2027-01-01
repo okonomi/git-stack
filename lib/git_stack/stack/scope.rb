@@ -32,7 +32,7 @@ module GitStack
         def anchor_for(branch, anchors)
           return branch if anchors.include?(branch)
 
-          anchor = Config.anchor_of(branch)
+          anchor = Branch.new(branch).anchor
           anchors.include?(anchor) ? anchor : ""
         end
       end

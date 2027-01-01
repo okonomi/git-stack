@@ -59,7 +59,7 @@ module GitStack
 
           ref = @trunk_refs.ref_of(parent)
           if in_place?(branch, ref) && !handled.key?(parent)
-            Config.set_base(branch, @tips[ref] || "")
+            Branch.new(branch).set_base(@tips[ref] || "")
             next
           end
 
@@ -69,7 +69,7 @@ module GitStack
             skipped[branch] = true
           else
             # Also for a branch that did not move, which back-fills a missing base.
-            Config.set_base(branch, tip)
+            Branch.new(branch).set_base(tip)
           end
         end
         skipped.keys
@@ -136,7 +136,7 @@ module GitStack
       def heal!(branch)
         trunk = @topology.trunks.containing(branch)
         Output.info "'#{branch}': parent '#{@topology.parent_of(branch)}' no longer exists; reparenting onto trunk '#{trunk}'"
-        Output.die("failed to reparent '#{branch}'") unless Config.set_parent(branch, trunk)
+        Output.die("failed to reparent '#{branch}'") unless Branch.new(branch).set_parent(trunk)
         trunk
       end
 
@@ -147,7 +147,7 @@ module GitStack
         # branch that is up to date needs none.
         return Git.out("rev-parse #{Git.sh(ref)}") if @counts.empty? && Git::AheadBehind.of(ref, branch)[0] == 0
 
-        base = Config.base_now(branch)
+        base = Branch.new(branch).base_now
         check = Git::RebaseCheck.load(branch, ref, base)
         return check.tip if check.behind == 0
 

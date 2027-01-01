@@ -18,7 +18,7 @@ module GitStack
       def check!(verb)
         @topology.refuse_github_fork!(@parent, @branch)
         @topology.validate_new_parent!(@branch, @parent, verb)
-        return unless @topology.tracked?(@parent) && Config.github?(@parent)
+        return unless @topology.tracked?(@parent) && Branch.new(@parent).github?
 
         fork = members.find { |name| @topology.children_of(name).length > 1 }
         return if fork.nil?
@@ -29,13 +29,15 @@ module GitStack
 
       # `err` is what to die with when the parent cannot be recorded.
       def make!(err)
-        was = Config.sync_mode_of(@branch)
-        Config.reparent!(@branch, @parent, err)
+        branch = Branch.new(@branch)
+        was = branch.sync_mode
+        branch.reparent!(@parent, err)
         return if @topology.trunk?(@parent)
 
-        take_anchor(Config.anchor_of(@parent))
-        take_mode(Config.own_sync_mode_of(@parent))
-        now = Config.sync_mode_of(@branch)
+        parent = Branch.new(@parent)
+        take_anchor(parent.anchor)
+        take_mode(parent.own_sync_mode)
+        now = branch.sync_mode
         Output.info "'#{@branch}' is now in #{now} mode, like the stack it joined" if now != was
         nil
       end
@@ -46,15 +48,17 @@ module GitStack
 
       # Picked before the first write, after which each read would ask git again.
       def take_anchor(anchor)
-        members.reject { Config.anchor_of(it) == anchor }.each do |name|
-          anchor.empty? ? Config.clear_anchor(name) : Config.set_anchor(name, anchor)
+        members.reject { Branch.new(it).anchor == anchor }.each do |name|
+          member = Branch.new(name)
+          anchor.empty? ? member.clear_anchor : member.set_anchor(anchor)
         end
         nil
       end
 
       def take_mode(mode)
-        members.reject { Config.own_sync_mode_of(it) == mode }.each do |name|
-          mode.empty? ? Config.clear_sync_mode(name) : Config.set_sync_mode(name, mode)
+        members.reject { Branch.new(it).own_sync_mode == mode }.each do |name|
+          member = Branch.new(name)
+          mode.empty? ? member.clear_sync_mode : member.set_sync_mode(mode)
         end
         nil
       end

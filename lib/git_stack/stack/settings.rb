@@ -3,7 +3,7 @@
 module GitStack
   module Stack
     # The git config settings git-stack goes by, read from git once and remembered. For
-    # the classes that answer for them, such as `Config` and `Trunks`; anything else asks
+    # the classes that answer for them, such as `Branch` and `Trunks`; anything else asks
     # those.
     class Settings
       # Every key that can be read here: one left out reads as unset. Not all of git's, as

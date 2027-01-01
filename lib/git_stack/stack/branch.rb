@@ -1,0 +1,177 @@
+# frozen_string_literal: true
+
+module GitStack
+  module Stack
+    # What git-stack records about one branch, as `branch.<name>.stack*` in git config.
+    #
+    # Made where it is used, from a name, and never kept in an Array or a Hash: those
+    # widen to untyped under Spinel. So lists of branches, `Topology`'s too, hold names.
+    #
+    # Answers with what is recorded now, where `Topology` has the parents as of when it
+    # was loaded.
+    class Branch
+      # Whether git-stack keeps a stack in step with its pull requests on GitHub
+      # (`github`) or leaves the remote to the user (`local`). Recorded on every branch
+      # of the stack, so deleting a merged root does not drop the rest back to local.
+      SYNC_MODES = %w[local github].freeze
+
+      attr_reader :name
+
+      class << self
+        # branch -> recorded parent, for every branch that has one.
+        def parents = Settings.by_branch("stackParent")
+      end
+
+      def initialize(name)
+        @name = name
+      end
+
+      def parent
+        Settings.value_of("branch.#{@name}.stackParent")
+      end
+
+      def set_parent(parent)
+        Settings.set("branch.#{@name}.stackParent", parent)
+      end
+
+      # The parent `parent`/`down` answer with: a trunk is its own, and a branch that
+      # records none has the trunk its history rests on.
+      def effective_parent(trunks)
+        return @name if trunks.member?(@name)
+
+        parent.empty? ? trunks.containing(@name) : parent
+      end
+
+      # The recorded stack base, or "".
+      def base
+        Settings.value_of("branch.#{@name}.stackBase")
+      end
+
+      # `base`, asked of git now. For a rebase about to start: another worktree's
+      # restack may have moved the branch since the settings were read, and the old base
+      # would replay the wrong commits.
+      def base_now
+        Git.out("config --get branch.#{Git.sh(@name)}.stackBase")
+      end
+
+      def set_base(sha)
+        Settings.set("branch.#{@name}.stackBase", sha)
+      end
+
+      # The base for a branch sitting exactly on the tip of `onto`, a full ref.
+      def record_tip_base(onto)
+        set_base(Git.out("rev-parse #{Git.sh(onto)}"))
+        nil
+      end
+
+      # Set the parent and the base together: a base left over from the old parent
+      # replays the wrong range. Parent first, so that a newly tracked branch cut off
+      # between the two lacks only its base, which `Restacker` can do without.
+      def reparent!(parent, err)
+        Output.die(err) unless set_parent(parent)
+        record_reparent_base(parent)
+        nil
+      end
+
+      # Set a new parent because the old one, `merged`, has landed. The base stays: moved to the merge-base, it would replay the landed commits.
+      def reparent_past!(merged, parent)
+        Output.die("failed to reparent '#{@name}' onto '#{parent}'") unless set_parent(parent)
+        record_tip_base("refs/heads/#{merged}") if base.empty?
+        nil
+      end
+
+      # The anchor the branch's stack belongs to, or "".
+      def anchor
+        Settings.value_of("branch.#{@name}.stackAnchor")
+      end
+
+      def set_anchor(anchor)
+        Settings.set("branch.#{@name}.stackAnchor", anchor)
+      end
+
+      def clear_anchor
+        Settings.unset("branch.#{@name}.stackAnchor")
+      end
+
+      # For an anchor: tells "every stack here was deleted" from "no stack yet".
+      def mark_anchor_used
+        Settings.set("branch.#{@name}.stackAnchorUsed", "true")
+      end
+
+      def anchor_used?
+        Settings.boolean_of("branch.#{@name}.stackAnchorUsed") == "true"
+      end
+
+      # A value that is neither mode dies rather than reading as local, which would
+      # quietly stop syncing a stack meant for GitHub.
+      def sync_mode
+        key = "branch.#{@name}.stackSync"
+        value = Settings.value_of(key)
+        if value.empty?
+          key = "stack.defaultSync"
+          value = Settings.value_of(key)
+        end
+        return "local" if value.empty?
+
+        Output.die("#{key} must be local or github, not '#{value}'") unless SYNC_MODES.include?(value)
+        value
+      end
+
+      def github? = sync_mode == "github"
+
+      # The mode recorded on the branch itself, or "", for handing it on to another:
+      # `sync_mode`'s default, once recorded, would no longer follow
+      # `stack.defaultSync`.
+      def own_sync_mode
+        Settings.value_of("branch.#{@name}.stackSync")
+      end
+
+      def set_sync_mode(mode)
+        Settings.set("branch.#{@name}.stackSync", mode)
+      end
+
+      def clear_sync_mode
+        Settings.unset("branch.#{@name}.stackSync")
+      end
+
+      # The SHA git-stack last pushed the branch at, or "".
+      def pushed
+        Settings.value_of("branch.#{@name}.stackPushed")
+      end
+
+      def set_pushed(sha)
+        Settings.set("branch.#{@name}.stackPushed", sha)
+      end
+
+      def untrack!
+        clear_parent
+        clear_base
+        clear_anchor
+        clear_sync_mode
+        nil
+      end
+
+      private
+
+      def clear_parent
+        Settings.unset("branch.#{@name}.stackParent")
+      end
+
+      def clear_base
+        Settings.unset("branch.#{@name}.stackBase")
+      end
+
+      # The merge-base, not the parent's tip, since the branch may already have
+      # diverged.
+      def record_reparent_base(parent)
+        base = Git.out("merge-base #{Git::Branches.ref(@name)} #{Git::Branches.ref(parent)}")
+        if base.empty?
+          Output.info "warning: no common ancestor of '#{@name}' and '#{parent}'; stack base not recorded"
+          return
+        end
+        set_base(base)
+        nil
+      end
+    end
+  end
+end

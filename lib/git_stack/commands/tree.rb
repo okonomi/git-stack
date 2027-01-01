@@ -83,7 +83,7 @@ module GitStack
       def print_anchor_row(anchor, trunk, has_stacks)
         behind, _ahead = Git::AheadBehind.of(@snapshot.ref_of(trunk), anchor)
         label = dim("(anchor)")
-        if !has_stacks && Stack::Config.anchor_used?(anchor)
+        if !has_stacks && Stack::Branch.new(anchor).anchor_used?
           label = green("(anchor, done)")
         elsif behind > 0
           label = yellow("(anchor, #{behind} behind; run `#{PROG} sync`)")
@@ -95,7 +95,7 @@ module GitStack
       def print_order(root, base)
         @snapshot.topology.each_preorder(root) do |branch, depth|
           # Only a root says its mode: every branch below shares it.
-          tag = depth == 0 && Stack::Config.github?(branch) ? cyan("[github]") : ""
+          tag = depth == 0 && Stack::Branch.new(branch).github? ? cyan("[github]") : ""
           print_branch_row(branch, depth + base, tag)
         end
         nil

@@ -46,7 +46,7 @@ module GitStack
         parent = parent_now(branch)
         return skip!(branch, "its parent '#{parent}' was skipped") if @blocked.key?(parent)
 
-        Stack::Config.set_parent(branch, parent) if parent != @topology.parent_of(branch)
+        Stack::Branch.new(branch).set_parent(parent) if parent != @topology.parent_of(branch)
 
         pr = Github.last_pr(@owner, branch)
         return leave_stack!(branch, parent, Rows.head(pr)) unless Rows.field(pr, 2).empty?
@@ -81,9 +81,9 @@ module GitStack
 
       # As `drop` would for a merged branch. Its ref is kept.
       def leave_stack!(branch, parent, number)
-        Stack::Config.untrack!(branch)
+        Stack::Branch.new(branch).untrack!
         @moved_to[branch] = parent.to_s
-        @topology.children_of(branch).each { |child| Stack::Config.set_parent(child, parent) }
+        @topology.children_of(branch).each { |child| Stack::Branch.new(child).set_parent(parent) }
         Output.info "'#{branch}': ##{number} merged; dropped it from the stack (the branch is kept; 'git branch -D #{branch}' removes it)"
         nil
       end
@@ -95,7 +95,7 @@ module GitStack
 
         # Safe to move only when nothing local would be lost: what git-stack last
         # pushed, or something the remote tip already contains.
-        unless local == Stack::Config.pushed_of(branch) ||
+        unless local == Stack::Branch.new(branch).pushed ||
                Git.ancestor?(Git.sh(local), Git.sh(tip))
           return "it has commits not on '#{@remote}/#{branch}'; " \
                  "run '#{PROG} submit' to push them, or reset it to '#{@remote}/#{branch}'"
@@ -124,11 +124,11 @@ module GitStack
       # Re-record the base and the pushed SHA on the remote tip, or the next restack
       # would replay from a base GitHub's rebase left behind.
       def record_tip(branch, parent, tip)
-        Stack::Config.set_pushed(branch, tip)
+        Stack::Branch.new(branch).set_pushed(tip)
         ref = @trunk_refs.ref_of(parent)
         on_parent = Git.ancestor?(Git.sh(ref), Git.sh(tip))
         base = on_parent ? "rev-parse #{Git.sh(ref)}" : "merge-base #{Git.sh(ref)} #{Git.sh(tip)}"
-        Stack::Config.set_base(branch, Git.out(base))
+        Stack::Branch.new(branch).set_base(Git.out(base))
         nil
       end
     end
