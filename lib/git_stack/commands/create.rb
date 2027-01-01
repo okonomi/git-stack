@@ -26,8 +26,10 @@ module GitStack
         refuse_fork!
         mode = Stack::Config.own_sync_mode_of(@below)
         start = start_ref
+        base = Git.out("rev-parse --verify --quiet #{Git.sh(start)}")
+        die("'#{Git::Branches.label(start)}' has no commits yet; make the first one before stacking on it") if base.empty?
 
-        make_branch!(parent, start)
+        make_branch!(parent, start, base)
         join_anchor(anchor) unless anchor.empty?
         Stack::Config.set_sync_mode(@name, mode) unless mode.empty?
         where = @on_anchor ? "#{cyan(parent)} (anchor #{cyan(@below)})" : cyan(Git::Branches.label(start))
@@ -73,9 +75,9 @@ module GitStack
 
       # Recorded before the branch exists: a config that cannot be written then leaves
       # nothing made, not a branch without a parent.
-      def make_branch!(parent, start)
+      def make_branch!(parent, start, base)
         Stack::Config.set_parent(@name, parent)
-        Stack::Config.record_tip_base(@name, start)
+        Stack::Config.set_base(@name, base)
         # `--no-track`: git would make a remote start point the new branch's upstream.
         from = @named_parent.empty? ? "" : " --no-track #{Git.sh(start)}"
         err = Git.error("checkout -b #{Git.sh(@name)}#{from}")

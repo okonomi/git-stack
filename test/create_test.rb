@@ -98,3 +98,12 @@ setup("git checkout -q -b wt-x")
 gsq("anchor wt-x")
 run("create feat-a")
 recorded("feat-a")
+
+# HEAD names main before main exists.
+section "create needs a commit to stack on"
+$repo = new_dir
+$real = gval("pwd -P")
+setup("git init -q -b main")
+run("create feat-a")
+show("recorded", "git config --get-regexp '^branch\\.feat-a' || echo nothing")
+show("HEAD", "git symbolic-ref --short HEAD")

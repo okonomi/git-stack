@@ -501,7 +501,7 @@ class GitStack::Commands::Create < GitStack::Commands::Command
   private def branch_below: () -> String?
   private def refuse_fork!: () -> nil
   private def start_ref: () -> String
-  private def make_branch!: (String?, String) -> nil
+  private def make_branch!: (String?, String, String) -> nil
   private def join_anchor: (String) -> nil
 end
 
