@@ -35,6 +35,8 @@ module GitStack
         @skipped
       end
 
+      private
+
       # Drop `branch` if its pull request merged, else move it to its remote tip.
       def take_in_branch!(branch)
         parent = parent_now(branch)

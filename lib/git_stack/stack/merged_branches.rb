@@ -47,13 +47,6 @@ module GitStack
         merged
       end
 
-      # The trunk `branch`'s stack lands in: the one recorded at its bottom, else the
-      # one its history rests on.
-      def landing_trunk(branch)
-        bottom = @topology.parent_of(@topology.stack_root(branch))
-        @topology.trunk?(bottom) ? bottom : @topology.trunks.containing(branch)
-      end
-
       # Drop every merged branch in `roots`' subtrees from the stack, giving its
       # children to the nearest parent that stays. Config only: the refs are kept.
       # Returns branch -> where its worktree can go if it is deleted.
@@ -100,6 +93,13 @@ module GitStack
       end
 
       private
+
+      # The trunk `branch`'s stack lands in: the one recorded at its bottom, else the
+      # one its history rests on.
+      def landing_trunk(branch)
+        bottom = @topology.parent_of(@topology.stack_root(branch))
+        @topology.trunk?(bottom) ? bottom : @topology.trunks.containing(branch)
+      end
 
       # How much of `branch` its trunk, `ref`, already has, however it was merged: "all"
       # up to its tip, its "own" commits, or "".

@@ -55,15 +55,6 @@ module GitStack
       # `branch?`); a trunk answers false.
       def tracked?(name) = @parents.key?(name)
 
-      # Reset first: rows are appended, so a second `load` would list every child twice.
-      def index_children
-        @children = {}
-        @parents.each do |name, value|
-          @children[value] = "#{@children[value]}#{name}\n"
-        end
-        nil
-      end
-
       # "" when none is recorded, which is always the case for a trunk.
       def parent_of(branch) = @parents[branch] || ""
 
@@ -87,17 +78,6 @@ module GitStack
         depths = []
         walk_order(root, 0, Set.new, branches, depths)
         branches.each_with_index { |branch, i| yield branch, depths[i] }
-        nil
-      end
-
-      # Two arrays rather than a Hash from branch to depth, which Spinel widens.
-      # `visited` stops a hand-edited cycle.
-      def walk_order(branch, depth, visited, branches, depths)
-        return unless visited.add?(branch)
-
-        branches << branch
-        depths << depth
-        children_of(branch).each { walk_order(it, depth + 1, visited, branches, depths) }
         nil
       end
 
@@ -156,10 +136,6 @@ module GitStack
         acc
       end
 
-      # The root `tree` draws for `branch`'s stack. Unlike `stack_root`, it climbs past
-      # a missing parent, to draw the row that says "run sync".
-      def detached_root(branch) = climb_to_root(branch, require_ref: false)
-
       # `tree` draws such a branch like a trunk's child, so its row has to name the
       # parent `restack` really rebases onto.
       def untracked_parent?(branch)
@@ -190,6 +166,54 @@ module GitStack
       # The root `restack`/`sync` replay from: the one `tree` draws (#80), except that
       # it stops at a missing parent, which is nothing to replay onto.
       def stack_root(branch) = climb_to_root(branch, require_ref: true)
+
+      # `verb` words the cycle error for the calling command.
+      def validate_new_parent!(branch, candidate, verb)
+        Output.die("branch '#{candidate}' does not exist") unless branch?(candidate)
+        Output.die("a branch cannot be its own parent") if candidate == branch
+        Output.die("'#{candidate}' is downstream of '#{branch}'; #{verb} would create a cycle") if would_cycle?(branch, candidate)
+        nil
+      end
+
+      # Dies if stacking a new branch on `parent` would fork a github stack, which
+      # GitHub keeps linear. `moving`, the branch being placed, may already sit on
+      # `parent`.
+      def refuse_github_fork!(parent, moving)
+        return unless tracked?(parent)
+
+        others = children_of(parent).reject { |child| child == moving }
+        return if others.empty?
+        return unless Config.github?(parent)
+
+        Output.die("'#{parent}' is in a github stack and already has '#{others.first}' on it; a github stack must stay linear")
+        nil
+      end
+
+      private
+
+      # Reset first: rows are appended, so a second `load` would list every child twice.
+      def index_children
+        @children = {}
+        @parents.each do |name, value|
+          @children[value] = "#{@children[value]}#{name}\n"
+        end
+        nil
+      end
+
+      # Two arrays rather than a Hash from branch to depth, which Spinel widens.
+      # `visited` stops a hand-edited cycle.
+      def walk_order(branch, depth, visited, branches, depths)
+        return unless visited.add?(branch)
+
+        branches << branch
+        depths << depth
+        children_of(branch).each { walk_order(it, depth + 1, visited, branches, depths) }
+        nil
+      end
+
+      # The root `tree` draws for `branch`'s stack. Unlike `stack_root`, it climbs past
+      # a missing parent, to draw the row that says "run sync".
+      def detached_root(branch) = climb_to_root(branch, require_ref: false)
 
       # The last branch reached by walking up recorded parents. `seen` breaks a
       # hand-edited cycle. It is a Hash because Spinel's Set scans an Array on every
@@ -223,28 +247,6 @@ module GitStack
           cur = parent_of(cur)
         end
         false
-      end
-
-      # `verb` words the cycle error for the calling command.
-      def validate_new_parent!(branch, candidate, verb)
-        Output.die("branch '#{candidate}' does not exist") unless branch?(candidate)
-        Output.die("a branch cannot be its own parent") if candidate == branch
-        Output.die("'#{candidate}' is downstream of '#{branch}'; #{verb} would create a cycle") if would_cycle?(branch, candidate)
-        nil
-      end
-
-      # Dies if stacking a new branch on `parent` would fork a github stack, which
-      # GitHub keeps linear. `moving`, the branch being placed, may already sit on
-      # `parent`.
-      def refuse_github_fork!(parent, moving)
-        return unless tracked?(parent)
-
-        others = children_of(parent).reject { |child| child == moving }
-        return if others.empty?
-        return unless Config.github?(parent)
-
-        Output.die("'#{parent}' is in a github stack and already has '#{others.first}' on it; a github stack must stay linear")
-        nil
       end
     end
   end

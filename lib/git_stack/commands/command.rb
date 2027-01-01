@@ -30,20 +30,6 @@ module GitStack
         nil
       end
 
-      # An extra operand, or another command's flag, would otherwise be ignored in
-      # silence.
-      def check_args!(name, args)
-        foreign = args.find { it.start_with?("-") && !accepts?(it) }
-        die("invalid option: #{foreign}") unless foreign.nil?
-
-        max = max_operands
-        return if max < 0 || args.count { Operands.operand?(it) } <= max
-
-        die("'#{name}' takes no arguments") if max == 0
-        die("'#{name}' takes at most #{max == 1 ? "one argument" : "#{max} arguments"}")
-        nil
-      end
-
       def info(msg)
         Output.info(msg)
         nil
@@ -59,6 +45,22 @@ module GitStack
       def cyan(text) = Color.cyan(text)
       def yellow(text) = Color.yellow(text)
       def dim(text) = Color.dim(text)
+
+      private
+
+      # An extra operand, or another command's flag, would otherwise be ignored in
+      # silence.
+      def check_args!(name, args)
+        foreign = args.find { it.start_with?("-") && !accepts?(it) }
+        die("invalid option: #{foreign}") unless foreign.nil?
+
+        max = max_operands
+        return if max < 0 || args.count { Operands.operand?(it) } <= max
+
+        die("'#{name}' takes no arguments") if max == 0
+        die("'#{name}' takes at most #{max == 1 ? "one argument" : "#{max} arguments"}")
+        nil
+      end
     end
   end
 end
