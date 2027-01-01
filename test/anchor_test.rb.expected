@@ -192,6 +192,7 @@ feat-b: parent=feat-a anchor=x-main
 fix-c: parent=main anchor=x-main
 bases kept: yes
 modes: branch.feat-a.stacksync local
+branch.feat-b.stacksync local
 branch.fix-c.stacksync local
 x-main used: true
 $ git stack tree
@@ -288,6 +289,14 @@ moved feat-a from 'wt-x' onto main
 anchored wt-x; anchor(s): wt-x
 [exit 0]
 feat-a mode: local
+
+### an adopted stack without a mode takes it on every branch
+$ git stack anchor wt-x
+moved feat-a from 'wt-x' onto main
+anchored wt-x; anchor(s): wt-x
+[exit 0]
+modes: branch.feat-a.stacksync github
+branch.feat-b.stacksync github
 
 ### unanchor with no arguments lists the anchors
 $ git stack unanchor

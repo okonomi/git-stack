@@ -89,11 +89,11 @@ module GitStack
         children.each do |name|
           child = Stack::Branch.new(name)
           child.reparent_past!(anchor, parent)
-          # Untracking `anchor` below deletes its mode, so a child without one takes it
-          # first.
+          # Untracking `anchor` below deletes its mode, so a stack whose root has none
+          # takes it first.
           next if mode.empty? || !child.own_sync_mode.empty?
 
-          child.set_sync_mode(mode)
+          Stack::Members.new(topology.order_branches(name)).record_mode(mode)
         end
         Stack::Members.new(members).record_anchor(anchor)
         adopted.untrack!
