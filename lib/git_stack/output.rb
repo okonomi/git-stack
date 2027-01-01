@@ -8,37 +8,37 @@ module GitStack
   class Output
     # Per the NO_COLOR spec (https://no-color.org/), the variable's mere presence --
     # even as an empty string -- disables colour.
-    private_class_method def self.color_enabled?
-      return false unless ENV["NO_COLOR"].nil?
+    #
+    # `STDOUT`, not `$stdout`: Spinel dispatches `$stdout.tty?` against `unknown` and
+    # the binary crashes in a real terminal (c144c70).
+    USE_COLOR = ENV["NO_COLOR"].nil? && STDOUT.tty?
 
-      # `STDOUT`, not `$stdout`: Spinel dispatches `$stdout.tty?` against `unknown`
-      # and the binary crashes in a real terminal (c144c70).
-      STDOUT.tty?
-    end
+    class << self
+      # `code` is an SGR parameter such as "32" or "1".
+      def paint(code, text)
+        return text unless USE_COLOR
 
-    USE_COLOR = color_enabled?
+        "\033[#{code}m#{text}\033[0m"
+      end
 
-    # `code` is an SGR parameter such as "32" or "1".
-    def self.paint(code, text)
-      return text unless USE_COLOR
+      def bold(text) = paint("1", text)
+      def dim(text) = paint("2", text)
+      def green(text) = paint("32", text)
+      def yellow(text) = paint("33", text)
+      def cyan(text) = paint("36", text)
 
-      "\033[#{code}m#{text}\033[0m"
-    end
+      def die(msg)
+        warn "#{red("error:")} #{msg}"
+        exit 1
+      end
 
-    def self.bold(text) = paint("1", text)
-    def self.dim(text) = paint("2", text)
-    def self.green(text) = paint("32", text)
-    def self.yellow(text) = paint("33", text)
-    def self.cyan(text) = paint("36", text)
-    private_class_method def self.red(text) = paint("31", text)
+      def info(msg)
+        warn msg
+      end
 
-    def self.die(msg)
-      warn "#{red("error:")} #{msg}"
-      exit 1
-    end
+      private
 
-    def self.info(msg)
-      warn msg
+      def red(text) = paint("31", text)
     end
   end
 end

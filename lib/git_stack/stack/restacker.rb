@@ -11,14 +11,16 @@ module GitStack
     # `verb` is the command messages name, passed rather than derived from
     # `heal_orphans`: `drop` heals nothing but must send the user to `restack`.
     class Restacker
-      # Dies listing the branches `Restacker#restack` skipped, if any, in place of
-      # `done.`: a partial restack must not read as success to a script.
-      def self.report_skipped!(skipped, verb)
-        return if skipped.empty?
+      class << self
+        # Dies listing the branches `Restacker#restack` skipped, if any, in place of
+        # `done.`: a partial restack must not read as success to a script.
+        def report_skipped!(skipped, verb)
+          return if skipped.empty?
 
-        Output.die("#{verb} skipped #{skipped.length} branch(es): #{skipped.join(", ")}\n" \
-                   "Deal with the branches warned about above, then re-run '#{PROG} #{verb}'.")
-        nil
+          Output.die("#{verb} skipped #{skipped.length} branch(es): #{skipped.join(", ")}\n" \
+                     "Deal with the branches warned about above, then re-run '#{PROG} #{verb}'.")
+          nil
+        end
       end
 
       def initialize(workspace, heal_orphans:, verb:)

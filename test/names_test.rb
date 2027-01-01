@@ -29,10 +29,10 @@ end
 puts "nested classes found: #{nested > 0 ? "yes" : "no"}"
 
 section "every function is in a class"
-# By indentation: a method is indented twice, and three times in a directory, whose
-# files nest their class once more.
-print `cd '#{$root}' && grep -rnE '^(  )?def ' lib bin`
-print `cd '#{$root}' && grep -rn '^    def ' lib/git_stack/*/`
+# By indentation: a method, or the `class << self` around it, is indented twice, and
+# three times in a directory, whose files nest their class once more.
+print `cd '#{$root}' && grep -rnE '^(  )?(def |class <<)' lib bin`
+print `cd '#{$root}' && grep -rnE '^    (def |class <<)' lib/git_stack/*/`
 
 section "git/ knows nothing of stacks"
 print `cd '#{$root}' && grep -rnE '(Stack::|Github|Commands::|Cli)' lib/git_stack/git.rb lib/git_stack/git | grep -vE '^[^:]*:[0-9]+: *#'`

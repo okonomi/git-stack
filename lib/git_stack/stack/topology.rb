@@ -15,10 +15,12 @@ module GitStack
     class Topology
       attr_reader :trunks
 
-      def self.from_scan(branches, trunks, scan)
-        topology = new(branches, trunks)
-        topology.load(scan)
-        topology
+      class << self
+        def from_scan(branches, trunks, scan)
+          topology = new(branches, trunks)
+          topology.load(scan)
+          topology
+        end
       end
 
       def initialize(branches, trunks)

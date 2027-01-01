@@ -4,16 +4,15 @@ module GitStack
 end
 
 class GitStack::Output
-  private def self.color_enabled?: () -> bool
   def self.paint: (String, String?) -> String?
   def self.bold: (String?) -> String?
   def self.dim: (String) -> String?
   def self.green: (String) -> String?
   def self.yellow: (String) -> String?
   def self.cyan: (String?) -> String?
-  private def self.red: (String) -> String?
   def self.die: (String) -> void
   def self.info: (String?) -> nil
+  private def self.red: (String) -> String?
 end
 
 class GitStack::Rows
@@ -65,8 +64,8 @@ class GitStack::Git::Branches
   def self.name_taken?: (String) -> bool
   def self.exist?: (String?) -> bool
   def self.all: () -> Set
-  private def self.names: () -> Array[String]
   def self.label: (String) -> String
+  private def self.names: () -> Array[String]
 end
 
 class GitStack::Git::Fetches
@@ -81,38 +80,38 @@ class GitStack::Git::Worktrees
   def initialize: (Hash[String, String]) -> void
   def holder_of: (String) -> String
   def self.load: (String) -> GitStack::Git::Worktrees
-  private def self.other_checkouts: (String) -> Hash[String, String]
   def self.suffix: (String) -> String
   def self.at: (String) -> String
+  def self.path_exists?: (String, String) -> bool
+  def self.busy_reason: (String) -> String
+  private def self.other_checkouts: (String) -> Hash[String, String]
   private def self.line_branch: (String, String) -> String
   private def self.file: (String, String) -> String
   private def self.git_path: (String, String) -> String
-  def self.path_exists?: (String, String) -> bool
-  def self.busy_reason: (String) -> String
 end
 
 class GitStack::Git::AheadBehind
   def self.batch: (Array[String], Hash[String, String]) -> Hash[String, String]
-  private def self.counts: (Array[String], Array[String]) -> Array[String]
   def self.of: (String, String) -> Array[Integer]
+  private def self.counts: (Array[String], Array[String]) -> Array[String]
 end
 
 class GitStack::Github
   def self.api: (String) -> String
   def self.owner: () -> String
   def self.open_pr: (String, String) -> String
-  private def self.pr_fill_title: (String, String) -> String?
-  private def self.pr_fill_body: (String) -> String
   def self.pr!: (String, String, String, String) -> String?
-  private def self.pr_list: (Array[String]) -> String
   def self.stack!: (Array[String]) -> nil
   def self.last_pr: (String, String) -> String
   def self.follow_trunk_upstream: () -> nil
   def self.register!: (GitStack::Stack::Topology, Array[String]) -> nil
-  private def self.command: () -> String
-  private def self.available?: () -> bool
   def self.require_cli!: () -> nil
   def self.refuse_fork!: (GitStack::Stack::Topology, String?, String) -> nil
+  private def self.pr_fill_title: (String, String) -> String?
+  private def self.pr_fill_body: (String) -> String
+  private def self.pr_list: (Array[String]) -> String
+  private def self.command: () -> String
+  private def self.available?: () -> bool
 end
 
 class GitStack::Github::Intake
@@ -149,10 +148,10 @@ class GitStack::Stack::Trunks
   def self.configured: () -> Array[String]
   def self.save: (Array[String]?) -> Array[String]
   def self.detect_or_empty: () -> String
-  private def self.detect: () -> String
   def self.live: (Array[String]) -> Array[String]
   def self.report: () -> nil
   def self.check_repeats!: (Array[String]?) -> nil
+  private def self.detect: () -> String
 end
 
 class GitStack::Stack::TrunkRefs
@@ -162,10 +161,10 @@ class GitStack::Stack::TrunkRefs
   def ref_of: (String?) -> String
   def self.load: (GitStack::Stack::Trunks) -> GitStack::Stack::TrunkRefs
   def self.from_rows: (Array[String]) -> GitStack::Stack::TrunkRefs
-  private def self.present_upstreams: (Array[String]) -> Hash[String, String]
   def self.upstream_enabled?: () -> bool
   def self.rows: (Array[String]) -> Array[String]
   def self.upstream_rows: (Array[String]) -> Array[String]
+  private def self.present_upstreams: (Array[String]) -> Hash[String, String]
 end
 
 class GitStack::Stack::Anchors
@@ -196,14 +195,11 @@ end
 class GitStack::Stack::Config
   def self.parent_of: (String?) -> String
   def self.set_parent: (String, String?) -> bool
-  private def self.clear_parent: (String) -> bool
   def self.scan_parents: () -> String
   def self.effective_parent: (String, GitStack::Stack::Trunks) -> String?
   def self.base_of: (String) -> String
   def self.set_base: (String, String) -> bool
-  private def self.clear_base: (String) -> bool
   def self.record_tip_base: (String, String) -> nil
-  private def self.record_reparent_base: (String, String?) -> nil
   def self.reparent!: (String, String?, String) -> nil
   def self.reparent_past!: (String, String, String?) -> nil
   def self.anchor_of: (String?) -> String
@@ -214,6 +210,9 @@ class GitStack::Stack::Config
   def self.set_sync_mode: (String, String) -> bool
   def self.pushed_of: (String) -> String
   def self.untrack!: (String) -> nil
+  private def self.clear_parent: (String) -> bool
+  private def self.clear_base: (String) -> bool
+  private def self.record_reparent_base: (String, String?) -> nil
 end
 
 class GitStack::Stack::ParentNote
