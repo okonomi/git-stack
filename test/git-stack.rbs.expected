@@ -3,16 +3,19 @@
 module GitStack
 end
 
-class GitStack::Output
+class GitStack::Color
   def self.paint: (String, String?) -> String?
   def self.bold: (String?) -> String?
   def self.dim: (String) -> String?
+  def self.red: (String) -> String?
   def self.green: (String) -> String?
   def self.yellow: (String) -> String?
   def self.cyan: (String?) -> String?
-  def self.die: (String) -> void
+end
+
+class GitStack::Output
   def self.info: (String?) -> nil
-  private def self.red: (String) -> String?
+  def self.die: (String) -> void
 end
 
 class GitStack::Rows

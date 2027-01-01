@@ -43,9 +43,9 @@ module GitStack
             status = Rows.unpack(out).find { it.include?("\t#{dst}:#{dst}\t") }
             flag = status.nil? ? "" : status[0]
             if flag == "="
-              Output.info Output.dim("#{branch} is up to date on #{remote}")
+              Output.info Color.dim("#{branch} is up to date on #{remote}")
             else
-              Output.info "pushed #{Output.cyan(branch)} to #{Output.cyan(remote)}#{" (new branch)" if flag == "*"}"
+              Output.info "pushed #{Color.cyan(branch)} to #{Color.cyan(remote)}#{" (new branch)" if flag == "*"}"
             end
             return ""
           end

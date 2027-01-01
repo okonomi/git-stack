@@ -2,8 +2,8 @@
 
 module GitStack
   module Commands
-    # The parent of every command. It lends them what `Output` prints with, and nothing
-    # else, so that what a command relies on shows at the call.
+    # The parent of every command. It lends them the methods of `Output` and `Color`,
+    # and nothing else, so that what a command relies on shows at the call.
     #
     # A subclass reads its arguments in `initialize` and does everything else from
     # `run`.
@@ -54,11 +54,11 @@ module GitStack
         nil
       end
 
-      def bold(text) = Output.bold(text)
-      def green(text) = Output.green(text)
-      def cyan(text) = Output.cyan(text)
-      def yellow(text) = Output.yellow(text)
-      def dim(text) = Output.dim(text)
+      def bold(text) = Color.bold(text)
+      def green(text) = Color.green(text)
+      def cyan(text) = Color.cyan(text)
+      def yellow(text) = Color.yellow(text)
+      def dim(text) = Color.dim(text)
     end
   end
 end

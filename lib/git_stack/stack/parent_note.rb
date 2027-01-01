@@ -8,8 +8,8 @@ module GitStack
         # `tree`, `parent` and `down`, so they cannot drift (#85).
         def of(branch, topology)
           parent = topology.parent_of(branch)
-          return Output.yellow("(parent '#{parent}' is untracked)") if topology.untracked_parent?(branch)
-          return Output.yellow("(parent '#{parent}' missing; run `#{PROG} sync`)") if topology.parent_missing?(branch)
+          return Color.yellow("(parent '#{parent}' is untracked)") if topology.untracked_parent?(branch)
+          return Color.yellow("(parent '#{parent}' missing; run `#{PROG} sync`)") if topology.parent_missing?(branch)
 
           ""
         end

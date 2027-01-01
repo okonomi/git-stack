@@ -95,7 +95,7 @@ module GitStack
                  "run '#{PROG} submit' to push them, or reset it to '#{@remote}/#{branch}'"
         end
         why = move_ref!(branch, tip, local)
-        Output.info "'#{branch}': took in #{Output.cyan("#{@remote}/#{branch}")} as GitHub left it" if why.empty?
+        Output.info "'#{branch}': took in #{Color.cyan("#{@remote}/#{branch}")} as GitHub left it" if why.empty?
         why
       end
 

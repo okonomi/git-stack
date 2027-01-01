@@ -31,6 +31,7 @@
 require "optparse"
 
 require_relative "git_stack/version"
+require_relative "git_stack/color"
 require_relative "git_stack/output"
 require_relative "git_stack/rows"
 require_relative "git_stack/operands"

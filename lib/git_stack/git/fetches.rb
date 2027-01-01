@@ -17,7 +17,7 @@ module GitStack
       def fetch_trunks(rows)
         remotes = rows.map { |row| Rows.field(row, 2) }
         remotes.reject { it.empty? || it == "." }.uniq.each do |remote|
-          Output.info "fetching #{Output.cyan(remote)}"
+          Output.info "fetching #{Color.cyan(remote)}"
           err = Git.error("fetch --quiet #{Git.sh(remote)}")
           @results[remote] = err.empty? ? "ok" : "failed"
           Output.info "warning: fetching '#{remote}' failed; using what was fetched last. #{Git.says(err)}" unless err.empty?
@@ -27,7 +27,7 @@ module GitStack
 
       def fetch_once(remote)
         unless @results.key?(remote)
-          Output.info "fetching #{Output.cyan(remote)}"
+          Output.info "fetching #{Color.cyan(remote)}"
           @results[remote] = Git.ok?("fetch --quiet #{Git.sh(remote)}") ? "ok" : "failed"
         end
         @results[remote] == "ok"
