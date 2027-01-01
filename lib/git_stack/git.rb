@@ -70,8 +70,17 @@ module GitStack
         ok?("merge-base --is-ancestor #{commit} #{of}")
       end
 
+      # Also dies on a git before 2.31, with which a worktree in the middle of a rebase
+      # would pass for a free one. Such a git prints the option it does not know instead
+      # of failing, so the version needs no call of its own.
       def require_repo
-        Output.die("not a git repository") unless ok?("rev-parse --git-dir")
+        dir = out("rev-parse --path-format=absolute --git-dir")
+        return if dir.start_with?("/")
+
+        version = out("--version").delete_prefix("git version ")
+        Output.die("git is not installed, or not on your PATH") if version.empty?
+        Output.die("git 2.31 or later is needed, but this is git #{version}") if dir.start_with?("--path-format")
+        Output.die("not a git repository")
       end
     end
   end

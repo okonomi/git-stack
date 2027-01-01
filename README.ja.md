@@ -27,7 +27,7 @@ main ─▶ feature-a ─▶ feature-b ─▶ feature-c
 
 ## インストール
 
-必要なのは `git` です。Rubyはスクリプトとして実行する場合だけ必要です。[githubモード](#githubモード) では [GitHub CLI](https://cli.github.com) の `gh` も使います。
+必要なのは2.31以降の `git` です。Rubyはスクリプトとして実行する場合だけ必要です。[githubモード](#githubモード) では [GitHub CLI](https://cli.github.com) の `gh` も使います。
 
 ### Homebrew
 
