@@ -117,3 +117,21 @@ feat-b mode: none
 $ git stack mode github
 stack rooted at feat-a is now github
 [exit 0]
+
+### a branch that joins a stack takes its mode, with the branches on it
+$ git stack parent feat-b
+'other' is now in github mode, like the stack it joined
+parent of 'other' set to 'feat-b'
+[exit 0]
+other-top stackSync: github
+$ git stack parent third
+'other' is now in local mode, like the stack it joined
+parent of 'other' set to 'third'
+[exit 0]
+other-top stackSync: none
+
+### a stack that forks cannot join a github one
+$ git stack parent feat-b
+error: 'other' has top-a, top-b on it, and 'feat-b' is in a github stack, which must be linear
+[exit 1]
+other parent: main

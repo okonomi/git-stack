@@ -376,3 +376,32 @@ run("init main wt-x")
 run("drop wt-x --delete")
 show("trunks", "git config --get-all stack.trunk")
 show("wt-x", "git rev-parse --verify --quiet refs/heads/wt-x >/dev/null && echo kept")
+
+def membership(*names)
+  names.each { |name| show("#{name} anchor", "git config --get branch.#{name}.stackAnchor || echo none") }
+end
+
+# Each has a branch on it, which has to come along.
+section "a branch that joins a stack takes its anchor, and one that leaves it does not keep it"
+new_repo
+setup("git branch wt-x")
+gsq("anchor wt-x")
+gsq("create feat-a wt-x"); commit("a.txt", "a1")
+gsq("create other main"); commit("o.txt", "o1")
+gsq("create other-top"); commit("p.txt", "p1")
+setup("git checkout -q other")
+run("parent feat-a")
+membership("other", "other-top")
+gsq("create third main"); commit("t.txt", "t1")
+setup("git checkout -q other")
+run("track third")
+membership("other", "other-top")
+
+section "a branch moved onto the trunk stays with its anchor"
+new_repo
+setup("git branch wt-x")
+gsq("anchor wt-x")
+gsq("create feat-a wt-x"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+run("parent main")
+membership("feat-b")

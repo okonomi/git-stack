@@ -466,7 +466,8 @@ git config stack.defaultSync github   # the default for stacks with no mode set
 
 The mode is recorded on every branch of the stack (`branch.<name>.stackSync`),
 and `create` copies it to the new branch, so deleting a merged bottom branch
-keeps the rest in the same mode. `tree` tags the root of a github stack with
+keeps the rest in the same mode. A branch that joins a stack with `parent` or
+`track` takes that stack's mode, with the branches on it. `tree` tags the root of a github stack with
 `[github]`.
 
 A github stack must be linear, as GitHub's are: `mode github` refuses a stack
@@ -572,7 +573,8 @@ the trunk, its first PR targets the trunk, and the anchor itself is never
 rebased. What the anchor adds is membership: every branch created on it, or on
 top of such a branch, records `branch.<name>.stackAnchor`. It is kept on every
 branch rather than on the stack's root, because deleting a merged root deletes
-its config with it. The list of anchors itself is the multi-valued `stack.anchor`.
+its config with it. A branch that joins another stack with `parent` or `track`
+takes that stack's anchor, and so do the branches on it. The list of anchors itself is the multi-valued `stack.anchor`.
 
 `git stack tree` draws each anchor as a heading under its trunk, with the
 stacks that belong to it one level further in:

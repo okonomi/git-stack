@@ -340,3 +340,21 @@ error: cannot drop anchor 'wt-x'; 'git stack unanchor wt-x' unregisters it
 [exit 1]
 trunks: main
 wt-x: kept
+
+### a branch that joins a stack takes its anchor, and one that leaves it does not keep it
+$ git stack parent feat-a
+parent of 'other' set to 'feat-a'
+[exit 0]
+other anchor: wt-x
+other-top anchor: wt-x
+$ git stack track third
+tracking 'other' on top of 'third'
+[exit 0]
+other anchor: none
+other-top anchor: none
+
+### a branch moved onto the trunk stays with its anchor
+$ git stack parent main
+parent of 'feat-b' set to 'main'
+[exit 0]
+feat-b anchor: wt-x
