@@ -47,9 +47,9 @@ run("up")
 run("up feat-c")
 show("HEAD", "git branch --show-current")
 
-# One section on purpose: the bug was `tree`, `up`, `parent` and `down`
-# disagreeing, which only shows side by side in the transcript (#85). `down`
-# lands on feat-a, a branch `tree` never drew, because that is what `restack`
+# One section on purpose: `tree`, `up`, `parent` and `down` have to agree, and a
+# disagreement only shows side by side in the transcript (#85). `down` lands on
+# feat-a, a branch `tree` does not draw, because that is what `restack`
 # replays feat-b onto; the note is what makes the jump legible.
 section "up and down round-trip through an untracked parent"
 new_repo
@@ -148,7 +148,7 @@ run("up m-b")
 show("HEAD", "git branch --show-current")
 
 # One detached root per trunk, with `tree` and an `up` from each trunk side by
-# side, since the bug was their disagreement (#91). `d-b` is what makes this a
+# side, since the two have to agree (#91). `d-b` is what makes this a
 # real test: with only main's root, drawing everything under the primary trunk
 # -- also `Stack::Trunks#containing`'s fallback -- would pass.
 section "tree and up agree on which trunk a detached root belongs to"

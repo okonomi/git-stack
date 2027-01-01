@@ -6,9 +6,8 @@
 
 require_relative "support/helper"
 
-# An old `init main main` or a hand-written `config --add` leaves two rows,
-# which validating input cannot fix; read back as-is, `tree` drew the trunk's
-# subtree twice (#83).
+# A hand-written `config --add` leaves two rows, which validating input cannot
+# prevent; read back as-is, `tree` would draw the trunk's subtree twice (#83).
 section "an already-duplicated trunk list is deduped on read"
 new_repo
 gsq("init main")
@@ -71,7 +70,7 @@ setup("git checkout -q develop")
 gsq("create feat-d"); commit("d.txt", "d1")
 run("tree")
 
-# A hand-emptied stackParent is untracked, not an edge; indexed, it drew feat-d
+# A hand-emptied stackParent is untracked, not an edge; indexed, it would draw feat-d
 # as a root measured against main (#73). Two entries, so the empty one is not
 # the last `--get-regexp` line, whose trailing space the scan strips.
 section "an emptied stackParent is read as untracked, not as the primary trunk"
@@ -82,7 +81,7 @@ setup("git checkout -q develop"); commit("d.txt", "d1")
 setup("git checkout -q -b feat-d"); commit("x.txt", "x1")
 setup("git config branch.feat-d.stackParent ''")
 # A blank value reads as empty through `Stack::Config.parent_of`, so the scan has to
-# agree; untreated it was a parent named " ".
+# agree; untreated it would be a parent named " ".
 setup("git checkout -q -b feat-w develop"); commit("w.txt", "w1")
 setup("git config branch.feat-w.stackParent ' '")
 setup("git checkout -q main")
@@ -91,7 +90,7 @@ show("feat-d stackParent is empty", "git config --list | grep -c '^branch\\.feat
 show("feat-w stackParent is blank", "git config --list | grep -c '^branch\\.feat-w\\.stackparent= $'")
 # A row for feat-d would show a count against the wrong trunk; neither is drawn.
 run("tree")
-# navigation was already right (it reads the branch's own history) and stays so
+# navigation reads the branch's own history instead
 setup("git checkout -q feat-d")
 run("parent")
 run("track")
@@ -232,7 +231,7 @@ show("stack.trunk", "git config --get-all stack.trunk | tr '\\n' ' '")
 show("branches", "git branch --format='%(refname:short)' | tr '\\n' ' '")
 
 # Looking must not change what the next command does: a listing that registered
-# `main` turned the following `plant my-base` into "main, my-base". The second
+# `main` would turn the following `plant my-base` into "main, my-base". The second
 # half runs that pair.
 section "plant and fell report the list with no arguments, and register nothing"
 new_repo

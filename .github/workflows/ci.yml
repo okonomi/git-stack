@@ -69,14 +69,12 @@ jobs:
           - { check: binary }
     env:
       # The source of truth for the pinned Spinel revision. The SessionStart hook
-      # and Formula/spinel.rb repeat it, and the first step fails if they disagree:
-      # a comment alone did not keep them in step.
+      # and Formula/spinel.rb repeat it, and the first step fails if they disagree.
       #
       # Before bumping, run the golden check AND the compiled-binary fixture
-      # against the candidate. The fixture is the only check that saw the
-      # bf4816ed segfault; the golden, `spin test` and doctor were all green on
-      # the build that crashed. The history of each bump -- what widened, what
-      # was pinned back, what it bought -- belongs in that bump's commit message.
+      # against the candidate. The fixture is the only check that runs the binary: the
+      # golden, `spin test` and doctor can all be green on a build that segfaults.
+      # What a bump widened, pinned back or bought belongs in its commit message.
       SPINEL_REF: 955e161b4b8b7ddd0b366c81505caae6a6588631
       SPINEL_REPO: https://github.com/matz/spinel.git
       SPINEL_PREFIX: ${{ github.workspace }}/.spinel

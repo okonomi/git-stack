@@ -219,8 +219,8 @@ setup("git merge -q --no-ff -m merge-a feat-a")
 setup("git branch -D feat-a wt-x")
 run("anchor")
 
-# x-main -> feat-a -> feat-b and x-main -> fix-c, x-main being tracked: how a
-# worktree's standby branch was used before anchors.
+# x-main -> feat-a -> feat-b and x-main -> fix-c, x-main being tracked: a
+# worktree's standby branch used as a parent rather than as an anchor.
 def stacks_on_standby
   new_repo
   gsq("create x-main")

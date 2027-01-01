@@ -22,7 +22,7 @@ run("--bogus")
 # Arity and command-level flags are one rule, checked before the repo is
 # touched -- the last two shows prove nothing was created or moved. `--delete`
 # is lifted out of argv before the command is known, so without an owner check
-# every command accepted it (#83).
+# every command would accept it (#83).
 section "commands reject extra arguments and flags they do not take"
 new_repo
 gsq("create feat-a")

@@ -11,9 +11,9 @@ gsq("create feat-a"); commit("a.txt", "a1")
 gsq("create feat-b"); commit("b.txt", "b1")
 run("tree")
 
-# The untracked parent exists but is recorded nowhere: the trunk walk never
-# reaches it and it is not missing, so its subtree vanished from `tree` while
-# `restack` still followed it (#58).
+# The untracked parent exists but is recorded nowhere: the trunk walk never reaches it
+# and it is not missing, so its subtree could vanish from `tree` while `restack` still
+# follows it (#58).
 section "tree keeps the subtree of a branch that was untracked"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
