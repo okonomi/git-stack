@@ -14,15 +14,15 @@ module GitStack
 
       class << self
         def parent_of(branch)
-          Context.settings.value_of("branch.#{branch}.stackParent")
+          Settings.value_of("branch.#{branch}.stackParent")
         end
 
         def set_parent(branch, parent)
-          Context.set("branch.#{branch}.stackParent", parent)
+          Settings.set("branch.#{branch}.stackParent", parent)
         end
 
         # branch -> recorded parent, for every branch that has one.
-        def parents = Context.settings.by_branch("stackParent")
+        def parents = Settings.by_branch("stackParent")
 
         # The parent `parent`/`down` answer with: a trunk is its own, and a branch that
         # records none has the trunk its history rests on.
@@ -35,7 +35,7 @@ module GitStack
 
         # The recorded stack base, or "".
         def base_of(branch)
-          Context.settings.value_of("branch.#{branch}.stackBase")
+          Settings.value_of("branch.#{branch}.stackBase")
         end
 
         # `base_of`, asked of git now. For a rebase about to start: another worktree's
@@ -46,7 +46,7 @@ module GitStack
         end
 
         def set_base(branch, sha)
-          Context.set("branch.#{branch}.stackBase", sha)
+          Settings.set("branch.#{branch}.stackBase", sha)
         end
 
         # The base for a branch sitting exactly on the tip of `onto`, a full ref.
@@ -74,34 +74,34 @@ module GitStack
 
         # The anchor `branch`'s stack belongs to, or "".
         def anchor_of(branch)
-          Context.settings.value_of("branch.#{branch}.stackAnchor")
+          Settings.value_of("branch.#{branch}.stackAnchor")
         end
 
         def set_anchor(branch, anchor)
-          Context.set("branch.#{branch}.stackAnchor", anchor)
+          Settings.set("branch.#{branch}.stackAnchor", anchor)
         end
 
         def clear_anchor(branch)
-          Context.unset("branch.#{branch}.stackAnchor")
+          Settings.unset("branch.#{branch}.stackAnchor")
         end
 
         # Tells "every stack here was deleted" from "no stack yet".
         def mark_anchor_used(anchor)
-          Context.set("branch.#{anchor}.stackAnchorUsed", "true")
+          Settings.set("branch.#{anchor}.stackAnchorUsed", "true")
         end
 
         def anchor_used?(anchor)
-          Context.settings.boolean_of("branch.#{anchor}.stackAnchorUsed") == "true"
+          Settings.boolean_of("branch.#{anchor}.stackAnchorUsed") == "true"
         end
 
         # A value that is neither mode dies rather than reading as local, which would
         # quietly stop syncing a stack meant for GitHub.
         def sync_mode_of(branch)
           key = "branch.#{branch}.stackSync"
-          value = Context.settings.value_of(key)
+          value = Settings.value_of(key)
           if value.empty?
             key = "stack.defaultSync"
-            value = Context.settings.value_of(key)
+            value = Settings.value_of(key)
           end
           return "local" if value.empty?
 
@@ -115,38 +115,38 @@ module GitStack
         # branch: `sync_mode_of`'s default, once recorded, would no longer follow
         # `stack.defaultSync`.
         def own_sync_mode_of(branch)
-          Context.settings.value_of("branch.#{branch}.stackSync")
+          Settings.value_of("branch.#{branch}.stackSync")
         end
 
         def set_sync_mode(branch, mode)
-          Context.set("branch.#{branch}.stackSync", mode)
+          Settings.set("branch.#{branch}.stackSync", mode)
         end
 
         # The SHA git-stack last pushed `branch` at, or "".
         def pushed_of(branch)
-          Context.settings.value_of("branch.#{branch}.stackPushed")
+          Settings.value_of("branch.#{branch}.stackPushed")
         end
 
         def set_pushed(branch, sha)
-          Context.set("branch.#{branch}.stackPushed", sha)
+          Settings.set("branch.#{branch}.stackPushed", sha)
         end
 
         def untrack!(branch)
           clear_parent(branch)
           clear_base(branch)
           clear_anchor(branch)
-          Context.unset("branch.#{branch}.stackSync")
+          Settings.unset("branch.#{branch}.stackSync")
           nil
         end
 
         private
 
         def clear_parent(branch)
-          Context.unset("branch.#{branch}.stackParent")
+          Settings.unset("branch.#{branch}.stackParent")
         end
 
         def clear_base(branch)
-          Context.unset("branch.#{branch}.stackBase")
+          Settings.unset("branch.#{branch}.stackBase")
         end
 
         # The merge-base, not the parent's tip, since the branch may already have

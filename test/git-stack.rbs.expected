@@ -53,18 +53,18 @@ class GitStack::Git::Config
   private def self.write: (String) -> bool
 end
 
-class GitStack::Git::Settings
+class GitStack::Git::ConfigSnapshot
   @last: Hash[String, String]
   @all: Hash[String, String]
   @local: Hash[String, String]
   def initialize: (Array[String]) -> void
-  def value_of: (String) -> String
+  def read_value: (String) -> String
   def local?: (String, String?) -> bool
-  def values_of: (String) -> Array[String]
-  def boolean_of: (String) -> String
-  def by_branch: (String) -> Hash[String, String]
+  def read_values: (String) -> Array[String]
+  def read_boolean: (String) -> String
+  def read_by_branch: (String) -> Hash[String, String]
   private def stored_key: (String) -> String
-  def self.load: (String) -> GitStack::Git::Settings
+  def self.load: (String) -> GitStack::Git::ConfigSnapshot
 end
 
 class GitStack::Git::Head
@@ -133,17 +133,6 @@ class GitStack::Git::RebaseCheck
   private def self.ask_apart: (String, String, String) -> GitStack::Git::RebaseCheck
 end
 
-class GitStack::Context
-  self.@settings: GitStack::Git::Settings
-  def self.settings: () -> GitStack::Git::Settings
-  def self.expire: () -> nil
-  def self.set: (String, String?) -> bool
-  def self.add_value: (String, String) -> bool
-  def self.unset: (String) -> bool
-  def self.unset_all: (String) -> bool
-  private def self.written: (bool) -> bool
-end
-
 class GitStack::Github
   def self.api: (String) -> String
   def self.owner: () -> String
@@ -183,6 +172,21 @@ class GitStack::Github::Intake
 end
 
 module GitStack::Stack
+end
+
+class GitStack::Stack::Settings
+  self.@snapshot: GitStack::Git::ConfigSnapshot
+  def self.value_of: (String) -> String
+  def self.values_of: (String) -> Array[String]
+  def self.boolean_of: (String) -> String
+  def self.by_branch: (String) -> Hash[String, String]
+  def self.set: (String, String?) -> bool
+  def self.add_value: (String, String) -> bool
+  def self.unset: (String) -> bool
+  def self.unset_all: (String) -> bool
+  def self.forget: () -> nil
+  private def self.snapshot: () -> GitStack::Git::ConfigSnapshot
+  private def self.written: (bool) -> bool
 end
 
 class GitStack::Stack::Trunks

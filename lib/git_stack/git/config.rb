@@ -2,8 +2,8 @@
 
 module GitStack
   class Git
-    # Every write to git config, which may have to wait for a lock. Called by `Context`
-    # alone, which then drops the settings it had read.
+    # Every write to git config, which may have to wait for a lock. Called by
+    # `Stack::Settings` alone, which then drops what it had read.
     #
     # A write is false when git fails for another reason, such as unsetting an absent
     # key, which callers ignore.

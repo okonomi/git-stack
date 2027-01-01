@@ -1,0 +1,54 @@
+# frozen_string_literal: true
+
+module GitStack
+  module Stack
+    # The git config settings git-stack goes by, read from git once and remembered. For
+    # the classes that answer for them, such as `Config` and `Trunks`; anything else asks
+    # those.
+    class Settings
+      # Every key that can be read here: one left out reads as unset. Not all of git's, as
+      # a byte this locale cannot read, in a user's name for one, would stop every command.
+      KEYS = '^stack\.|^branch\..*\.(stack[a-z]*|remote|merge|pushremote)$|^remote\.pushdefault$'
+      private_constant :KEYS
+
+      @snapshot = nil
+
+      class << self
+        def value_of(key) = snapshot.read_value(key)
+        def values_of(key) = snapshot.read_values(key)
+        def boolean_of(key) = snapshot.read_boolean(key)
+        def by_branch(variable) = snapshot.read_by_branch(variable)
+
+        # Every write to git config goes through these, or a later read would be stale.
+        #
+        # `set` leaves alone a key that has the value already. It never loads a snapshot
+        # to find out: once one write has dropped it, that costs as much as writing.
+        def set(key, value)
+          return true if !@snapshot.nil? && @snapshot.local?(key, value)
+
+          written(Git::Config.set(key, value))
+        end
+
+        def add_value(key, value) = written(Git::Config.add_value(key, value))
+        def unset(key) = written(Git::Config.unset(key))
+        def unset_all(key) = written(Git::Config.unset_all(key))
+
+        # Have the next read ask git again. For after a git command that changes settings
+        # itself, as `branch -D` does.
+        def forget
+          @snapshot = nil
+          nil
+        end
+
+        private
+
+        def snapshot = (@snapshot ||= Git::ConfigSnapshot.load(KEYS))
+
+        def written(done)
+          forget
+          done
+        end
+      end
+    end
+  end
+end

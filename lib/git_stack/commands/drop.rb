@@ -88,7 +88,7 @@ module GitStack
         # Bare: `branch -D` only sees branches (see `Git::Branches.ref`).
         err = Git.error("branch -D #{Git.sh(@branch)}")
         # It deletes the branch's settings as well.
-        Context.expire
+        Stack::Settings.forget
         die("dropped '#{@branch}' but failed to delete its ref. #{Git.says(err)}") unless err.empty?
         info "deleted branch #{green(@branch)}"
         nil

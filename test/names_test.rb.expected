@@ -6,4 +6,4 @@ nested classes found: yes
 
 ### git/ knows nothing of stacks
 
-### git config is written only through Context, which drops what it had read
+### git config is written only through Stack::Settings, which drops what it had read

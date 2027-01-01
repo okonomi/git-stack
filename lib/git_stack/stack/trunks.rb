@@ -26,12 +26,12 @@ module GitStack
           new([trunk])
         end
 
-        def configured = Context.settings.values_of("stack.trunk")
+        def configured = Settings.values_of("stack.trunk")
 
         def save(trunks)
-          Context.unset_all("stack.trunk")
+          Settings.unset_all("stack.trunk")
           trunks.each do |trunk|
-            Context.add_value("stack.trunk", trunk)
+            Settings.add_value("stack.trunk", trunk)
           end
         end
 

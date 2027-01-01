@@ -23,7 +23,7 @@ spinel --emit-rbs bin/git-stack.rb --output=/tmp/emitted.rbs && diff -u test/git
 
 - A directory under `lib/git_stack/` is a namespace, and a file is named after its class as Zeitwerk would. Every function belongs to a class. `test/names_test.rb` checks this.
 - `git/` runs git and knows nothing about stacks. Whatever reads or writes a stack's settings goes in `stack/`.
-- `Context` holds the settings read from git, for the classes in `stack/` that answer for them. Write config through it, and add a new key to `KEYS`, or it reads as unset.
+- `Stack::Settings` reads git config once and remembers it, for the classes in `stack/` that answer for the settings. Write config through it, and add a new key to `KEYS`, or it reads as unset.
 - A command declares its own arguments: `max_operands`, `accepts?`, `needs_repo?`.
 - Class methods go in one `class << self`.
 
@@ -31,7 +31,7 @@ spinel --emit-rbs bin/git-stack.rb --output=/tmp/emitted.rbs && diff -u test/git
 
 Code that compiles and runs may still be unusable: one widened value makes its callers `untyped`. After touching a collection or a signature, compare the emitted RBS. The ceiling for `untyped` is 0.
 
-- Widen: `partition`, `fetch` with a default, `filter_map`, `Data.define`, arrays of arrays, `zip` with a block, a `{}` filled and then passed on in one method, and class methods named like a builtin (`first`, `include?`, `add`).
+- Widen: `partition`, `fetch` with a default, `filter_map`, `Data.define`, arrays of arrays, `zip` with a block, a `{}` filled and then passed on in one method, class methods named like a builtin (`first`, `include?`, `add`), and a class method named like the instance method it calls.
 - Keep their types: `hash[key] || ""`, `first || ""`, `reject(&:empty?)`, `it`, keyword arguments, arrays filled with `<<`.
 - "None" is `""` rather than `nil`.
 - `$stdout.tty?` crashes the binary in a terminal, and no check shows it.

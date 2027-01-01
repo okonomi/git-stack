@@ -4,7 +4,7 @@ module GitStack
   class Git
     # The settings whose keys match a pattern, as of when they were loaded: one git
     # process for them all, where asking for a key costs one each.
-    class Settings
+    class ConfigSnapshot
       class << self
         # `pattern` is matched against keys as git prints them (see `stored_key`).
         def load(pattern) = new(Git.records!("config --show-scope --null --get-regexp #{Git.sh(pattern)}"))
@@ -33,7 +33,7 @@ module GitStack
       end
 
       # The value git would use for `key`, or "".
-      def value_of(key) = @last[stored_key(key)] || ""
+      def read_value(key) = @last[stored_key(key)] || ""
 
       # Whether the repository's own config gives `key` this value. The same value from
       # the user's config is no reason not to write it here.
@@ -41,21 +41,21 @@ module GitStack
 
       # Every value of `key`. `uniq` because a hand-written `config --add` can list one
       # twice (#83).
-      def values_of(key) = @all[stored_key(key)].to_s.split("\0").reject(&:empty?).uniq
+      def read_values(key) = @all[stored_key(key)].to_s.split("\0").reject(&:empty?).uniq
 
       # "true", "false", or "" when `key` is unset or no boolean. Only git knows every
       # spelling, such as `on` or a key without a value, so it is asked about those.
-      def boolean_of(key)
+      def read_boolean(key)
         return "" unless @last.key?(stored_key(key))
 
-        value = value_of(key)
+        value = read_value(key)
         return value if %w[true false].include?(value)
 
         Git.out("config --type=bool --get #{Git.sh(key)}")
       end
 
       # branch -> value, for each `branch.<name>.<variable>` that is not blank.
-      def by_branch(variable)
+      def read_by_branch(variable)
         suffix = ".#{variable.downcase}"
         values = {}
         @last.each do |key, value|

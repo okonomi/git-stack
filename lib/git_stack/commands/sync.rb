@@ -77,7 +77,7 @@ module GitStack
           err = Git::Head.branch_or_empty == branch ? Git.error("checkout #{Git.sh(homes[branch])}") : ""
           err = Git.error("branch -D #{Git.sh(branch)}") if err.empty?
           # It deletes the branch's settings as well.
-          Context.expire
+          Stack::Settings.forget
           if err.empty?
             info "deleted branch #{green(branch)}"
           else
