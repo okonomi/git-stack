@@ -2,22 +2,16 @@
 
 module GitStack
   class Git
-    # How many commits a branch and its parent each have that the other lacks: for one
-    # pair (`of`), or for many in one `for-each-ref` (`batch`), which
-    # `Stack::Snapshot` uses.
+    # How many commits a branch and its parent each have that the other lacks.
     class AheadBehind
-      # Branches per batched `for-each-ref`. Not smaller: each batch is a git process
-      # whose fixed cost grows with the repository. Not unbounded: every row carries a
-      # column for each parent in the batch, so the readback parses CHUNK^2 fields.
+      # Branches per batched `for-each-ref`. Fewer costs more git processes; more costs
+      # a column for every parent in every row.
       CHUNK = 128
       private_constant :CHUNK
 
       class << self
-        # branch -> "<behind>\t<ahead>" for each of `branches` against its ref in
-        # `parent_refs`. A branch git gave no counts for is left out, which is all of them
-        # on git < 2.41: the atom fails there, and `tree` falls back per node.
-        #
-        # Packed rather than Array[Integer] values, which Spinel widens.
+        # branch -> "<behind>\t<ahead>", packed because Spinel widens Array values. A
+        # branch git gave no counts for is left out, which is all of them on git < 2.41.
         def batch(branches, parent_refs)
           index = {}
           branches.each_slice(CHUNK) do |group|
@@ -35,10 +29,7 @@ module GitStack
           index
         end
 
-        # [behind, ahead] of `branch` relative to `onto`, a full ref (see
-        # `Stack::TrunkRefs#ref_of`).
-        # The per-branch form, for `restack` and for `tree` on a git without the batched
-        # atom (see `batch`).
+        # [behind, ahead] of `branch` relative to `onto`, a full ref.
         def of(onto, branch)
           out = Git.out("rev-list --left-right --count #{Git.sh(onto)}...#{Branches.ref(branch)}")
           parts = out.split("\t")
@@ -49,12 +40,9 @@ module GitStack
 
         private
 
-        # One `for-each-ref` over `group`: "<refname>\t<col0>\t<col1>..." rows, with a
-        # column for each of `bases`.
+        # "<refname>\t<col0>\t<col1>..." rows, with a column for each of `bases`.
         def counts(group, bases)
-          # Each base is already a full ref (see `Stack::TrunkRefs#ref_of`), left
-          # unquoted: the atom sits inside `fmt`, which is `Git.sh`-quoted whole, so
-          # inner quotes would nest and break it.
+          # Unquoted, as `fmt` is quoted whole.
           atoms = bases.map { "\t%(ahead-behind:#{it})" }
           fmt = "%(refname)#{atoms.join}"
           refs = group.map { " #{Branches.ref(it)}" }

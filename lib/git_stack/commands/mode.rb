@@ -41,8 +41,6 @@ module GitStack
         nil
       end
 
-      # Dies where github mode could not work: on a stack that forks (GitHub's stacks
-      # are linear), with no remote to push to, or without gh.
       def refuse_github!(root, members, topology)
         fork = members.find { |name| topology.children_of(name).length > 1 }
         unless fork.nil?

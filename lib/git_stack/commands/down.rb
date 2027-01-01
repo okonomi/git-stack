@@ -7,9 +7,8 @@ module GitStack
         branch = Git::Head.branch
         trunks = Stack::Trunks.load
         parent = Stack::Config.effective_parent(branch, trunks)
-        # A stack's root steps down to its anchor rather than the trunk: the trunk is
-        # usually checked out in another worktree, and the anchor is where the next
-        # stack is created.
+        # A stack's root steps down to its anchor: the trunk is usually checked out in
+        # another worktree.
         parent = anchor_or(parent, branch) if parent != branch && trunks.member?(parent)
         # Every trunk, and a branch hand-configured as its own parent.
         die("already at the bottom of the stack") if parent == branch
@@ -23,7 +22,6 @@ module GitStack
 
       private
 
-      # The live anchor `branch`'s stack belongs to, or `parent` when it has none.
       def anchor_or(parent, branch)
         anchor = Stack::Config.anchor_of(branch)
         usable = !anchor.empty? && Git::Branches.exist?(anchor) && Stack::Anchors.configured.include?(anchor)

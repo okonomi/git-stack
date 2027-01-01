@@ -21,8 +21,7 @@ module GitStack
         added = anchors + @names
         Stack::Anchors.save(added)
         @names.each do |name|
-          # Adopting one anchor rewrites parents, so the topology is loaded again. None
-          # that passed `check_names!` can sit on another, so it reads the same here.
+          # Loaded for each: adopting an anchor rewrites parents.
           topology = Stack::Repository.load_topology(trunks)
           parent = standby_parent(name, topology)
           adopt_stacks!(name, parent, topology) unless parent.empty?
@@ -58,9 +57,8 @@ module GitStack
         topology.trunks.containing(name)
       end
 
-      # Dies unless `name`, stacked on `parent` (or "" when it is in no stack), only
-      # marks where stacks start. Anything of its own would leave the graph with it,
-      # while its children, moved to the trunk, still carried it.
+      # Dies unless `name` only marks where stacks start. Commits of its own would leave
+      # the graph with it, while its children, moved to the trunk, still carried them.
       def refuse_adoption!(name, parent, trunks)
         return if parent.empty?
 

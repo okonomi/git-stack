@@ -8,12 +8,10 @@ module GitStack
     REPO = "repos/{owner}/{repo}"
 
     class << self
-      # `gh api <args>`'s trimmed stdout. Dies with gh's own reason when it fails: a
-      # half-made GitHub stack is reported, not papered over.
+      # `gh api <args>`'s trimmed stdout. Dies with gh's own reason when it fails.
       def api(args)
-        # stderr apart from the answer, not `2>&1`: gh prints hints there beside a
-        # success, and the answer goes into the next command line. Shown only on
-        # failure, when it holds the reason.
+        # stderr kept apart: gh prints hints there on success too, and the answer goes
+        # into the next command line.
         out = `err=$(mktemp) || exit 1; #{Git.sh(command)} api #{args} 2>"$err"; rc=$?; [ $rc = 0 ] || cat "$err"; rm -f "$err"; exit $rc`
         return out.strip if $? == 0
 
@@ -24,7 +22,6 @@ module GitStack
         ""
       end
 
-      # The account or organization the repository belongs to.
       def owner = api("#{REPO} --jq .owner.login")
 
       # The open pull request whose head is `branch`, as "<number>\t<base>", or "".
@@ -35,10 +32,8 @@ module GitStack
         lines.first || ""
       end
 
-      # The number of `branch`'s open pull request, opening one onto `parent` when
-      # there is none and retargeting one based elsewhere: a GitHub stack needs each
-      # pull request based on the head of the one below. `range` is as in
-      # `pr_fill_title`.
+      # The number of `branch`'s open pull request, opened or retargeted onto `parent`
+      # if need be: a GitHub stack needs each one based on the head of the one below.
       def pr!(owner, branch, parent, range)
         found = open_pr(owner, branch)
         if found.empty?
@@ -56,13 +51,9 @@ module GitStack
         number
       end
 
-      # Make `numbers` -- this stack's pull requests, bottom first -- one GitHub
-      # stack: create it, or extend the one the bottom pull request is in.
-      #
-      # A GitHub stack that is not a prefix of this one (a pull request added or
-      # removed on github.com) is warned about and left alone: the local stack is
-      # the source of truth, but rewriting GitHub's would undo someone's change
-      # there. A single pull request needs no stack.
+      # Make `numbers`, this stack's pull requests bottom first, one GitHub stack. If
+      # GitHub already has one that is not a prefix of it, someone changed that on
+      # github.com: it is only warned about, as rewriting it would undo their change.
       def stack!(numbers)
         stack = api("#{REPO}/pulls/#{numbers.first} --jq #{Git.sh(".stack.number // empty")}")
         if stack.empty?
@@ -101,10 +92,8 @@ module GitStack
       end
 
       # Turn `stack.trunkUpstream` on for a stack just made github, so it follows the
-      # trunk GitHub merges into rather than a local one nobody pulled. Written, not
-      # implied, so it shows in `git config`; and repo-wide, as the setting is, which
-      # the notice says. An explicit false is the user's choice and is only warned
-      # about.
+      # trunk GitHub merges into. Written, not implied, so it shows in `git config`. An
+      # explicit false is the user's choice.
       def follow_trunk_upstream
         if Git.out("config --get stack.trunkUpstream").empty?
           Git::Config.set("stack.trunkUpstream", "true")
@@ -117,9 +106,8 @@ module GitStack
         nil
       end
 
-      # On switching a stack to github, gather the pull requests it already has into
-      # one GitHub stack. Only the run from the bottom that has them counts: a GitHub
-      # stack cannot skip a layer, and `submit` opens the rest.
+      # Gather the pull requests a stack already has into one GitHub stack. Only the run
+      # from the bottom that has them counts: a GitHub stack cannot skip a layer.
       def register!(topology, members)
         login = owner
         found = members.map { open_pr(login, it) }
@@ -146,9 +134,9 @@ module GitStack
         nil
       end
 
-      # Dies if stacking a new branch on `parent` would fork a github stack. GitHub's
-      # stacks are linear, and a fork could not be mirrored there. `moving` is the
-      # branch being placed, which may already sit on `parent`.
+      # Dies if stacking a new branch on `parent` would fork a github stack, which
+      # GitHub keeps linear. `moving`, the branch being placed, may already sit on
+      # `parent`.
       def refuse_fork!(topology, parent, moving)
         return unless topology.tracked?(parent)
 
@@ -162,19 +150,17 @@ module GitStack
 
       private
 
-      # A new pull request's title and body, by `gh pr create --fill`'s rule: one
-      # commit gives its subject and body, several give the branch name and their
-      # subjects. `range` is "<parent>..<branch>" as revs.
+      # By `gh pr create --fill`'s rule: one commit gives its subject and body, several
+      # give the branch name and their subjects. `range` is "<parent>..<branch>" as
+      # quoted revs.
       def pr_fill_title(branch, range)
         subjects = Rows.unpack(Git.out("log --reverse --format=%s #{range}"))
         subjects.length == 1 ? subjects.first : branch
       end
 
-      # A single commit's trailers (`Co-Authored-By:`, `Signed-off-by:`) are left out:
-      # they credit the commit, and on a pull request they read as body text. Which
-      # lines are trailers is git's call (`%(trailers)`), not a pattern here: git
-      # counts only a last paragraph made of them, so a "Key: value" line elsewhere
-      # stays.
+      # A single commit's trailers are left out: they credit the commit, and would read
+      # as body text here. Which lines are trailers is git's call, as it counts only a
+      # last paragraph made of them.
       def pr_fill_body(range)
         subjects = Rows.unpack(Git.out("log --reverse --format=%s #{range}"))
         return subjects.map { "- #{it}" }.join("\n") if subjects.length != 1

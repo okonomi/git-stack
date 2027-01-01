@@ -23,24 +23,17 @@ module GitStack
 
       private
 
-      # Detached roots are drawn under the trunk `Stack::Trunks#containing` assigns
-      # them -- the answer `up`'s menu uses, so a trunk never shows a choice its menu
-      # refuses (#91). Resolved once per root, before `run` goes through the trunks;
-      # asking there would cost trunks^2 x roots `rev-list`s.
+      # Under the trunk `Stack::Trunks#containing` assigns, as in `up`'s menu, so a
+      # trunk never shows a root its menu refuses (#91).
       #
-      # Parallel arrays rather than a Hash or a packed index, both of which widen
-      # `print_order` and its callees to untyped.
-      #
-      # A phantom root has no answerable trunk and lands on the primary; `tree` still
-      # has to draw it somewhere.
+      # Parallel arrays rather than a Hash, which widens `print_order` and its callees
+      # to untyped.
       def place_roots(trunks)
         @roots = @snapshot.topology.detached_roots
         @root_homes = @roots.map { trunks.containing(it) }
         nil
       end
 
-      # Anchors are drawn under the trunk their history rests on, as detached roots
-      # are, with the stacks that record them one level further in.
       def place_anchors(trunks)
         @anchors = Stack::Anchors.live
         @anchor_homes = @anchors.map { trunks.containing(it) }
@@ -84,11 +77,9 @@ module GitStack
         nil
       end
 
-      # An anchor's heading. It is not a node, so it is measured against the trunk ref
-      # its stacks restack onto, and says whether `sync` has work to do.
-      #
-      # "done" needs the used mark: without it, an anchor whose stacks were all
-      # deleted looks exactly like one nobody has stacked on yet.
+      # Measured against the trunk ref its stacks restack onto. "done" needs the used
+      # mark: an anchor whose stacks were all deleted looks exactly like one nobody has
+      # stacked on yet.
       def print_anchor_row(anchor, trunk, has_stacks)
         up = @snapshot.upstream_of(trunk)
         behind, _ahead = Git::AheadBehind.of(up.empty? ? "refs/heads/#{trunk}" : up, anchor)
@@ -125,8 +116,8 @@ module GitStack
         nil
       end
 
-      # How far `branch` is from its parent, or "" when there is nothing to say. Read
-      # from the snapshot, so that a row costs no `git` call.
+      # How far `branch` is from its parent, or "". Read from the snapshot, so that a
+      # row costs no `git` call.
       def progress(branch)
         parent = @snapshot.topology.parent_of(branch)
         return "" if parent.empty? || !@snapshot.topology.branch?(parent)

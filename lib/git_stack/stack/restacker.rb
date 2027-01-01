@@ -2,18 +2,15 @@
 
 module GitStack
   module Stack
-    # One replay of stacks onto their parents, and what stays fixed while it runs.
+    # One replay of stacks onto their parents. A caller that rewrites the stack first
+    # must reload the workspace and build a new one.
     #
-    # The topology stays valid throughout, as nothing here creates or deletes refs and a
-    # healed orphan roots its own subtree. A caller that rewrites the stack first must
-    # reload the workspace and build a new restacker.
-    #
-    # `verb` is the command messages name, passed rather than derived from
-    # `heal_orphans`: `drop` heals nothing but must send the user to `restack`.
+    # `verb` is the command messages name. It does not follow from `heal_orphans`:
+    # `drop` heals nothing but must send the user to `restack`.
     class Restacker
       class << self
-        # Dies listing the branches `Restacker#restack` skipped, if any, in place of
-        # `done.`: a partial restack must not read as success to a script.
+        # Dies if `restack` skipped anything: a partial restack must not read as success
+        # to a script.
         def report_skipped!(skipped, verb)
           return if skipped.empty?
 
@@ -32,17 +29,12 @@ module GitStack
         @verb = verb
       end
 
-      # Rebase every branch in `root`'s subtree onto its parent, parents first.
+      # Rebase every branch in `root`'s subtree onto its parent, parents first. Returns
+      # the branches skipped because their worktree cannot take a rebase, with their
+      # descendants: replaying those onto a stale parent would only have to be undone.
       #
-      # An untracked branch is left alone, not rebased onto a trunk. With
-      # `heal_orphans` (`sync`), a branch whose parent is gone is first reparented onto
-      # the trunk its own history rests on -- per branch, since the wrong trunk would
-      # drop the commits of the one it was built on.
-      #
-      # A branch another worktree holds is rewritten there. When that worktree cannot
-      # take it, the branch is skipped with all its descendants -- replaying them onto
-      # the stale parent would only have to be undone -- and the skipped names are
-      # returned for the caller to report. The rest of the forest is still restacked.
+      # With `heal_orphans`, a branch whose parent is gone goes onto the trunk its own
+      # history rests on. Another trunk would drop commits it was built on.
       def restack(root)
         skipped = []
         # A Hash, not a Set: Spinel's Set scans an Array on every `include?`.
@@ -96,14 +88,12 @@ module GitStack
         skipped
       end
 
-      # Dies, before anything has moved, when this worktree has uncommitted changes and
-      # replaying `roots` would rebase a branch in it. git would refuse the rebase
-      # anyway, but only once earlier branches had moved. `rebase.autoStash` is no way
-      # through: it pops the changes on whichever branch is replayed first.
+      # Dies, before anything has moved, if replaying `roots` would rebase a branch in
+      # this worktree while it has uncommitted changes. git would refuse too, but only
+      # once earlier branches had moved; and `rebase.autoStash` pops the changes on
+      # whichever branch is replayed first.
       #
-      # A branch another worktree holds is replayed there and has its own check (see
-      # `Git::Worktrees.busy_reason`). `new_parent` is the parent `drop` is about to
-      # give the roots, or "".
+      # `new_parent` is the parent `drop` is about to give the roots, or "".
       def refuse_uncommitted!(roots, new_parent)
         # Submodules are ignored, as `git rebase` ignores them.
         return if Git.out("--no-optional-locks status --porcelain --untracked-files=no --ignore-submodules").empty?
@@ -130,9 +120,8 @@ module GitStack
 
       private
 
-      # Replay `branch`'s own commits onto `parent`, or die with the recovery command.
-      # `wt` is the other worktree holding `branch`, or "". `onto` is the parent's full
-      # ref (see `TrunkRefs#ref_of`).
+      # `onto` is the parent's full ref, and `wt` the other worktree holding `branch`,
+      # or "".
       def replay_onto!(branch, onto, wt)
         parent = Git::Branches.label(onto)
         Output.info "restacking #{Output.cyan(branch)} onto #{Output.cyan(parent)}#{Git::Worktrees.suffix(wt)}"
@@ -179,19 +168,15 @@ module GitStack
         nil
       end
 
-      # The base for `git rebase --onto <parent> <base> <branch>`, or "" to plain-rebase
-      # onto `parent`.
+      # The base for `git rebase --onto`, or "" for a plain rebase.
       #
-      # The recorded stackBase is kept only while it is a commit in `branch`'s history
-      # above the merge-base -- the squash-merged-parent case `--onto` exists for. A
-      # base below the merge-base is not used: after a manual rebase or pull, the
-      # commits in between are already in `parent` and would conflict.
+      # The recorded one is kept only while it is in `branch`'s history above the
+      # merge-base -- the squash-merged-parent case `--onto` exists for. Below that, as
+      # after a manual rebase, the commits in between are already in the parent and
+      # would conflict.
       #
-      # "" stands in for the merge-base, because `--onto <parent> <merge-base>` makes
-      # the merge-base the upstream and turns off git's patch-id skip: the old copies
-      # of a parent rebased outside git-stack are then re-applied and conflict.
-      #
-      # `onto` is the parent's full ref (see `TrunkRefs#ref_of`).
+      # "" and not the merge-base, which would turn off git's patch-id skip: the old
+      # copies of a parent rebased outside git-stack would be re-applied and conflict.
       def resolve_stack_base(branch, onto)
         base = Config.base_of(branch)
         if base.empty?

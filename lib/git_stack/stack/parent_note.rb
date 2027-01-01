@@ -2,13 +2,10 @@
 
 module GitStack
   module Stack
-    # What to tell the user about a branch whose recorded parent is untracked
-    # or missing.
     class ParentNote
       class << self
-        # The note for a branch whose parent is untracked or missing, or "". The one
-        # source of these sentences for `tree`, `parent` and `down`, so they cannot drift
-        # (#85). The two cases are exclusive, so the order of the tests is meaningless.
+        # The note for a branch whose parent is untracked or missing, or "". Shared by
+        # `tree`, `parent` and `down`, so they cannot drift (#85).
         def of(branch, topology)
           parent = topology.parent_of(branch)
           return Output.yellow("(parent '#{parent}' is untracked)") if topology.untracked_parent?(branch)
@@ -17,11 +14,8 @@ module GitStack
           ""
         end
 
-        # `of` on stderr, clear of `parent`'s scripted stdout.
-        #
-        # Checks for a recorded parent before building the topology, which costs two
-        # repo-wide scans: `down` from a branch on a trunk, the most common command, has
-        # no note to print.
+        # On stderr, clear of `parent`'s scripted stdout. Looks for a recorded parent
+        # first, as most calls have none and the topology costs two repo-wide scans.
         def show(branch, trunks)
           return if Config.parent_of(branch).empty?
 

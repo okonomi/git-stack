@@ -2,12 +2,9 @@
 
 module GitStack
   module Commands
-    # Splice a branch out: reconnect its children to its parent, untrack it, and
-    # restack them -- for when the bottom of a stack has merged. Run while the branch
-    # still exists, so children reconnect to the real grandparent; delete-then-`sync`
-    # could only heal them onto trunk.
-    #
-    # Rewrites config only; `--delete` also removes the ref.
+    # Splice a branch out: reconnect its children to its parent, untrack it, and restack
+    # them. Run while the branch still exists, so the children find the real
+    # grandparent; delete-then-`sync` could only heal them onto trunk.
     class Drop < Command
       def initialize(args)
         @delete = Operands.flag?(args, "--delete")
@@ -49,11 +46,8 @@ module GitStack
 
       private
 
-      # What the children go onto.
-      #
       # A missing parent cannot be the target: the restack does not heal, so writing
-      # that name onto each child would turn one orphan into N. The trunk is resolved
-      # only when needed, since `Stack::Trunks#containing` costs a `rev-list` per trunk.
+      # that name onto each child would turn one orphan into N.
       def new_parent(topology)
         trunk = topology.reconnect_needs_trunk?(@branch) ? topology.trunks.containing(@branch) : ""
         # Only a missing parent has a dead name to report.
@@ -98,9 +92,8 @@ module GitStack
         nil
       end
 
-      # The restack may have left HEAD on a moved child. `--delete` may have removed
-      # `@original`, and `checkout` would then create it again from a remote's branch
-      # of that name.
+      # `--delete` may have removed `@original`, and `checkout` would then create it
+      # again from a remote's branch of that name.
       def return_to_original
         return if @original.empty? || @original == Git::Head.branch_or_empty
         return unless Git::Branches.exist?(@original)

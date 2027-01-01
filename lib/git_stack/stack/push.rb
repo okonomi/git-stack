@@ -2,13 +2,11 @@
 
 module GitStack
   module Stack
-    # Where a branch is pushed to, and pushing it there.
     class Push
       class << self
-        # The remote `branch` is pushed to, in the order git itself picks one for a
-        # plain `git push`, then `origin`, then a repository's only remote; "" when none
-        # fits. Resolved here rather than left to `git push`, because the lease and the
-        # refspec below name the remote explicitly.
+        # The remote git itself picks for a plain `git push`, then `origin`, then a
+        # repository's only one; "" when none fits. Resolved here because the lease and
+        # the refspec have to name it.
         def remote_for(branch)
           remote = Git.out("config --get branch.#{Git.sh(branch)}.pushRemote")
           remote = Git.out("config --get remote.pushDefault") if remote.empty?
@@ -23,16 +21,14 @@ module GitStack
           remotes.length == 1 ? remotes.first : ""
         end
 
-        # Push `branch` to the same name on `remote`, never with a bare `--force`.
-        # Returns "" on success, else why not.
+        # Push `branch` to the same name on `remote`. Returns "" on success, else why
+        # not.
         #
         # The lease expects the SHA git-stack last pushed. A branch it never pushed is
-        # leased against the remote-tracking ref instead, with `--force-if-includes`, so
-        # a push made outside git-stack does not leave the lease failing forever -- and
-        # a ref merely refreshed by a background fetch does not count as seen.
+        # leased against the remote-tracking ref, with `--force-if-includes`: a ref
+        # merely refreshed by a background fetch does not count as seen.
         #
-        # `LC_ALL=C` because the lease failure is told apart by git's message: the exit
-        # status is only `$? == 0` under Spinel (see `Git.ok?`).
+        # `LC_ALL=C` because the lease failure is told apart by git's message.
         def run(branch, remote)
           dst = "refs/heads/#{branch}"
           pushed = Config.pushed_of(branch)

@@ -24,25 +24,20 @@ module GitStack
         `git #{subcmd} 2>/dev/null`.strip
       end
 
-      # `out`, but dying instead of answering when git fails: for the branch list, which
-      # every traversal trusts. A partial or empty list is a wrong answer, not a smaller
-      # one: each branch it misses reads as deleted, and `sync` would reparent healthy
-      # branches onto trunk.
+      # `out`, but dying when git fails. For the branch list: a branch missing from it
+      # reads as deleted, and `sync` would reparent healthy branches onto trunk.
       #
       # Not for `git config --get-regexp`, whose non-zero exit also means "nothing
-      # matched": the two cannot be told apart, as only `$? == 0` reads the same under
-      # CRuby and Spinel.
+      # matched".
       def out!(subcmd)
         out = `git #{subcmd} 2>/dev/null`
         Output.die("scan failed: git #{subcmd}") unless $? == 0
         out.strip
       end
 
-      # `git <subcmd>`'s own words when it fails, or "" on success. Never "" on
-      # failure: a caller tells the two apart by it.
-      #
-      # `GIT_ADVICE=0` leaves out git's hints, which `says` cannot tell by their
-      # "hint:" once git translates it.
+      # `git <subcmd>`'s own words when it fails, never ""; or "" on success.
+      # `GIT_ADVICE=0` leaves out git's hints, which `says` cannot recognise once git
+      # translates them.
       def error(subcmd)
         err = `GIT_ADVICE=0 git #{subcmd} 2>&1 >/dev/null`
         return "" if $? == 0
@@ -50,9 +45,9 @@ module GitStack
         err.strip.empty? ? "git #{subcmd} failed" : err.strip
       end
 
-      # `err` from `error`, indented under a message of ours. git's hints name git
-      # commands that would sidestep the stack, so they are left out -- here for a git too
-      # old to know `GIT_ADVICE`.
+      # `err` from `error`, indented under a message of ours. Hints name git commands
+      # that would sidestep the stack; a git too old to know `GIT_ADVICE` still prints
+      # them.
       def says(err)
         lines = Rows.unpack(err).reject { it.start_with?("hint:") }
         "git says:\n#{lines.map { "    #{it}" }.join("\n")}"
@@ -63,8 +58,7 @@ module GitStack
         $? == 0
       end
 
-      # Whether `commit` is `of` or one of its ancestors. Both are quoted already, as
-      # `Branches.ref` answers.
+      # Whether `commit` is `of` or one of its ancestors. Both are quoted revs.
       def ancestor?(commit, of)
         ok?("merge-base --is-ancestor #{commit} #{of}")
       end

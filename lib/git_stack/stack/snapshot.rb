@@ -10,15 +10,12 @@ module GitStack
     class Snapshot
       attr_reader :topology
 
-      # `trunk_refs` is a `TrunkRefs`, so `tree` measures a trunk child against
-      # the same ref `restack` would replay it onto.
       def initialize(topology, trunk_refs)
         @topology = topology
         @trunk_refs = trunk_refs
         @ab = scan_ahead_behind
       end
 
-      # The full ref `branch` is measured against (see `TrunkRefs#ref_of`).
       def parent_ref_of(branch) = @trunk_refs.ref_of(@topology.parent_of(branch))
 
       # The upstream `trunk`'s children restack onto, or "" for the local branch.

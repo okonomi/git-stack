@@ -2,14 +2,12 @@
 
 module GitStack
   module Stack
-    # An anchor is the branch a worktree tool makes for a worktree: it sits on a
-    # trunk and carries no commits, and stacks grow on top of it. It is never a node
-    # of the graph -- a stack created on it records the trunk as parent -- so it is
-    # never restacked and never a PR base.
+    # An anchor is the branch a worktree tool makes for a worktree: it sits on a trunk
+    # and carries no commits, and stacks grow on top of it. It is never a node of the
+    # graph -- a stack created on it records the trunk as parent.
     #
-    # `stackAnchor` goes on every branch of the stack, not only the root: deleting a
-    # branch deletes its whole `branch.<name>` config section, and the root is the
-    # branch deleted first, once it merges.
+    # `stackAnchor` goes on every branch of the stack: deleting a branch deletes its
+    # config, and the root is deleted first, once it merges.
     class Anchors
       class << self
         def configured = Git::Config.get_all("stack.anchor")
@@ -21,8 +19,8 @@ module GitStack
           end
         end
 
-        # Unset `stackAnchor` on every branch that names `anchor`, for when the anchor
-        # stops being one. Its stacks stay, as ordinary stacks on the trunk.
+        # For when `anchor` stops being one. Its stacks stay, as ordinary stacks on the
+        # trunk.
         def release(anchor)
           AnchorMemberships.load.branches_on(anchor).each do |name|
             Git::Config.unset("branch.#{name}.stackAnchor")
@@ -30,10 +28,8 @@ module GitStack
           nil
         end
 
-        # Unregister every anchor whose branch is gone and release its stacks, saying
-        # so. Checked on every command, as `Trunks.load` checks the trunks: the
-        # worktree tool deletes the anchor without telling git-stack, and a stack left
-        # naming it would be scoped and drawn under nothing.
+        # Checked on every command: a worktree tool deletes the anchor without telling
+        # git-stack.
         def prune_vanished
           anchors = configured
           return if anchors.empty?
@@ -51,7 +47,6 @@ module GitStack
 
         def live = configured.select { Git::Branches.exist?(it) }
 
-        # Dies unless `candidate` may become a parent. An anchor is not a graph node.
         def refuse_parent!(candidate)
           return unless configured.include?(candidate)
 
@@ -59,8 +54,8 @@ module GitStack
           nil
         end
 
-        # Dies if `branch`, about to be given a parent, is an anchor: it would then be
-        # listed twice, as an anchor and as a stack branch.
+        # Given a parent, an anchor would be listed twice, as an anchor and as a stack
+        # branch.
         def refuse_child!(branch, action)
           return unless configured.include?(branch)
 

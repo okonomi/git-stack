@@ -2,31 +2,24 @@
 
 module GitStack
   class Git
-    # Every write to git config, and reading a key that holds several values. Other
-    # reads go through `Git.out`: only a write needs the lock.
+    # Every write to git config, which may have to wait for a lock, and reading a key
+    # that holds several values.
     #
-    # Each write is false when git fails for any reason but the lock -- unsetting an
-    # absent key is one, and callers ignore it.
+    # A write is false when git fails for another reason, such as unsetting an absent
+    # key, which callers ignore.
     class Config
-      # How often a write retries a lock another git holds, and the pause between
-      # tries. Not left to git: a held config lock fails at once, with no timeout
-      # setting like refs' `core.filesRefLockTimeout`, so two worktrees restacking
-      # together would fail whichever wrote second.
+      # git fails at once on a held config lock, with no timeout setting like refs'
+      # `core.filesRefLockTimeout`, so two worktrees restacking together would clash.
       LOCK_TRIES = 20
       LOCK_PAUSE = 0.05
       private_constant :LOCK_TRIES, :LOCK_PAUSE
 
       class << self
-        # The values of a key that holds several, in config order.
+        # `map`/`reject` rather than filling a fresh `[]` from a block, here and
+        # wherever git-stack filters a `split`: that widens to `Array[untyped]` under
+        # Spinel.
         #
-        # `map`/`reject` rather than an `each`/`<<` accumulator, here and wherever
-        # git-stack filters a `split`: a fresh `[]` fed from a block widens to
-        # `Array[untyped]`. Spinel resolves these array methods only on a concrete
-        # receiver, so a chain must start at something typed (a `split`, `keys`, or a
-        # pinned parameter).
-        #
-        # `uniq` because a hand-written `config --add` can list a value twice, which
-        # validating a command's input cannot prevent (#83).
+        # `uniq` because a hand-written `config --add` can list a value twice (#83).
         def get_all(key)
           Git.out("config --get-all #{Git.sh(key)}").split("\n").map(&:strip).reject(&:empty?).uniq
         end
@@ -51,13 +44,10 @@ module GitStack
 
         private
 
-        # A lock still held after every try is a leftover from a killed git, which
-        # waiting cannot fix. It is never removed here: it may yet belong to a live
-        # write. Nor is `core.lockfilePid` asked for its owner: git writes no PID file
-        # for the config lock.
+        # A lock still held after every try is a leftover from a killed git. It is left
+        # for the user to remove, as it may yet belong to a live write.
         #
-        # The failure is told apart by git's message, hence `LC_ALL=C`: the exit status
-        # is only `$? == 0` under Spinel (see `Git.ok?`), and the message is translated.
+        # `LC_ALL=C` because the failure is told apart by git's message.
         def write(args)
           LOCK_TRIES.times do |tries|
             sleep(LOCK_PAUSE) if tries > 0
@@ -65,8 +55,8 @@ module GitStack
             return true if $? == 0
             return false unless err.include?("could not lock config file")
 
-            # Any other reason (a read-only `.git`, as under a sandbox) leaves no lock to
-            # wait for, and naming one would send the user after a file that is not there.
+            # No lock to wait for, as with a read-only `.git`: naming one would send the
+            # user after a file that is not there.
             Output.die("cannot write git config: #{err.strip.delete_prefix("error: ")}") unless err.include?("File exists")
           end
           lock = "#{Git.out("rev-parse --path-format=absolute --git-common-dir")}/config.lock"

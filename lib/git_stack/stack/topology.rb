@@ -2,12 +2,12 @@
 
 module GitStack
   module Stack
-    # The in-memory topology of the stack forest: recorded parents, and the children
-    # index inverted from them.
+    # The stack forest in memory: recorded parents, and the children index inverted from
+    # them.
     #
-    # Broader than a valid tree on purpose. Config may hold a parent whose ref was
-    # deleted, an untracked parent, or a hand-written cycle, and `tree` has to show
-    # them for `sync`/`drop` to repair. New edges go through `validate_new_parent!`.
+    # Broader than a valid tree on purpose. Config may hold a deleted parent, an
+    # untracked one, or a hand-written cycle, and `tree` has to show them for
+    # `sync`/`drop` to repair.
     #
     #   @parents   branch -> recorded parent           (config scan, trunks dropped)
     #   @branches  the set of existing local branches
@@ -30,17 +30,10 @@ module GitStack
         @children = {}
       end
 
-      # Parse a `Config.scan_parents` string into the indexes. git lowercases the
-      # variable name, hence `stackparent`.
-      #
       # Three kinds of record are dropped here, so no reader has to retest them:
       #
-      #   * A trunk's parent. Old or hand-written ones exist, and honouring one would
-      #     let `restack` rebase a shared trunk onto another trunk.
-      #   * An empty or blank value, which `Config.parent_of` reads as "no parent".
-      #     Indexed, it would draw the branch as a root measured against the wrong
-      #     trunk (#73). `--get-regexp` prints the key plus one space for an empty
-      #     value, and `Git.out` strips that space on the last line only.
+      #   * A trunk's parent, or `restack` would rebase a shared trunk.
+      #   * A blank value, which `Config.parent_of` reads as "no parent" (#73).
       #   * A parent of no branch, from a hand-written `[branch ""]`.
       def load(scan)
         Rows.unpack(scan).each do |line|
@@ -62,8 +55,7 @@ module GitStack
       # `branch?`); a trunk answers false.
       def tracked?(name) = @parents.key?(name)
 
-      # Reset first: rows are appended, so a second `load` would list every child
-      # twice and `up` would see "multiple children".
+      # Reset first: rows are appended, so a second `load` would list every child twice.
       def index_children
         @children = {}
         @parents.each do |name, value|
@@ -75,8 +67,7 @@ module GitStack
       # "" when none is recorded, which is always the case for a trunk.
       def parent_of(branch) = @parents[branch] || ""
 
-      # `.to_s` is for a branch without any. It also keeps the split typed if Spinel ever
-      # widens `@children`: iterating an `unknown` is a NoMethodError in the binary.
+      # `.to_s` is for a branch without any. It also keeps the split typed under Spinel.
       def children_of(branch)
         Rows.unpack(@children[branch].to_s).sort
       end
@@ -99,7 +90,6 @@ module GitStack
         nil
       end
 
-      # Appends the subtree at `branch` to `branches`, and each one's depth to `depths`.
       # Two arrays rather than a Hash from branch to depth, which Spinel widens.
       # `visited` stops a hand-edited cycle.
       def walk_order(branch, depth, visited, branches, depths)
@@ -113,15 +103,12 @@ module GitStack
 
       def branch?(name) = @branches.include?(name)
 
-      # The roots `tree` draws besides the trunks: the top of every tracked stack the
-      # trunk walk cannot reach, because its parent was deleted or still exists but
-      # is untracked (#58).
+      # The roots `tree` draws besides the trunks: the top of every stack whose parent
+      # was deleted, or exists but is untracked (#58).
       #
-      # Each branch climbs to its root rather than being tested where it sits, so the
-      # answer does not depend on how branches sort. A root resting on a trunk is
-      # dropped: the trunk walk already draws it. The whole emitted subtree is marked
-      # covered, not just the root, because members of a cycle each climb to a
-      # different root.
+      # Each branch climbs to its root, so the answer does not depend on how branches
+      # sort. The whole subtree is marked covered, because members of a cycle each climb
+      # to a different root.
       def detached_roots
         roots = []
         covered = Set.new
@@ -137,24 +124,17 @@ module GitStack
         roots
       end
 
-      # `detached_roots` whose ref still exists, for callers that move to a root rather
-      # than draw it. A phantom would fail in `Git::Head.checkout!` with git's words,
-      # and `Trunks#containing` would hand it to the primary trunk. A named query rather
-      # than a filter at each caller, so the next caller cannot forget it (#85).
+      # For callers that check a root out rather than draw it: config can outlive its
+      # ref (#85).
       def live_detached_roots = detached_roots.select { branch?(it) }
 
       # Every existing branch whose recorded parent's ref is gone: what `sync` heals,
-      # wherever it sits in the forest (#55). A phantom (config outliving its ref) is
-      # skipped; its live children are orphans in their own right.
-      #
-      # Narrower than `detached_roots`, since a live untracked parent is not broken.
+      # wherever it sits in the forest (#55).
       def orphan_roots
         @parents.keys.sort.select { |name| branch?(name) && parent_missing?(name) }
       end
 
-      # The roots one `sync` pass replays from: `root`'s stack plus every orphaned
-      # one. An orphan already inside an earlier root's subtree is dropped, so no
-      # stack is replayed twice.
+      # `root`'s stack plus every orphaned one, none of them twice.
       def rebase_roots(root)
         orphans = orphan_roots
         return [root] if orphans.empty?
@@ -180,9 +160,8 @@ module GitStack
       # a missing parent, to draw the row that says "run sync".
       def detached_root(branch) = climb_to_root(branch, require_ref: false)
 
-      # True when the recorded parent exists but is untracked. `tree` then draws this
-      # branch at trunk-child indent, so its row has to name the parent `restack`
-      # really rebases onto.
+      # `tree` draws such a branch like a trunk's child, so its row has to name the
+      # parent `restack` really rebases onto.
       def untracked_parent?(branch)
         parent = parent_of(branch)
         return false if parent.empty? || trunk?(parent) || tracked?(parent)
@@ -190,38 +169,31 @@ module GitStack
         branch?(parent)
       end
 
-      # True when the recorded parent's ref is gone. Unlike an untracked parent, not a
-      # valid edge for restack or drop.
       def parent_missing?(branch)
         parent = parent_of(branch)
         !parent.empty? && !branch?(parent)
       end
 
-      # True when a dropped branch's children cannot reconnect to its parent (none
-      # recorded, or its ref is gone), so a trunk has to stand in. Callers ask before
-      # paying for `Trunks#containing`.
+      # True when a dropped branch's children cannot reconnect to its parent, so a trunk
+      # has to stand in. Asked before paying for `Trunks#containing`.
       def reconnect_needs_trunk?(branch)
         parent = parent_of(branch)
         parent.empty? || !branch?(parent)
       end
 
-      # A live parent, tracked or not, is the exact target; otherwise `fallback_trunk`.
       def reconnect_target(branch, fallback_trunk)
         return fallback_trunk if reconnect_needs_trunk?(branch)
 
         parent_of(branch)
       end
 
-      # The root `restack`/`sync` replay from. Stops at an untracked parent, as
-      # `detached_root` does, so `restack` never names a root `tree` does not draw
-      # (#80); and at a missing parent, which is nothing to replay onto.
+      # The root `restack`/`sync` replay from: the one `tree` draws (#80), except that
+      # it stops at a missing parent, which is nothing to replay onto.
       def stack_root(branch) = climb_to_root(branch, require_ref: true)
 
-      # Walk up recorded parents and answer the last branch reached. Stops at a trunk,
-      # at no parent, at a parent outside the tracked graph, and (with `require_ref`)
-      # at a parent whose ref is gone. `seen` breaks a hand-edited cycle, which then
-      # renders as a root. It is a Hash, not a Set: Spinel's Set scans an Array on
-      # every `include?`, which makes the climb quadratic on a long chain.
+      # The last branch reached by walking up recorded parents. `seen` breaks a
+      # hand-edited cycle. It is a Hash because Spinel's Set scans an Array on every
+      # `include?`.
       def climb_to_root(branch, require_ref:)
         seen = {}
         loop do
@@ -237,8 +209,7 @@ module GitStack
         branch
       end
 
-      # True if making `new_parent` the parent of `branch` would close a cycle.
-      # `seen` is a Hash for the same reason as in `climb_to_root`.
+      # `seen` is a Hash as in `climb_to_root`.
       def would_cycle?(branch, new_parent)
         seen = {}
         cur = new_parent

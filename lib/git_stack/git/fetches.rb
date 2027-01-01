@@ -2,9 +2,8 @@
 
 module GitStack
   class Git
-    # The remotes a `sync` has fetched, and whether that worked. A `sync` fetches for
-    # the trunks' upstreams, then for each github stack, often from the same remote,
-    # and a second fetch only repeats the network round trip -- or, offline, the wait.
+    # The remotes a `sync` has fetched, and whether that worked, so that none is fetched
+    # twice.
     class Fetches
       def initialize
         # remote -> "ok"/"failed". Not booleans, which widen a Hash held in a field to
@@ -12,10 +11,9 @@ module GitStack
         @results = {}
       end
 
-      # The first fetch of the run: each remote a trunk's upstream lives on, `rows` being
-      # `Stack::TrunkRefs.rows`. A failed fetch only warns: offline, the last fetched
-      # upstream is still a better base than giving up. Remote "." is this repository,
-      # with nothing to fetch.
+      # `rows` are `Stack::TrunkRefs.rows`. A failed fetch only warns: offline, the last
+      # fetched upstream is still a better base than giving up. Remote "." is this
+      # repository.
       def fetch_trunks(rows)
         remotes = rows.map { |row| Rows.field(row, 2) }
         remotes.reject { it.empty? || it == "." }.uniq.each do |remote|
@@ -27,7 +25,6 @@ module GitStack
         nil
       end
 
-      # Fetch `remote` unless that was already tried, and say whether it worked.
       def fetch_once(remote)
         unless @results.key?(remote)
           Output.info "fetching #{Output.cyan(remote)}"

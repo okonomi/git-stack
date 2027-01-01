@@ -35,8 +35,7 @@ module GitStack
         @skipped
       end
 
-      # Drop `branch` if its pull request merged, else move it to its remote tip. Parents
-      # come first, so a parent's verdict is in before its children are reached.
+      # Drop `branch` if its pull request merged, else move it to its remote tip.
       def take_in_branch!(branch)
         parent = parent_now(branch)
         return skip!(branch, "its parent '#{parent}' was skipped") if @blocked.key?(parent)
@@ -57,8 +56,7 @@ module GitStack
         record_tip(branch, parent, tip)
       end
 
-      # `branch`'s parent once the branches dropped so far are gone, or its trunk when
-      # the recorded one no longer exists.
+      # `branch`'s parent once the branches dropped so far are gone.
       def parent_now(branch)
         parent = @topology.parent_of(branch)
         parent = @topology.trunks.containing(branch) if !@topology.trunk?(parent) && !@topology.branch?(parent)
@@ -68,8 +66,6 @@ module GitStack
         parent
       end
 
-      # Leave `branch` as it is, and with it the branches above, as `restack` does for a
-      # busy worktree.
       def skip!(branch, why)
         Output.info "warning: skipping '#{branch}': #{why}"
         @blocked[branch] = why
@@ -77,8 +73,7 @@ module GitStack
         nil
       end
 
-      # As `drop` would for a merged branch: its children reconnect to its parent. Its
-      # ref is kept.
+      # As `drop` would for a merged branch. Its ref is kept.
       def leave_stack!(branch, parent, number)
         Stack::Config.untrack!(branch)
         @moved_to[branch] = parent.to_s
@@ -104,9 +99,8 @@ module GitStack
         why
       end
 
-      # Move `branch` from `old` to `sha`, where it is checked out if it is, and
-      # return "" or why it could not. `reset --keep` there, not `--hard`: it refuses
-      # rather than discards a local change the move would touch.
+      # Returns "" or why it could not. `reset --keep`, not `--hard`: it refuses rather
+      # than discards a local change the move would touch.
       def move_ref!(branch, sha, old)
         wt = @workspace.path_of(branch)
         if wt.empty?

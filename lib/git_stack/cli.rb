@@ -1,10 +1,8 @@
 # frozen_string_literal: true
 
 module GitStack
-  # The command line: which command it names, and the start of that command.
   class Cli
-    # Every flag some command accepts (see `Commands::Command#accepts?`). Listed here as
-    # well because they are lifted out of argv before the command is known; one left out
+    # Every flag some command accepts, needed before the command is known. One left out
     # is rejected as an invalid option.
     COMMAND_FLAGS = %w[--delete --all --prune].freeze
     private_constant :COMMAND_FLAGS
@@ -64,12 +62,8 @@ module GitStack
 
     def command_flag?(arg) = COMMAND_FLAGS.include?(arg)
 
-    # Take -h/-v out of `argv`, wherever they appear, and return "help", "version" or
-    # "".
-    #
-    # `parse!` raises on an unknown flag, but passes over a bare `-` and whatever
-    # follows `--`. No branch name starts with a dash, so the leftover check refuses
-    # those too.
+    # Take -h/-v out of `argv` and return "help", "version" or "". `parse!` passes over
+    # a bare `-` and whatever follows `--`, hence the leftover check.
     def parse_global_flags(argv)
       cmd = ""
       parser = OptionParser.new

@@ -9,13 +9,11 @@ module GitStack
 
       class << self
         # The stack `branch` is in, and every orphaned stack, because `tree` prints "run
-        # sync" beside an orphan wherever it is run (#55). An untracked but live parent is
-        # not broken, so it never widens the scope.
+        # sync" beside an orphan wherever it is run (#55).
         #
-        # Run from an anchor or a stack on one, it is that anchor's stacks and only its
-        # own orphans. The orphans of other worktrees are left to them, unless `all`:
-        # their stacks may be mid-edit there, and healing them rebases branches this
-        # worktree never touched.
+        # Under an anchor, only that anchor's stacks and orphans, unless `all`: the
+        # others may be mid-edit in their worktrees, and healing them rebases branches
+        # this one never touched.
         def for_sync(topology, branch, all)
           anchor = anchor_for(branch, Anchors.live)
           return new(topology.rebase_roots(topology.stack_root(branch)), "", 0) if anchor.empty?
@@ -29,9 +27,8 @@ module GitStack
 
         private
 
-        # The anchor whose scope `sync` runs in from `branch`: the anchor itself, or the
-        # one `branch`'s stack records. "" outside any. `anchors` is `Anchors.live`, so
-        # a stack still naming an unregistered anchor is not scoped by it.
+        # The anchor `sync` runs under from `branch`, or "". `anchors` are the live
+        # ones, so a stack still naming an unregistered anchor is not scoped by it.
         def anchor_for(branch, anchors)
           return branch if anchors.include?(branch)
 

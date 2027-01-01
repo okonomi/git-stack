@@ -3,33 +3,25 @@
 module GitStack
   module Stack
     # The ref each trunk's children restack onto: its upstream with
-    # `stack.trunkUpstream` (see `upstream_enabled?`), else the local branch.
+    # `stack.trunkUpstream`, else the local branch. The upstream can be fetched from any
+    # worktree, while the local trunk is usually checked out in another one.
     #
-    # `git fetch` updates the upstream (`origin/main`) from any worktree -- unlike the
-    # local trunk, which is usually checked out in another one and refuses both `pull`
-    # and `fetch origin main:main` there. Off by default: it moves the base off a `main`
-    # the user just pulled, drops unpushed trunk commits from it, and has `sync` touch
-    # the network.
-    #
-    # `stackParent` still names the trunk branch. The upstream is resolved per run,
-    # per trunk, so a trunk without one keeps its local ref.
+    # Off by default: it moves the base off a `main` the user just pulled, drops
+    # unpushed trunk commits from it, and has `sync` touch the network.
     class TrunkRefs
       class << self
         def load(trunks)
           from_rows(rows(trunks.names))
         end
 
-        # From what `TrunkRefs.rows` returned, for `Commands::Sync`, which fetches between
-        # the two.
+        # For `Commands::Sync`, which fetches between `rows` and this.
         def from_rows(rows) = new(present_upstreams(rows))
 
-        # `stack.trunkUpstream` as a boolean. A value git cannot read as one dies rather
-        # than reading as false, which would silently restack onto the stale local trunk.
+        # A value git cannot read as a boolean dies rather than reading as false, which
+        # would silently restack onto the stale local trunk.
         #
-        # Unset, it follows `stack.defaultSync`: a github stack is merged into the trunk
-        # as GitHub sees it, and the stale local trunk would count GitHub's own merges
-        # as the stack's commits. `mode github` writes it outright (see
-        # `Github.follow_trunk_upstream`).
+        # Unset, it follows `stack.defaultSync`: against a stale local trunk, GitHub's
+        # own merges would count as the stack's commits.
         def upstream_enabled?
           raw = Git.out("config --get stack.trunkUpstream")
           return Git.out("config --get stack.defaultSync") == "github" if raw.empty?
@@ -39,14 +31,10 @@ module GitStack
           value == "true"
         end
 
-        # The rows of `upstream_rows`, or none unless `stack.trunkUpstream` is on.
         def rows(trunks) = upstream_enabled? ? upstream_rows(trunks) : []
 
-        # "<trunk>\t<upstream ref>\t<remote>" for every trunk with an upstream.
-        #
-        # `for-each-ref`'s `%(upstream)`, not `<trunk>@{upstream}`: that is a rev, so a
-        # tag named after the trunk makes it ambiguous (#96), and `refs/heads/main@{u}`
-        # is not accepted either.
+        # "<trunk>\t<upstream ref>\t<remote>" for every trunk with an upstream. Not
+        # `<trunk>@{upstream}`, which a tag named after the trunk makes ambiguous (#96).
         def upstream_rows(trunks)
           refs = trunks.map { " #{Git::Branches.ref(it)}" }.join
           out = Git.out("for-each-ref --format='%(refname)%09%(upstream)%09%(upstream:remotename)'#{refs}")
@@ -59,10 +47,9 @@ module GitStack
 
         private
 
-        # trunk -> upstream ref. A trunk whose upstream is not there (never fetched, or
-        # deleted on the remote) keeps its local ref, and says so. A method of its
-        # own because a `{}` filled and passed to `new` in one body widens to untyped under
-        # Spinel.
+        # trunk -> upstream ref. A trunk whose upstream was never fetched, or is gone,
+        # keeps its local ref. Apart from `from_rows` because a `{}` filled and passed
+        # to `new` in one body widens to untyped under Spinel.
         def present_upstreams(rows)
           upstreams = {}
           rows.each do |row|
@@ -85,8 +72,7 @@ module GitStack
       # The upstream `trunk`'s children restack onto, or "" for the local branch.
       def upstream_of(trunk) = @upstreams[trunk] || ""
 
-      # The full ref a child of `parent` is restacked onto and measured against. Only a
-      # trunk has an upstream here; any other parent is its own branch.
+      # The full ref a child of `parent` is restacked onto and measured against.
       def ref_of(parent)
         up = upstream_of(parent)
         up.empty? ? "refs/heads/#{parent}" : up
