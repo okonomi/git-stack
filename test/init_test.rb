@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 # init: detecting the trunk, and validating the trunks it is handed.
-# See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 
 require_relative "support/helper"
 
@@ -10,9 +9,8 @@ new_repo
 run("init")
 show("stack.trunk", "git config --get stack.trunk")
 
-# From here on, `origin/HEAD` points at a remote-tracking ref directly rather
-# than a clone: detection reads only that symref, and a real remote would put a
-# second repo's path into the snapshot.
+# From here on, `origin/HEAD` is set by hand: detection reads only that symref, and a
+# real remote would put a second repo's path into the snapshot.
 
 section "init prefers the remote's default branch over main"
 new_repo
@@ -29,8 +27,8 @@ setup("git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/gone")
 run("init")
 show("stack.trunk", "git config --get stack.trunk")
 
-# Nothing looks wrong when this breaks: the remote's answer is discarded and
-# detection falls through to main, as if there were no `origin/HEAD` at all.
+# Silent when broken: detection falls through to main, as if there were no
+# `origin/HEAD`.
 section "init reads the remote's default branch past a local branch named origin/<name>"
 new_repo
 setup("git branch develop main")
@@ -59,7 +57,6 @@ section "init rejects a non-existent trunk"
 new_repo
 run("init nope")
 
-# A failed `init` writes nothing; the second show is the list surviving (#83).
 section "init rejects a duplicate trunk name"
 new_repo
 setup("git branch develop main")

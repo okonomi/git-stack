@@ -2,27 +2,18 @@
 #
 # Runtime snapshot test for the COMPILED git-stack binary.
 #
-# `spin test` compiles the test harness, but the harness still runs
-# `ruby bin/git-stack.rb`, so the shipped binary is never executed there. A method
-# the Spinel runtime cannot dispatch compiles, passes both snapshots, and dies
-# only on the real binary -- which is what this script runs. It adds to
-# test/*_test.rb rather than replacing it.
+# Neither `spin test`'s harness nor CRuby runs it, and a method the Spinel runtime
+# cannot dispatch compiles, passes both, and dies only here. So each section drives
+# shapes built at run time: lists from `select`/`concat`/`map`, Hashes filled from
+# git's output, text read back from a backtick.
 #
-# The multi-sibling fixture reaches the `.sort` calls in
-# `Stack::Topology#children_of` / `#walk_order`, which Spinel dispatches only on a
-# concrete `Array[String]`. The chunked-scan fixture further down is the only one
-# reaching a second ahead/behind batch, where a widened `each_slice` receiver would
-# segfault `tree`.
-#
-# `version` expects an unstamped build, as `spin build` makes; the Homebrew one
-# prints its Spinel ref there.
+# `version` expects an unstamped build, as `spin build` makes.
 #
 #     spin build
 #     test/binary_test.sh | diff -u test/binary_test.sh.expected -   # check
 #     test/binary_test.sh > test/binary_test.sh.expected             # regen
 #
-# GIT_STACK overrides the binary (default: build/bin/git-stack). Needs only a
-# POSIX-ish shell and git.
+# GIT_STACK overrides the binary (default: build/bin/git-stack).
 
 set -u
 
@@ -39,7 +30,6 @@ real=""
 
 section() { printf '\n### %s\n' "$1"; }
 
-# git-stack, run inside the fixture with colour disabled, transcript recorded.
 run() {
   printf '$ git stack %s\n' "$*"
   local out rc
@@ -49,8 +39,7 @@ run() {
   printf '[exit %d]\n' "$rc"
 }
 
-# git-stack, transcript filtered to the lines containing $1. For the large-repo
-# fixture, whose padding rows would otherwise bury the handful that matter.
+# For the large-repo fixture, whose padding rows would bury the handful that matter.
 run_grep() {
   local pat="$1"
   shift
@@ -62,7 +51,6 @@ run_grep() {
   printf '[exit %d]\n' "$rc"
 }
 
-# git-stack, run quietly to build up state a later command reveals.
 gsq() { (cd "$repo" && NO_COLOR=1 "$GIT_STACK" "$@") >/dev/null 2>&1; }
 
 # Deterministic repository state, one labelled line.
@@ -107,7 +95,6 @@ gsq create feat-b1; commit b1.txt b1a
 git_q checkout -q feat-a
 gsq create feat-c;  commit c.txt  c1
 
-# Orphan chain: feat-x-child stacked on feat-x, then feat-x merged + deleted.
 git_q checkout -q main
 gsq create feat-x;       commit x.txt  x1
 gsq create feat-x-child; commit xc.txt xc1
@@ -120,10 +107,8 @@ git_q branch -d feat-x
 section "tree renders siblings, nesting, and the orphan"
 run tree
 
-# `Commands::Up` builds the trunk's list at run time (`select`/`concat`), and
-# reads it with `include?` / `length` / `[0]` -- a shape only the
-# shipped binary can prove. Ambiguous on purpose: what matters is that
-# `feat-x-child`, the orphan `tree` just drew, is offered at all.
+# Ambiguous on purpose: what matters is that `feat-x-child`, the orphan `tree` just
+# drew, is offered at all.
 section "up from the trunk offers the orphan's root alongside feat-a (issue #85)"
 run up
 
@@ -131,18 +116,16 @@ section "parent reports the recorded parent"
 git_q checkout -q feat-b
 run parent
 
-# Failing commands, for the exit STATUS: scripts read it, and only the binary shows
-# whether Spinel compiled `would_cycle?`'s `return` out of `loop` so that a later
-# `exit` keeps its status. Miscompiled, a rejected cycle exits 0. Every rejection
-# dies before writing, so the fixture carries on unchanged.
+# For the exit STATUS: miscompiled, the `return` out of `would_cycle?`'s `loop` makes
+# a rejected cycle exit 0. Every rejection dies before writing, so the fixture carries
+# on unchanged.
 section "parent/track reject a cycle, a self-parent, and a missing branch"
 run parent feat-b1        # downstream of feat-b -> cycle
 run track feat-b1         # same cycle, reached through track
 run parent feat-b
 run parent no-such-branch
 
-# `Commands::Up`'s only bare `exit 1` outside `die`, straight after a block --
-# another place where a miscompiled block would lose the exit status.
+# A bare `exit 1` straight after a block, which could lose its status the same way.
 section "up with multiple children exits non-zero"
 git_q checkout -q feat-a
 run up
@@ -161,8 +144,7 @@ run sync
 run tree
 show "feat-x-child parent" "config --get branch.feat-x-child.stackParent"
 
-# The other readers of that run-time list: `[0]` (a lone child is checked out
-# without a menu) and `include?` (`up <name>`).
+# `[0]` (a lone child is checked out without a menu) and `include?` (`up <name>`).
 section "up <name> and a lone child both index the run-time-built list (issue #85)"
 new_repo
 gsq create base-a; commit a.txt a1
@@ -170,19 +152,16 @@ gsq create base-b; commit b.txt b1
 git_q checkout -q base-a
 gsq untrack
 git_q checkout -q main
-# main's only candidate is base-b, a detached root, so `up` takes children[0].
 run up
 show "HEAD after the lone child's [0] checkout" "branch --show-current"
 git_q checkout -q main
 gsq create trunk-child; commit tc.txt tc1
 git_q checkout -q main
-# Two candidates now; naming one goes through include?.
 run up base-b
 show "HEAD after the named include? checkout" "branch --show-current"
 
-# stackBase end to end on the compiled binary: a plain rebase would re-apply
-# feature-a's squashed commits and conflict. Two commits, because a one-commit
-# squash matches its patch-id and a plain rebase would drop it too.
+# Two commits, because a one-commit squash matches its patch-id and a plain rebase
+# would drop it too.
 section "sync recovers a branch whose parent was squash-merged and deleted"
 new_repo
 gsq create feature-a; commit a.txt a1
@@ -204,14 +183,12 @@ else
   printf 'feature-b stackBase == main tip: no\n'
 fi
 
-# The two scans that grow with the repo, past 4 KB. If a Spinel backtick kept only
-# the first ~4 KB, without error, every branch past the cut would read as deleted:
-# `tree` would draw live parents as missing, and `sync` would reparent healthy
-# branches onto trunk. CRuby never truncates, so only this test can catch a compiler
-# with such a cap.
+# If a Spinel backtick kept only the first ~4 KB, every branch past the cut would read
+# as deleted, and `sync` would reparent healthy branches onto trunk. CRuby never
+# truncates.
 #
-# The padding is long-named and tracked so both scans overflow, and the stack
-# under test sorts last (`zzz-`), since truncation drops the tail.
+# The padding is long-named and tracked so both scans overflow, and the stack under
+# test sorts last (`zzz-`), since truncation drops the tail.
 section "a stack past the 4 KB scan boundary renders and syncs intact"
 new_repo
 pad="aaa-padding-branch-with-a-deliberately-long-name-to-fill-the-scan-buffer"
@@ -226,7 +203,6 @@ git_q config branch.zzz-stack-bottom.stackParent main
 git_q branch zzz-stack-top
 git_q config branch.zzz-stack-top.stackParent zzz-stack-bottom
 
-# Big enough to matter, without pinning a byte count a rename would break.
 over_cap() { # over_cap <label> <bytes>
   if [ "$2" -gt 4095 ]; then
     printf '%s exceeds the 4 KB backtick cap: yes\n' "$1"
@@ -239,8 +215,7 @@ over_cap "branch-list scan" \
 over_cap "stack-config scan" \
   "$(git -C "$repo" config --get-regexp '^branch\..*\.stackparent$' | wc -c | tr -d ' ')"
 
-# Nested under the trunk, no "parent missing", no duplicate rows. The count is
-# separate because a grep transcript alone would not pin the duplication down.
+# The count is separate because a grep transcript alone would not pin duplicates down.
 run_grep zzz tree
 printf 'zzz rows in tree (expect 2): %s\n' \
   "$(cd "$repo" && NO_COLOR=1 "$GIT_STACK" tree 2>&1 | grep -c zzz)"
@@ -251,9 +226,8 @@ run sync
 show "zzz-stack-top parent after sync" "config --get branch.zzz-stack-top.stackParent"
 show "zzz-stack-bottom parent after sync" "config --get branch.zzz-stack-bottom.stackParent"
 
-# Only the branch list overflows here; the config dump stays small and accurate.
-# The stack then reads as tracked but orphaned -- the shape where `sync`
-# destroys the recorded parent.
+# Only the branch list overflows here. The stack then reads as tracked but orphaned --
+# the shape where `sync` destroys the recorded parent.
 section "an orphan-looking stack past the branch-list cap is not 'healed' away"
 new_repo
 i=0
@@ -282,6 +256,7 @@ show "zzz-stack-top parent after sync" "config --get branch.zzz-stack-top.stackP
 # More branches than one Git::AheadBehind::CHUNK, so `tree` reads a second batch whose
 # first rows rest on parents from the first. Each branch is one commit above its
 # parent, so reading any other parent's column shows as a count other than 1.
+#
 # Built with plumbing: 130 `create`s would dominate the script's run time.
 section "tree reads ahead/behind across batches of the chunked scan"
 new_repo
@@ -302,9 +277,7 @@ chain_rows() { # chain_rows <grep pattern>
 printf 'chain rows in tree (expect 130): %s\n' "$(chain_rows .)"
 printf 'chain rows at exactly 1 commit (expect 130): %s\n' "$(chain_rows '(1 commit(s))$')"
 
-# `plant` hands `Stack::Trunks.save` a run-time concatenation and `fell` a `reject`
-# result, array shapes only the shipped binary can prove. The last `fell`
-# empties the list, covering the path that unsets the key.
+# The last `fell` empties the list, covering the path that unsets the key.
 section "plant and fell edit the trunk list on the compiled binary"
 new_repo
 git_q branch develop
@@ -320,15 +293,11 @@ run plant develop
 run fell main release develop
 show "stack.trunk (unset)" "config --get-all stack.trunk"
 
-# The "built with" line is gated on a constant only the compiled binary has, so
-# CRuby's snapshots cannot tell when it goes missing.
+# Only the compiled binary prints the "built with" line.
 section "version names the compiler on the compiled binary"
 run version
 
-# The worktree map is a Hash built from `worktree list`, and the busy check a
-# `find` over Git::Worktrees::IN_PROGRESS_MARKERS: run-time shapes the snapshot tests only see
-# under CRuby. feat-b is rebased inside its worktree, and feat-c, held by a
-# dirty one, is skipped.
+# feat-b is rebased inside its worktree, and feat-c, held by a dirty one, is skipped.
 section "restack rewrites a branch in another worktree and skips a dirty one"
 new_repo
 gsq create feat-a; commit a.txt a1
@@ -354,9 +323,6 @@ run create feat-a
 wait
 show "feat-a parent" "config --get branch.feat-a.stackParent"
 
-# `stack.trunkUpstream`: the trunk -> upstream Hash from `for-each-ref`, and the
-# batched `%(ahead-behind:)` scan given a remote-tracking ref as a base -- both
-# only exercised under CRuby in the snapshot tests. `sync` fetches first.
 section "sync follows the trunk's upstream when stack.trunkUpstream is set"
 new_repo
 git init -q --bare -b main "$repo-origin.git"
@@ -373,9 +339,6 @@ run sync
 show "feat-a behind origin/main" "rev-list --count feat-a..origin/main"
 show "main behind origin/main (untouched)" "rev-list --count main..origin/main"
 
-# Anchors: the branch -> anchor Hash in `Stack::AnchorMemberships`, the `select`s
-# that pick each anchor's stacks for `tree` and `up`, and `follow_anchor`'s
-# `update-ref` -- reached only under CRuby in the snapshot tests.
 section "anchors: tree, up from an anchor, and sync moving the anchor up"
 new_repo
 git_q branch wt-x
@@ -393,9 +356,6 @@ run sync
 show "wt-x behind main" "rev-list --count wt-x..main"
 show "fix-c behind main" "rev-list --count fix-c..main"
 
-# `submit`: the push's exit status and message read back from a backtick, and
-# the per-branch remotes held in a parallel array -- reached only under CRuby in
-# the snapshot tests.
 section "submit pushes the stack, then refuses a lease someone else broke"
 new_repo
 git init -q --bare -b main "$repo-origin.git"
@@ -412,8 +372,6 @@ git_q checkout -q feat-b; commit b2.txt b2
 run submit
 show "feat-b behind origin/feat-b" "rev-list --count feat-b..origin/feat-b"
 
-# `mode`: GIT_STACK_GH read through `ENV`, the linear check's `find`, and the
-# `[github]` tag on a root row -- reached only under CRuby in the snapshot tests.
 section "mode github on a linear stack, and tree tagging its root"
 new_repo
 git init -q --bare -b main "$repo-origin.git"
@@ -426,10 +384,7 @@ run mode
 run tree
 unset GIT_STACK_GH
 
-# github `submit` and `mode`'s registration: `gh api`'s output read back from a
-# backtick, the pull request numbers built by `map` over calls that shell out,
-# and `index` on the registration's run -- reached only under CRuby in the
-# snapshot tests. test/support/fake-gh stands in for gh.
+# test/support/fake-gh stands in for gh.
 section "github mode: submit opens and stacks pull requests, mode registers them"
 new_repo
 git init -q --bare -b main "$repo-origin.git"
@@ -445,10 +400,6 @@ run submit
 "$GIT_STACK_GH" --fake state
 unset GIT_STACK_GH FAKE_GH
 
-# github `merge` and `sync`: the merge-async status read back through `--jq`,
-# and `sync` taking in GitHub's merge -- the dropped-branch Hash walked with
-# `while`, `reset`/`update-ref` of a rewritten branch -- reached only under
-# CRuby in the snapshot tests.
 section "github mode: merge, then sync takes in GitHub's merge and rebase"
 new_repo
 git init -q --bare -b main "$repo-origin.git"
@@ -471,8 +422,6 @@ show "feat-a parent (dropped)" "config --get branch.feat-a.stackParent"
 show "feat-b behind origin/feat-b" "rev-list --count feat-b..origin/feat-b"
 unset GIT_STACK_GH FAKE_GH
 
-# `create <name> [parent]`: `args[1]` and the start ref picked between two
-# sources -- reached only under CRuby in the snapshot tests.
 section "create on a named trunk starts from its upstream"
 new_repo
 git init -q --bare -b main "$repo-origin.git"
@@ -487,9 +436,6 @@ run create feat-b feat-a
 show "feat-b commits above local main" "rev-list --count main..feat-b"
 run tree
 
-# `Git.error`'s stderr read back from a backtick, `Git.says`'s `reject`/`map` over
-# it, and the uncommitted-change check's walk -- reached only under CRuby in the
-# snapshot tests.
 section "git's reason is shown, and uncommitted changes stop a restack"
 new_repo
 git_q branch topic
@@ -502,9 +448,6 @@ printf 'dirty\n' > "$repo/b.txt"
 run restack
 show "feat-a behind main" "rev-list --count feat-a..main"
 
-# The stop at a conflict and the re-run after it: the index read between two git
-# calls, and `home` carried through the walk -- reached only under CRuby in the
-# snapshot tests.
 section "restack stops at a conflict, and a re-run finishes the stack"
 new_repo
 gsq create feat-a; commit shared.txt from-a
@@ -520,9 +463,6 @@ git_q checkout -q feat-b
 run restack
 show "feat-b behind main" "rev-list --count feat-b..main"
 
-# The landed-branch tests, each a scan compared in memory, and the Hashes handed
-# from detection to the reparenting and to the prune -- reached only under CRuby in
-# the snapshot tests.
 section "sync drops merged branches, and --prune deletes them"
 new_repo
 commit f.txt f0
@@ -538,8 +478,7 @@ show "HEAD" "branch --show-current"
 show "feat-c parent" "config --get branch.feat-c.stackParent"
 show "feat-c above main" "rev-list --count main..feat-c"
 
-# The topology's arrays read while the config under them is rewritten -- reached
-# only under CRuby in the snapshot tests.
+# The config under the topology's arrays is rewritten while they are read.
 section "anchor adopts the stacks already grown on a standby branch"
 new_repo
 gsq create x-main

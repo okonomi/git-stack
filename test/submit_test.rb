@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 # submit: pushing the current stack, guarded by --force-with-lease.
-# See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 #
 # The remote is a bare repository beside the scenario's repo, and a second clone
 # of it plays the teammate who pushes to the same branches.

@@ -2,7 +2,6 @@
 
 # Branches whose work is already in the trunk: `sync` drops them from the stack
 # instead of replaying them, and `drop` keeps their children's bases.
-# See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 
 require_relative "support/helper"
 

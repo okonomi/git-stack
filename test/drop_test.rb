@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 # drop: splicing a branch out and reconnecting its children.
-# See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 
 require_relative "support/helper"
 
@@ -10,8 +9,7 @@ new_repo
 setup("git branch develop main")
 gsq("init main develop")
 setup("git checkout -q develop"); commit("d.txt", "d1")
-# feat-a is created with plain git, so it records no parent and `drop` has to
-# read the trunk it rests on out of history
+# plain git, so `drop` has to read feat-a's trunk out of history
 setup("git checkout -q -b feat-a"); commit("a.txt", "a1")
 gsq("create feat-b"); commit("b.txt", "b1")
 setup("git checkout -q develop")
@@ -24,7 +22,7 @@ new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
 gsq("create feat-b"); commit("b.txt", "b1")
 gsq("create feat-c"); commit("c.txt", "c1")
-# drop from trunk so HEAD is not one of the branches being spliced/restacked
+# from trunk, so HEAD is not one of the branches moved
 setup("git checkout -q main")
 run("drop feat-a")
 show("feat-a stackParent (untracked)", "git config --get branch.feat-a.stackParent")
@@ -71,8 +69,7 @@ new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
 gsq("create feat-b"); commit("b.txt", "b1")
 gsq("create feat-c"); commit("c.txt", "c1")
-# feat-b's recorded parent is deleted behind git-stack's back, so the name it
-# reads back is dead -- non-empty, but no branch to reconnect feat-c onto
+# feat-b's parent is now a dead name: non-empty, but no branch to reconnect to
 setup("git checkout -q main")
 setup("git branch -D feat-a")
 run("drop feat-b")

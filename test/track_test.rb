@@ -1,12 +1,10 @@
 # frozen_string_literal: true
 
-# create / track / untrack / parent: the commands that write the stack metadata, and the edges they refuse.
-# See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
+# create / track / untrack / parent: the commands that write the stack metadata, and
+# the edges they refuse.
 
 require_relative "support/helper"
 
-# With no parent to follow, the trunk comes from the branch's history, not the
-# primary (#73).
 section "track with no argument picks the trunk the branch rests on"
 new_repo
 setup("git branch develop main")
@@ -15,7 +13,6 @@ setup("git checkout -q develop"); commit("d.txt", "d1")
 setup("git checkout -q -b feat-d"); commit("x.txt", "x1")
 run("track")
 show("feat-d stackParent", "git config --get branch.feat-d.stackParent")
-# a branch off the primary trunk still tracks onto it
 setup("git checkout -q main")
 setup("git checkout -q -b feat-m"); commit("m.txt", "m1")
 run("track")

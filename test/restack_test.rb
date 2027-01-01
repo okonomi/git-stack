@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 # restack: replaying descendants onto an updated parent, and what it declines to touch.
-# See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 
 require_relative "support/helper"
 
@@ -9,7 +8,6 @@ section "restack replays descendants onto the updated parent"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
 gsq("create feat-b"); commit("b.txt", "b1")
-# add a new commit on feat-a, leaving feat-b behind
 setup("git checkout -q feat-a")
 commit("a2.txt", "a2")
 setup("git checkout -q feat-b")
@@ -24,7 +22,6 @@ gsq("create feat-a")
 setup("echo from-a > shared.txt && git add shared.txt && git commit -qm a-shared")
 gsq("create feat-b")
 setup("echo from-b > shared.txt && git add shared.txt && git commit -qm b-shared")
-# create a conflicting change on feat-a
 setup("git checkout -q feat-a")
 setup("echo changed-a > shared.txt && git add shared.txt && git commit -qm a-conflict")
 setup("git checkout -q feat-b")
@@ -43,7 +40,6 @@ new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
 gsq("create feat-b"); commit("b.txt", "b1")
 setup("git config --unset branch.feat-b.stackBase") # simulate a pre-stackBase branch
-# advance feat-a so feat-b falls behind and a real restack happens
 setup("git checkout -q feat-a"); commit("a2.txt", "a2")
 setup("git checkout -q feat-b")
 run("restack")

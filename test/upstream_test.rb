@@ -2,7 +2,6 @@
 
 # stack.trunkUpstream: restacking a trunk's children onto the trunk's upstream,
 # and `sync` fetching it first.
-# See test/support/helper.rb for how the harness works and how to regenerate the snapshot.
 #
 # The remote is a bare repository beside the scenario's repo, and a second clone
 # of it plays the teammate who pushes to main.
