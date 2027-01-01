@@ -36,56 +36,29 @@ module GitStack
       # With `heal_orphans`, a branch whose parent is gone goes onto the trunk its own
       # history rests on. Another trunk would drop commits it was built on.
       def restack(root)
-        skipped = []
         # A Hash, not a Set: Spinel's Set scans an Array on every `include?`.
-        blocked = {}
+        skipped = {}
         @topology.order_branches(root).each do |branch|
-          parent = @topology.parent_of(branch)
-
-          if @heal_orphans && @topology.parent_missing?(branch)
-            trunk = @topology.trunks.containing(branch)
-            Output.info "'#{branch}': parent '#{parent}' no longer exists; reparenting onto trunk '#{trunk}'"
-            Output.die("failed to reparent '#{branch}'") unless Config.set_parent(branch, trunk)
-            parent = trunk
-          end
+          parent = @heal_orphans && @topology.parent_missing?(branch) ? heal!(branch) : @topology.parent_of(branch)
 
           # Pre-order, so a parent's verdict is in before its children are reached.
-          if blocked.key?(parent)
+          if skipped.key?(parent)
             Output.info "warning: skipping '#{branch}': its parent '#{parent}' was skipped"
-            blocked[branch] = true
-            skipped << branch
+            skipped[branch] = true
             next
           end
 
           next if parent.empty? || !@topology.branch?(parent)
 
           ref = @trunk_refs.ref_of(parent)
-          behind, ahead = Git::AheadBehind.of(ref, branch)
-          # `behind == 0` has nothing to move but is still re-anchored below, which
-          # back-fills a missing base. Nothing moves either, so a busy worktree
-          # holding it is no reason to skip.
-          if behind > 0
-            wt = @worktrees.holder_of(branch)
-            busy = wt.empty? ? "" : Git::Worktrees.busy_reason(wt)
-            unless busy.empty?
-              Output.info "warning: skipping '#{branch}': its worktree '#{wt}' #{busy}"
-              blocked[branch] = true
-              skipped << branch
-              next
-            end
-
-            if ahead == 0
-              # No commits of its own: fast-forward, since `--onto` would re-apply the
-              # parent's work and conflict.
-              fast_forward!(branch, ref, wt)
-            else
-              replay_onto!(branch, ref, wt)
-            end
+          if catch_up!(branch, ref)
+            # Also for a branch that did not move, which back-fills a missing base.
+            Config.record_tip_base(branch, ref)
+          else
+            skipped[branch] = true
           end
-          # Every path above ends on the parent's tip, skips, or dies.
-          Config.record_tip_base(branch, ref)
         end
-        skipped
+        skipped.keys
       end
 
       # Dies, before anything has moved, if replaying `roots` would rebase a branch in
@@ -119,6 +92,37 @@ module GitStack
       end
 
       private
+
+      # Put an orphan on a trunk, and return that trunk.
+      def heal!(branch)
+        trunk = @topology.trunks.containing(branch)
+        Output.info "'#{branch}': parent '#{@topology.parent_of(branch)}' no longer exists; reparenting onto trunk '#{trunk}'"
+        Output.die("failed to reparent '#{branch}'") unless Config.set_parent(branch, trunk)
+        trunk
+      end
+
+      # Bring `branch` onto the tip of `ref`. False, with nothing moved, if the worktree
+      # holding it cannot take a rebase.
+      def catch_up!(branch, ref)
+        behind, ahead = Git::AheadBehind.of(ref, branch)
+        return true if behind == 0
+
+        wt = @worktrees.holder_of(branch)
+        busy = wt.empty? ? "" : Git::Worktrees.busy_reason(wt)
+        unless busy.empty?
+          Output.info "warning: skipping '#{branch}': its worktree '#{wt}' #{busy}"
+          return false
+        end
+
+        if ahead == 0
+          # No commits of its own: fast-forward, since `--onto` would re-apply the
+          # parent's work and conflict.
+          fast_forward!(branch, ref, wt)
+        else
+          replay_onto!(branch, ref, wt)
+        end
+        true
+      end
 
       # `onto` is the parent's full ref, and `wt` the other worktree holding `branch`,
       # or "".

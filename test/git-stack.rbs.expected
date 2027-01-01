@@ -308,6 +308,8 @@ class GitStack::Stack::Restacker
   def initialize: (GitStack::Stack::Workspace?, heal_orphans: bool, verb: String) -> void
   def restack: (String) -> Array[String]
   def refuse_uncommitted!: (Array[String], String?) -> nil
+  private def heal!: (String) -> String?
+  private def catch_up!: (String, String) -> bool
   private def replay_onto!: (String, String, String) -> nil
   private def resolve_stack_base: (String, String) -> String
   private def fast_forward!: (String, String, String) -> nil
