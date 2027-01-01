@@ -128,13 +128,13 @@ class GitStack::Github::Intake
   @moved_to: Hash[String, String]
   def initialize: (String, GitStack::Stack::Workspace?) -> void
   def take_in!: (GitStack::Git::Fetches) -> Array[String]
-  def take_in_branch!: (String) -> nil
-  def parent_now: (String) -> String?
-  def skip!: (String, String) -> nil
-  def leave_stack!: (String, String?, String?) -> nil
-  def follow_remote!: (String, String) -> String
-  def move_ref!: (String, String, String) -> String
-  def record_tip: (String, String?, String) -> nil
+  private def take_in_branch!: (String) -> nil
+  private def parent_now: (String) -> String?
+  private def skip!: (String, String) -> nil
+  private def leave_stack!: (String, String?, String?) -> nil
+  private def follow_remote!: (String, String) -> String
+  private def move_ref!: (String, String, String) -> String
+  private def record_tip: (String, String?, String) -> nil
 end
 
 module GitStack::Stack
@@ -238,29 +238,29 @@ class GitStack::Stack::Topology
   def load: (String) -> nil
   def trunk?: (String?) -> bool
   def tracked?: (String?) -> bool
-  def index_children: () -> nil
   def parent_of: (String?) -> String
   def children_of: (String?) -> Array[String]
   def tracked_branches: () -> Array[String]
   def order_branches: (String) -> Array[String]
   def each_preorder: (String) ?{ (String, Integer) -> untyped } -> nil
-  def walk_order: (String, Integer, Set, Array[String], Array[Integer]) -> nil
   def branch?: (String?) -> bool
   def detached_roots: () -> Array[String]
   def live_detached_roots: () -> Array[String]
   def orphan_roots: () -> Array[String]
   def rebase_roots: (String) -> Array[String]
   def with_roots: (Array[String], Array[String]) -> Array[String]
-  def detached_root: (String) -> String
   def untracked_parent?: (String) -> bool
   def parent_missing?: (String) -> bool
   def reconnect_needs_trunk?: (String) -> bool
   def reconnect_target: (String, String?) -> String?
   def stack_root: (String) -> String
-  def climb_to_root: (String, require_ref: bool) -> String
-  def would_cycle?: (String, String?) -> bool
   def validate_new_parent!: (String, String?, String) -> nil
   def refuse_github_fork!: (String?, String) -> nil
+  private def index_children: () -> nil
+  private def walk_order: (String, Integer, Set, Array[String], Array[Integer]) -> nil
+  private def detached_root: (String) -> String
+  private def climb_to_root: (String, require_ref: bool) -> String
+  private def would_cycle?: (String, String?) -> bool
   def self.from_scan: (Set, GitStack::Stack::Trunks, String) -> GitStack::Stack::Topology
 end
 
@@ -273,7 +273,7 @@ class GitStack::Stack::Snapshot
   def parent_ref_of: (String) -> String
   def upstream_of: (String) -> String
   def ahead_behind_of: (String) -> Array[Integer]
-  def scan_ahead_behind: () -> Hash[String, String]
+  private def scan_ahead_behind: () -> Hash[String, String]
 end
 
 class GitStack::Stack::Repository
@@ -300,9 +300,9 @@ class GitStack::Stack::MergedBranches
   @trunk_refs: GitStack::Stack::TrunkRefs
   def initialize: (GitStack::Stack::Workspace?) -> void
   def landed: (Array[String]) -> Hash[String, String]
-  def landing_trunk: (String) -> String?
   def drop!: (Array[String]) -> Hash[String, String]
   def note_finished: (Array[String]) -> nil
+  private def landing_trunk: (String) -> String?
   private def landed_part: (String, String) -> String
   private def own_base: (String, String) -> String
 end
@@ -346,7 +346,6 @@ class GitStack::Commands::Command
   def accepts?: (String) -> bool
   def needs_repo?: () -> bool
   def start: (String?, Array[String]?) -> nil
-  def check_args!: (String?, Array[String]?) -> nil
   def info: (String?) -> nil
   def die: (String) -> nil
   def bold: (String?) -> String?
@@ -354,6 +353,7 @@ class GitStack::Commands::Command
   def cyan: (String?) -> String?
   def yellow: (String) -> String?
   def dim: (String) -> String?
+  private def check_args!: (String?, Array[String]?) -> nil
 end
 
 class GitStack::Commands::Init < GitStack::Commands::Command

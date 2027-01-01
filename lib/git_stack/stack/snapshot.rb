@@ -33,6 +33,8 @@ module GitStack
         fields.map(&:to_i)
       end
 
+      private
+
       def scan_ahead_behind
         measured = @topology.tracked_branches.select do |name|
           @topology.branch?(name) && @topology.branch?(@topology.parent_of(name))
