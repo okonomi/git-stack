@@ -416,6 +416,7 @@ class GitStack::Stack::Restacker
   @home: String
   @heal_orphans: bool
   @verb: String
+  @maintained: bool
   @counts: Hash[String, String]
   @tips: Hash[String, String]
   def initialize: (GitStack::Stack::Workspace?, Array[String], heal_orphans: bool, verb: String) -> void
@@ -427,6 +428,7 @@ class GitStack::Stack::Restacker
   private def heal!: (String) -> String?
   private def catch_up!: (String, String) -> String
   private def replay_onto!: (String, String, String, String, GitStack::Git::RebaseCheck) -> nil
+  private def without_maintenance: () -> String
   private def resolve_stack_base: (String, String, String, GitStack::Git::RebaseCheck) -> String
   private def fast_forward!: (String, String, String) -> nil
   def self.report_skipped!: (Array[String], String) -> nil
