@@ -32,7 +32,7 @@ spinel --emit-rbs bin/git-stack.rb --output=/tmp/emitted.rbs && diff -u test/git
 
 Code that compiles and runs may still be unusable: one widened value makes its callers `untyped`. After touching a collection or a signature, compare the emitted RBS. The ceiling for `untyped` is 0.
 
-- Widen: `partition`, `fetch` with a default, `filter_map`, `Data.define`, arrays of arrays, `zip` with a block, a `{}` filled and then passed on in one method, class methods named like a builtin (`first`, `include?`, `add`), and a class method named like the instance method it calls.
+- Widen: `partition`, `fetch` with a default, `filter_map`, `Data.define`, arrays of arrays, an array or a hash of objects of our own classes, such as `Stack::Branch`, `zip` with a block, a `{}` filled and then passed on in one method, class methods named like a builtin (`first`, `include?`, `add`), and a class method named like the instance method it calls.
 - Keep their types: `hash[key] || ""`, `first || ""`, `reject(&:empty?)`, `it`, keyword arguments, arrays filled with `<<`.
 - "None" is `""` rather than `nil`.
 - `$stdout.tty?` crashes the binary in a terminal, and no check shows it.

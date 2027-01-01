@@ -23,7 +23,7 @@ module GitStack
       private
 
       def show(branch, trunks)
-        puts Stack::Config.effective_parent(branch, trunks)
+        puts Stack::Branch.new(branch).effective_parent(trunks)
         Stack::ParentNote.show(branch, trunks)
         nil
       end

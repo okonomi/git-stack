@@ -279,33 +279,36 @@ class GitStack::Stack::Push
   private def self.default_remote: () -> String?
 end
 
-class GitStack::Stack::Config
-  def self.parent_of: (String?) -> String
-  def self.set_parent: (String, String?) -> bool
+class GitStack::Stack::Branch
+  @name: String
+  attr_reader name: String
+  def initialize: (String?) -> void
+  def parent: () -> String
+  def set_parent: (String?) -> bool
+  def effective_parent: (GitStack::Stack::Trunks) -> String?
+  def base: () -> String
+  def base_now: () -> String
+  def set_base: (String) -> bool
+  def record_tip_base: (String) -> nil
+  def reparent!: (String?, String) -> nil
+  def reparent_past!: (String, String?) -> nil
+  def anchor: () -> String
+  def set_anchor: (String) -> bool
+  def clear_anchor: () -> bool
+  def mark_anchor_used: () -> bool
+  def anchor_used?: () -> bool
+  def sync_mode: () -> String
+  def github?: () -> bool
+  def own_sync_mode: () -> String
+  def set_sync_mode: (String) -> bool
+  def clear_sync_mode: () -> bool
+  def pushed: () -> String
+  def set_pushed: (String) -> bool
+  def untrack!: () -> nil
+  private def clear_parent: () -> bool
+  private def clear_base: () -> bool
+  private def record_reparent_base: (String?) -> nil
   def self.parents: () -> Hash[String, String]
-  def self.effective_parent: (String, GitStack::Stack::Trunks) -> String?
-  def self.base_of: (String) -> String
-  def self.base_now: (String) -> String
-  def self.set_base: (String, String) -> bool
-  def self.record_tip_base: (String, String) -> nil
-  def self.reparent!: (String, String?, String) -> nil
-  def self.reparent_past!: (String, String, String?) -> nil
-  def self.anchor_of: (String?) -> String
-  def self.set_anchor: (String, String) -> bool
-  def self.clear_anchor: (String) -> bool
-  def self.mark_anchor_used: (String) -> bool
-  def self.anchor_used?: (String) -> bool
-  def self.sync_mode_of: (String?) -> String
-  def self.github?: (String?) -> bool
-  def self.own_sync_mode_of: (String?) -> String
-  def self.set_sync_mode: (String, String) -> bool
-  def self.clear_sync_mode: (String) -> bool
-  def self.pushed_of: (String) -> String
-  def self.set_pushed: (String, String) -> bool
-  def self.untrack!: (String) -> nil
-  private def self.clear_parent: (String) -> bool
-  private def self.clear_base: (String) -> bool
-  private def self.record_reparent_base: (String, String?) -> nil
 end
 
 class GitStack::Stack::ParentNote

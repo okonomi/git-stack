@@ -17,7 +17,7 @@ module GitStack
         # On stderr, clear of `parent`'s scripted stdout. Looks for a recorded parent
         # first, as most calls have none and the topology costs two repo-wide scans.
         def show(branch, trunks)
-          return if Config.parent_of(branch).empty?
+          return if Branch.new(branch).parent.empty?
 
           note = of(branch, Repository.load_topology(trunks))
           Output.info note unless note.empty?

@@ -32,7 +32,7 @@ module GitStack
         topology = Stack::Repository.load_topology(Stack::Trunks.load)
         die("'#{branch}' is not in a stack; check out a branch of a github stack to merge") unless topology.tracked?(branch)
         root = topology.stack_root(branch)
-        unless Stack::Config.github?(root)
+        unless Stack::Branch.new(root).github?
           die("'#{PROG} merge' needs a github stack; merge on your hosting service, then run '#{PROG} sync'")
         end
         Github.require_cli!
@@ -44,13 +44,13 @@ module GitStack
       def refuse_unpushed!(path)
         path.each do |name|
           tip = Git.out("rev-parse #{Git::Branches.ref(name)}")
-          die("'#{name}' has commits git-stack has not pushed; run '#{PROG} submit' first") unless tip == Stack::Config.pushed_of(name)
+          die("'#{name}' has commits git-stack has not pushed; run '#{PROG} submit' first") unless tip == Stack::Branch.new(name).pushed
         end
         nil
       end
 
       def ask_to_merge!(number, branch)
-        out = Github.api("-X PUT #{Github::REPO}/pulls/#{number}/merge-async -f #{Git.sh("sha=#{Stack::Config.pushed_of(branch)}")} " \
+        out = Github.api("-X PUT #{Github::REPO}/pulls/#{number}/merge-async -f #{Git.sh("sha=#{Stack::Branch.new(branch).pushed}")} " \
                          "--jq #{Git.sh(".status + \"\\t\" + (.details.message // \"\")")}")
         status = Rows.field(out, 0)
         die("GitHub refused to merge ##{number}: #{Rows.field(out, 1)}") if status == "failed"

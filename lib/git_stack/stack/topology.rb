@@ -163,7 +163,7 @@ module GitStack
 
         others = children_of(parent).reject { |child| child == moving }
         return if others.empty?
-        return unless Config.github?(parent)
+        return unless Branch.new(parent).github?
 
         Output.die("'#{parent}' is in a github stack and already has '#{others.first}' on it; a github stack must stay linear")
         nil

@@ -6,7 +6,7 @@ module GitStack
       def run
         branch = Git::Head.branch
         trunks = Stack::Trunks.load
-        parent = Stack::Config.effective_parent(branch, trunks)
+        parent = Stack::Branch.new(branch).effective_parent(trunks)
         on_trunk = trunks.member?(parent)
         # A stack's root steps down to its anchor: the trunk is usually checked out in
         # another worktree.
@@ -25,7 +25,7 @@ module GitStack
       private
 
       def anchor_or(parent, branch)
-        anchor = Stack::Config.anchor_of(branch)
+        anchor = Stack::Branch.new(branch).anchor
         Stack::Anchors.configured.include?(anchor) ? anchor : parent
       end
     end
