@@ -11,6 +11,7 @@ module GitStack
       def initialize(workspace)
         @topology = workspace.topology
         @trunk_refs = workspace.trunk_refs
+        @trees = {}
       end
 
       # The branches in `roots`' subtrees that have landed, as the keys of a Hash.
@@ -34,7 +35,7 @@ module GitStack
           while @topology.tracked?(below) && @topology.branch?(below) && !@topology.trunk?(below) && !seen.key?(below)
             seen[below] = true
             # In the trunk already, it is a standby branch, not one that landed.
-            if Git::AheadBehind.of(ref, below)[1] > 0 && !own_base(below, ref).empty? &&
+            if !merged.key?(below) && Git::AheadBehind.of(ref, below)[1] > 0 && !own_base(below, ref).empty? &&
                Git.ancestor?(Git::Branches.ref(below), Git::Branches.ref(branch))
               merged[below] = part
             end
@@ -134,13 +135,19 @@ module GitStack
         # Squash merge: merging the branch again would change nothing. Lost once the
         # trunk edits the same lines, which is what the patch-ids below survive.
         merged = Rows.unpack(Git.out("merge-tree --write-tree #{Git.sh(ref)} #{tip}"))
-        return "all" if !merged.empty? && merged.first == Git.out("rev-parse #{Git.sh("#{ref}^{tree}")}")
+        return "all" if !merged.empty? && merged.first == tree_of(ref)
 
         # `git cherry` passes over merge commits, so it cannot vouch for a range with one.
         return "" unless Git.out("rev-list --merges --count #{Git.sh(base)}..#{tip}") == "0"
 
         own = Rows.unpack(Git.out("cherry #{Git.sh(ref)} #{tip} #{Git.sh(base)}"))
         !own.empty? && own.all? { it.start_with?("- ") } ? "own" : ""
+      end
+
+      # Asked once for each trunk, as every branch of a stack is compared with the same one.
+      def tree_of(ref)
+        @trees[ref] = Git.out("rev-parse #{Git.sh("#{ref}^{tree}")}") unless @trees.key?(ref)
+        @trees[ref] || ""
       end
 
       # Where `branch`'s own commits begin, or "" when it has none.

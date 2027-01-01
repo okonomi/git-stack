@@ -37,7 +37,7 @@ module GitStack
       # For every branch before the first push, so a missing remote stops the command
       # with nothing pushed.
       def remotes_of(branches)
-        remotes = branches.map { Stack::Push.remote_for(it) }
+        remotes = Stack::Push.remotes_for(branches)
         branches.each_with_index do |name, i|
           die("no remote to push '#{name}' to; add one with 'git remote add <name> <url>'") if remotes[i].empty?
         end

@@ -7,18 +7,15 @@ module GitStack
         # The remote git itself picks for a plain `git push`, then `origin`, then a
         # repository's only one; "" when none fits. Resolved here because the lease and
         # the refspec have to name it.
-        def remote_for(branch)
-          remote = Settings.value_of("branch.#{branch}.pushRemote")
-          remote = Settings.value_of("remote.pushDefault") if remote.empty?
-          remote = Settings.value_of("branch.#{branch}.remote") if remote.empty?
-          # "." is this repository, which a push cannot mean.
-          remote = "" if remote == "."
-          return remote unless remote.empty?
+        def remote_for(branch) = remotes_for([branch]).first
 
-          remotes = Git.out("remote").split("\n").map(&:strip).reject(&:empty?)
-          return "origin" if remotes.include?("origin")
+        # `remote_for` each of `branches`, in their order.
+        def remotes_for(branches)
+          recorded = branches.map { recorded_remote(it) }
+          return recorded unless recorded.include?("")
 
-          remotes.length == 1 ? remotes.first : ""
+          fallback = default_remote
+          recorded.map { it.empty? ? fallback : it }
         end
 
         # Push `branch` to the same name on `remote`. Returns "" on success, else why
@@ -59,6 +56,23 @@ module GitStack
 
           lines = Rows.unpack(out)
           lines.empty? ? "git push failed" : lines.last.strip
+        end
+
+        private
+
+        def recorded_remote(branch)
+          remote = Settings.value_of("branch.#{branch}.pushRemote")
+          remote = Settings.value_of("remote.pushDefault") if remote.empty?
+          remote = Settings.value_of("branch.#{branch}.remote") if remote.empty?
+          # "." is this repository, which a push cannot mean.
+          remote == "." ? "" : remote
+        end
+
+        def default_remote
+          remotes = Git.out("remote").split("\n").map(&:strip).reject(&:empty?)
+          return "origin" if remotes.include?("origin")
+
+          remotes.length == 1 ? remotes.first : ""
         end
       end
     end
