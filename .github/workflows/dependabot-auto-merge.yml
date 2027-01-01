@@ -1,0 +1,33 @@
+name: Dependabot auto-merge
+
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    name: Enable auto-merge
+    # The author of the pull request, not `github.actor`, which is whoever
+    # triggered this run.
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - id: metadata
+        uses: dependabot/fetch-metadata@v3.1.0
+
+      # Major updates are left for a person: CI does not run every action on every
+      # pull request (the Spinel cache is saved only after a build), so a green
+      # run is not enough.
+      #
+      # `--auto` waits only for what main's ruleset requires. Without the rule that
+      # requires `CI passed`, it would merge at once.
+      - name: Merge minor and patch updates once CI passes
+        if: >-
+          steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-patch'
+        run: gh pr merge --auto --merge "$PR_URL"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}

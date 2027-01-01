@@ -1,0 +1,18 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    # ruby/setup-ruby is released about twice a week, so a shorter interval would
+    # open a pull request nearly every time.
+    schedule:
+      interval: monthly
+    # A hijacked release is usually found and withdrawn within days.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+    # Major updates stay out of the group, so that one waiting for review does
+    # not hold back the updates that merge by themselves.
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
