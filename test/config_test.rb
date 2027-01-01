@@ -53,3 +53,36 @@ run("parent")
 # A byte no UTF-8 text has. git-stack never asks for this setting.
 setup("git config user.note \"$(printf '\\377')\"")
 run("parent")
+
+# The lock would stop any write.
+section "a setting that has its value already is not written again"
+new_repo
+gsq("create feat-a")
+commit("a.txt", "a1")
+gsq("create feat-b")
+commit("b.txt", "b1")
+setup("touch .git/config.lock")
+run("restack")
+
+section "a value from the user's config is still written to the repository"
+new_repo
+ENV["GIT_CONFIG_GLOBAL"] = "#{$repo}-global"
+gsq("create feat-a")
+setup("git config --global branch.feat-a.stackSync local")
+run("mode local")
+show("in the repository", "git config --local --get branch.feat-a.stackSync")
+ENV.delete("GIT_CONFIG_GLOBAL")
+
+# The hook plays another worktree, changing the base once `sync` has read the settings.
+section "the stack base is read again right before a rebase"
+new_repo
+add_pushed_origin
+gsq("create feat-a")
+commit("a.txt", "a1")
+setup("git config stack.trunkUpstream true")
+setup("git clone -q #{origin} #{other}")
+setup("git -C #{other} -c user.name=T -c user.email=t@example.com commit -q --allow-empty -m m1")
+setup("git -C #{other} push -q origin main")
+setup("(printf '#!/bin/sh\\ngit config --unset branch.feat-a.stackBase\\nexit 0\\n' > .git/hooks/reference-transaction)")
+setup("chmod +x .git/hooks/reference-transaction")
+run("sync")

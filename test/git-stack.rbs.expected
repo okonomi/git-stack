@@ -56,8 +56,10 @@ end
 class GitStack::Git::Settings
   @last: Hash[String, String]
   @all: Hash[String, String]
+  @local: Hash[String, String]
   def initialize: (Array[String]) -> void
   def value_of: (String) -> String
+  def local?: (String, String?) -> bool
   def values_of: (String) -> Array[String]
   def boolean_of: (String) -> String
   def by_branch: (String) -> Hash[String, String]

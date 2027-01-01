@@ -26,7 +26,15 @@ module GitStack
       end
 
       # Every write to git config goes through these, or a later read would be stale.
-      def set(key, value) = written(Git::Config.set(key, value))
+      #
+      # `set` leaves alone a key that has the value already. It never loads settings to
+      # find out: once one write has dropped them, that costs as much as writing.
+      def set(key, value)
+        return true if !@settings.nil? && @settings.local?(key, value)
+
+        written(Git::Config.set(key, value))
+      end
+
       def add_value(key, value) = written(Git::Config.add_value(key, value))
       def unset(key) = written(Git::Config.unset(key))
       def unset_all(key) = written(Git::Config.unset_all(key))

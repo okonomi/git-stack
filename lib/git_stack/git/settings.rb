@@ -7,24 +7,37 @@ module GitStack
     class Settings
       class << self
         # `pattern` is matched against keys as git prints them (see `stored_key`).
-        def load(pattern) = new(Git.records!("config --null --get-regexp #{Git.sh(pattern)}"))
+        def load(pattern) = new(Git.records!("config --show-scope --null --get-regexp #{Git.sh(pattern)}"))
       end
 
-      # `records` are "<key>\n<value>", or "<key>" alone for a key written without `=`.
+      # `records` alternate: the scope a setting is from, then "<key>\n<value>", or
+      # "<key>" alone for one written without `=`.
       def initialize(records)
         @last = {}
         # key -> "<value>\0<value>\0...", packed because Spinel widens Array values.
         @all = {}
-        records.each do |record|
+        # `@last` for the repository's own config file alone.
+        @local = {}
+        scope = ""
+        records.each_with_index do |record, i|
+          if i.even?
+            scope = record
+            next
+          end
           key, value = record.split("\n", 2)
           value = value.nil? ? "" : value.strip
           @last[key] = value
           @all[key] = "#{@all[key]}#{value}\0"
+          @local[key] = value if scope == "local"
         end
       end
 
       # The value git would use for `key`, or "".
       def value_of(key) = @last[stored_key(key)] || ""
+
+      # Whether the repository's own config gives `key` this value. The same value from
+      # the user's config is no reason not to write it here.
+      def local?(key, value) = @local[stored_key(key)] == value
 
       # Every value of `key`. `uniq` because a hand-written `config --add` can list one
       # twice (#83).
