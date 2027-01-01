@@ -45,6 +45,26 @@ module GitStack
           end
         end
 
+        # Turn `stack.trunkUpstream` on for a stack just made github, so it follows the
+        # trunk GitHub merges into. Written, not implied, so it shows in `git config`. An
+        # explicit false is the user's choice.
+        def follow_upstream
+          if Git.out("config --get stack.trunkUpstream").empty?
+            Git::Config.set("stack.trunkUpstream", "true")
+            Output.info "set stack.trunkUpstream to true, so github stacks follow the trunk GitHub merges into " \
+                        "(this applies to every stack in the repository)"
+          elsif !upstream_enabled?
+            Output.info "warning: stack.trunkUpstream is false, so this stack restacks onto the local trunk, " \
+                        "not the one GitHub merges into; unset it to follow the remote"
+          end
+          nil
+        end
+
+        # The remotes `rows` need fetched, each once. "." is this repository.
+        def remotes(rows)
+          rows.map { |row| Rows.field(row, 2) }.reject { it.empty? || it == "." }.uniq
+        end
+
         private
 
         # trunk -> upstream ref. A trunk whose upstream was never fetched, or is gone,

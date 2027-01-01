@@ -11,12 +11,10 @@ module GitStack
         @results = {}
       end
 
-      # `rows` are `Stack::TrunkRefs.rows`. A failed fetch only warns: offline, the last
-      # fetched upstream is still a better base than giving up. Remote "." is this
-      # repository.
-      def fetch_trunks(rows)
-        remotes = rows.map { |row| Rows.field(row, 2) }
-        remotes.reject { it.empty? || it == "." }.uniq.each do |remote|
+      # A failed fetch only warns: offline, the last fetched upstream is still a better
+      # base than giving up.
+      def fetch_all(remotes)
+        remotes.each do |remote|
           Output.info "fetching #{Color.cyan(remote)}"
           err = Git.error("fetch --quiet #{Git.sh(remote)}")
           @results[remote] = err.empty? ? "ok" : "failed"

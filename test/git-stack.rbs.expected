@@ -74,7 +74,7 @@ end
 class GitStack::Git::Fetches
   @results: Hash[String, String]
   def initialize: () -> void
-  def fetch_trunks: (Array[String]) -> nil
+  def fetch_all: (Array[String]) -> nil
   def fetch_once: (String?) -> bool
 end
 
@@ -106,10 +106,9 @@ class GitStack::Github
   def self.pr!: (String, String, String, String) -> String?
   def self.stack!: (Array[String]) -> nil
   def self.last_pr: (String, String) -> String
-  def self.follow_trunk_upstream: () -> nil
   def self.register!: (GitStack::Stack::Topology, Array[String]) -> nil
   def self.require_cli!: () -> nil
-  def self.refuse_fork!: (GitStack::Stack::Topology, String?, String) -> nil
+  private def self.retarget!: (String?, String?, String) -> nil
   private def self.pr_fill_title: (String, String) -> String?
   private def self.pr_fill_body: (String) -> String
   private def self.pr_list: (Array[String]) -> String
@@ -167,6 +166,8 @@ class GitStack::Stack::TrunkRefs
   def self.upstream_enabled?: () -> bool
   def self.rows: (Array[String]) -> Array[String]
   def self.upstream_rows: (Array[String]) -> Array[String]
+  def self.follow_upstream: () -> nil
+  def self.remotes: (Array[String]) -> Array[String]
   private def self.present_upstreams: (Array[String]) -> Hash[String, String]
 end
 
@@ -259,6 +260,7 @@ class GitStack::Stack::Topology
   def climb_to_root: (String, require_ref: bool) -> String
   def would_cycle?: (String, String?) -> bool
   def validate_new_parent!: (String, String?, String) -> nil
+  def refuse_github_fork!: (String?, String) -> nil
   def self.from_scan: (Set, GitStack::Stack::Trunks, String) -> GitStack::Stack::Topology
 end
 

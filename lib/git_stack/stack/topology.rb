@@ -232,6 +232,20 @@ module GitStack
         Output.die("'#{candidate}' is downstream of '#{branch}'; #{verb} would create a cycle") if would_cycle?(branch, candidate)
         nil
       end
+
+      # Dies if stacking a new branch on `parent` would fork a github stack, which
+      # GitHub keeps linear. `moving`, the branch being placed, may already sit on
+      # `parent`.
+      def refuse_github_fork!(parent, moving)
+        return unless tracked?(parent)
+
+        others = children_of(parent).reject { |child| child == moving }
+        return if others.empty?
+        return unless Config.github?(parent)
+
+        Output.die("'#{parent}' is in a github stack and already has '#{others.first}' on it; a github stack must stay linear")
+        nil
+      end
     end
   end
 end

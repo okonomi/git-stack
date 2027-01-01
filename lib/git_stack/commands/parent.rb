@@ -33,7 +33,7 @@ module GitStack
         Stack::Anchors.refuse_child!(branch, "set parent of")
         Stack::Anchors.refuse_parent!(@new_parent)
         topology = Stack::Repository.load_topology(trunks)
-        Github.refuse_fork!(topology, @new_parent, branch)
+        topology.refuse_github_fork!(@new_parent, branch)
         topology.validate_new_parent!(branch, @new_parent, "setting it as parent")
         Stack::Config.reparent!(branch, @new_parent, "failed to set parent of '#{branch}'")
         info "parent of '#{branch}' set to '#{@new_parent}'"

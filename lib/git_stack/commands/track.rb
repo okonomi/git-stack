@@ -18,7 +18,7 @@ module GitStack
         parent = @named_parent.empty? ? trunks.containing(branch) : @named_parent
         Stack::Anchors.refuse_parent!(parent)
         topology = Stack::Repository.load_topology(trunks)
-        Github.refuse_fork!(topology, parent, branch)
+        topology.refuse_github_fork!(parent, branch)
         topology.validate_new_parent!(branch, parent, "tracking it")
         Stack::Config.reparent!(branch, parent, "failed to track '#{branch}'")
         info "tracking '#{branch}' on top of '#{parent}'"
