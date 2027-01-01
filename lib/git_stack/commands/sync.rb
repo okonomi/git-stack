@@ -31,7 +31,7 @@ module GitStack
         # A github stack is moved to its remote's tips, with a check of its own, and
         # learns from GitHub what has merged. The others are replayed here.
         @roots = scope.roots
-        @replayed = @roots.reject { Stack::Config.sync_mode_of(it) == "github" }
+        @replayed = @roots.reject { Stack::Config.github?(it) }
         drop_merged!
         skipped = update_stacks!(fetches)
 
@@ -103,7 +103,7 @@ module GitStack
         skipped = []
         @roots.each do |root|
           info "syncing stack rooted at #{cyan(root)}"
-          if Stack::Config.sync_mode_of(root) == "github"
+          if Stack::Config.github?(root)
             intake = Github::Intake.new(root, @workspace)
             skipped.concat(intake.take_in!(fetches))
           else

@@ -24,7 +24,7 @@ module GitStack
         parent = @on_anchor ? Stack::Trunks.load.containing(@below) : @below
         anchor = @on_anchor ? @below : Stack::Config.anchor_of(@below)
         refuse_fork!
-        mode = Git.out("config --get branch.#{Git.sh(@below)}.stackSync")
+        mode = Stack::Config.own_sync_mode_of(@below)
         start = start_ref
 
         make_branch!(parent, start)

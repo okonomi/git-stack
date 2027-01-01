@@ -142,7 +142,7 @@ module GitStack
 
         others = topology.children_of(parent).reject { |child| child == moving }
         return if others.empty?
-        return unless Stack::Config.sync_mode_of(parent) == "github"
+        return unless Stack::Config.github?(parent)
 
         Output.die("'#{parent}' is in a github stack and already has '#{others.first}' on it; a github stack must stay linear")
         nil

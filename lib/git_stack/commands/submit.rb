@@ -21,7 +21,7 @@ module GitStack
         root = @topology.stack_root(branch)
         branches = @topology.order_branches(root).select { @topology.branch?(it) }
         remotes = remotes_of(branches)
-        github = Stack::Config.sync_mode_of(root) == "github"
+        github = Stack::Config.github?(root)
         @trunk_refs = Stack::TrunkRefs.load(trunks)
         check_github_ready!(branches) if github
 

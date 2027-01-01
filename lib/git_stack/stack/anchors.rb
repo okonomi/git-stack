@@ -22,9 +22,7 @@ module GitStack
         # For when `anchor` stops being one. Its stacks stay, as ordinary stacks on the
         # trunk.
         def release(anchor)
-          AnchorMemberships.load.branches_on(anchor).each do |name|
-            Git::Config.unset("branch.#{name}.stackAnchor")
-          end
+          AnchorMemberships.load.branches_on(anchor).each { Config.clear_anchor(it) }
           nil
         end
 

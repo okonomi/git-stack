@@ -76,6 +76,10 @@ module GitStack
           Git::Config.set("branch.#{branch}.stackAnchor", anchor)
         end
 
+        def clear_anchor(branch)
+          Git::Config.unset("branch.#{branch}.stackAnchor")
+        end
+
         # Tells "every stack here was deleted" from "no stack yet".
         def mark_anchor_used(anchor)
           Git::Config.set("branch.#{anchor}.stackAnchorUsed", "true")
@@ -100,6 +104,15 @@ module GitStack
           value
         end
 
+        def github?(branch) = sync_mode_of(branch) == "github"
+
+        # The mode recorded on `branch` itself, or "", for handing it on to another
+        # branch: `sync_mode_of`'s default, once recorded, would no longer follow
+        # `stack.defaultSync`.
+        def own_sync_mode_of(branch)
+          Git.out("config --get branch.#{Git.sh(branch)}.stackSync")
+        end
+
         def set_sync_mode(branch, mode)
           Git::Config.set("branch.#{branch}.stackSync", mode)
         end
@@ -109,10 +122,14 @@ module GitStack
           Git.out("config --get branch.#{Git.sh(branch)}.stackPushed")
         end
 
+        def set_pushed(branch, sha)
+          Git::Config.set("branch.#{branch}.stackPushed", sha)
+        end
+
         def untrack!(branch)
           clear_parent(branch)
           clear_base(branch)
-          Git::Config.unset("branch.#{branch}.stackAnchor")
+          clear_anchor(branch)
           Git::Config.unset("branch.#{branch}.stackSync")
           nil
         end
