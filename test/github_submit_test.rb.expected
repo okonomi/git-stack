@@ -145,6 +145,17 @@ PR #1 feat-a -> main (open) feat-a
 PR #2 feat-b -> feat-a (open) feat-b
 stack #3: #1 #2
 
+### mode github retargets a pull request that is not based on the branch below
+$ git stack mode github
+stack rooted at feat-a is now github
+set stack.trunkUpstream to true, so github stacks follow the trunk GitHub merges into (this applies to every stack in the repository)
+retargeted #2 (feat-b) onto feat-a
+created GitHub stack #3: #1, #2
+[exit 0]
+PR #1 feat-a -> main (open) feat-a
+PR #2 feat-b -> feat-a (open) feat-b
+stack #3: #1 #2
+
 ### commits the remote's trunk already has are not the branch's own
 $ git stack submit
 error: 'feat-a' has no commits of its own; GitHub cannot open a pull request for it

@@ -63,3 +63,12 @@ $ git stack parent main
 error: cannot set parent of trunk 'develop'
 [exit 1]
 branch.develop.stackParent (untracked): 
+
+### parent refuses the branch itself and one that does not exist
+$ git stack parent feat-a
+error: a branch cannot be its own parent
+[exit 1]
+$ git stack parent nope
+error: branch 'nope' does not exist
+[exit 1]
+branch.feat-a.stackParent: main

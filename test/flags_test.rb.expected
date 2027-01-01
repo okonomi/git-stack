@@ -64,6 +64,11 @@ $ git stack --bogus
 error: invalid option: --bogus
 [exit 1]
 
+### an unknown command is rejected
+$ git stack bogus
+error: unknown command 'bogus' (try 'git stack help')
+[exit 1]
+
 ### commands reject extra arguments and flags they do not take
 $ git stack create feat-b main unexpected
 error: 'create' takes at most 2 arguments
