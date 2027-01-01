@@ -44,10 +44,7 @@ module GitStack
         end
 
         number = Rows.head(found)
-        if Rows.tail(found) != parent
-          api("-X PATCH #{REPO}/pulls/#{number} -f #{Git.sh("base=#{parent}")} --jq .number")
-          Output.info "retargeted ##{number} (#{Color.cyan(branch)}) onto #{Color.cyan(parent)}"
-        end
+        retarget!(number, branch, parent) if Rows.tail(found) != parent
         number
       end
 
@@ -91,21 +88,6 @@ module GitStack
         lines.first || ""
       end
 
-      # Turn `stack.trunkUpstream` on for a stack just made github, so it follows the
-      # trunk GitHub merges into. Written, not implied, so it shows in `git config`. An
-      # explicit false is the user's choice.
-      def follow_trunk_upstream
-        if Git.out("config --get stack.trunkUpstream").empty?
-          Git::Config.set("stack.trunkUpstream", "true")
-          Output.info "set stack.trunkUpstream to true, so github stacks follow the trunk GitHub merges into " \
-                      "(this applies to every stack in the repository)"
-        elsif !Stack::TrunkRefs.upstream_enabled?
-          Output.info "warning: stack.trunkUpstream is false, so this stack restacks onto the local trunk, " \
-                      "not the one GitHub merges into; unset it to follow the remote"
-        end
-        nil
-      end
-
       # Gather the pull requests a stack already has into one GitHub stack. Only the run
       # from the bottom that has them counts: a GitHub stack cannot skip a layer.
       def register!(topology, members)
@@ -118,8 +100,7 @@ module GitStack
           parent = topology.parent_of(members[i])
           next if Rows.tail(found[i]) == parent
 
-          api("-X PATCH #{REPO}/pulls/#{number} -f #{Git.sh("base=#{parent}")} --jq .number")
-          Output.info "retargeted ##{number} (#{Color.cyan(members[i])}) onto #{Color.cyan(parent)}"
+          retarget!(number, members[i], parent)
         end
         stack!(numbers) unless numbers.empty?
         left = members.length - count
@@ -134,21 +115,13 @@ module GitStack
         nil
       end
 
-      # Dies if stacking a new branch on `parent` would fork a github stack, which
-      # GitHub keeps linear. `moving`, the branch being placed, may already sit on
-      # `parent`.
-      def refuse_fork!(topology, parent, moving)
-        return unless topology.tracked?(parent)
+      private
 
-        others = topology.children_of(parent).reject { |child| child == moving }
-        return if others.empty?
-        return unless Stack::Config.github?(parent)
-
-        Output.die("'#{parent}' is in a github stack and already has '#{others.first}' on it; a github stack must stay linear")
+      def retarget!(number, branch, parent)
+        api("-X PATCH #{REPO}/pulls/#{number} -f #{Git.sh("base=#{parent}")} --jq .number")
+        Output.info "retargeted ##{number} (#{Color.cyan(branch)}) onto #{Color.cyan(parent)}"
         nil
       end
-
-      private
 
       # By `gh pr create --fill`'s rule: one commit gives its subject and body, several
       # give the branch name and their subjects. `range` is "<parent>..<branch>" as

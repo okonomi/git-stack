@@ -25,7 +25,7 @@ module GitStack
         worktrees = Git::Worktrees.load(original)
         upstreams = Stack::TrunkRefs.rows(topology.trunks.names)
         fetches = Git::Fetches.new
-        fetches.fetch_trunks(upstreams)
+        fetches.fetch_all(Stack::TrunkRefs.remotes(upstreams))
         @workspace = Stack::Workspace.new(topology, worktrees, Stack::TrunkRefs.from_rows(upstreams), original)
 
         # A github stack is moved to its remote's tips, with a check of its own, and

@@ -36,7 +36,7 @@ module GitStack
         was = Stack::Config.sync_mode_of(branch)
         members.each { Stack::Config.set_sync_mode(it, @want) }
         info "stack rooted at #{cyan(root)} is now #{green(@want)}"
-        Github.follow_trunk_upstream if @want == "github"
+        Stack::TrunkRefs.follow_upstream if @want == "github"
         Github.register!(topology, members) if @want == "github" && was != "github"
         nil
       end
