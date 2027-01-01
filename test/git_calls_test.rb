@@ -85,3 +85,20 @@ repeats("sync")
 setup("git branch wt-a main && git branch wt-b main")
 gsq("anchor wt-a wt-b")
 repeats("tree")
+
+section "looking for merged branches asks as much of git however many branches there are"
+def asked_before_replaying
+  setup("(GIT_STACK_DEBUG= #{$gs} sync 2>'#{$tmp}/err')")
+  `sed '/^debug: git rebase/,$d' '#{$tmp}/err' | grep -cE '^debug: git (for-each-ref|rev-parse|rev-list|merge-tree|merge-base|diff|cherry)'`.to_i
+end
+new_repo
+stack_of_three("f")
+setup("git checkout -q main"); commit("m1.txt", "m1"); setup("git checkout -q f2")
+few = asked_before_replaying
+3.times do |i|
+  gsq("create f#{i + 3}")
+  commit("f#{i + 3}.txt", "f#{i + 3}")
+end
+setup("git checkout -q main"); commit("m2.txt", "m2"); setup("git checkout -q f5")
+many = asked_before_replaying
+puts(few == many && few > 0 ? "the same" : "#{few} for 3 branches, #{many} for 6")

@@ -355,6 +355,36 @@ setup("git checkout -q main && git branch -qD tmp")
 run("sync --prune")
 show("branches", "git branch --format='%(refname:short)' | tr '\\n' ' '")
 
+# Both branches are looked up in one walk down from feat-b, unless it would give a wrong
+# answer. Here feat-b has merged what main took from feat-a, so main has nothing left to
+# compare feat-a with.
+section "a branch landed by a rebase merge is found under one that merged main"
+new_repo
+commit("f.txt", "f0")
+gsq("create feat-a"); commit("f.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+land("rebase", "feat-a")
+setup("git checkout -q feat-b && git merge -q --no-edit main")
+setup("git checkout -q main"); commit("f.txt", "later")
+setup("git checkout -q feat-b")
+run("sync")
+show("parents", "for b in feat-a feat-b; do echo \"$b:$(git config --get branch.$b.stackParent)\"; done | tr '\\n' ' '")
+
+# The base is older than where feat-a left main, with a merge commit of main's between.
+section "a branch is not taken for merged when its base is from before a merge in main"
+new_repo
+commit("f.txt", "f0")
+setup("git checkout -q -b side"); commit("s.txt", "s1")
+setup("git checkout -q main"); commit("m.txt", "m1")
+setup("git merge -q --no-ff --no-edit side && git branch -qD side")
+gsq("create feat-a"); commit("f.txt", "a1")
+setup("git config branch.feat-a.stackBase $(git rev-list --max-parents=0 main)")
+land("rebase", "feat-a")
+commit("f.txt", "later")
+setup("git checkout -q feat-a")
+run("sync")
+show("feat-a's parent", "git config --get branch.feat-a.stackParent")
+
 # A git before 2.41 cannot answer for all the branches at once. Each is then asked about
 # alone, in code that no other test reaches.
 section "an older git finds the same branches merged"
