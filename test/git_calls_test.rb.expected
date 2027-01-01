@@ -27,3 +27,11 @@ down: none
 
 ### looking for merged branches asks as much of git however many branches there are
 the same
+
+### a replay starts git's automatic maintenance as often however many branches it moves
+the same
+h5 behind main: 0
+rebases: 6
+rebases that may start it: 1
+with maintenance.auto off: 0
+h5 behind main: 0

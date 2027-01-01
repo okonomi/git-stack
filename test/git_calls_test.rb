@@ -103,3 +103,33 @@ end
 setup("git checkout -q main"); commit("m2.txt", "m2"); setup("git checkout -q f5")
 many = asked_before_replaying
 puts(few == many && few > 0 ? "the same" : "#{few} for 3 branches, #{many} for 6")
+
+# git starts it by itself, so it is in no count of the calls git-stack makes. Not every
+# git does so after a rebase: 2.54 does not, 2.98 does. With one that does not, only the
+# count of rebases below can fail.
+section "a replay starts git's automatic maintenance as often however many branches it moves"
+def maintenance_runs
+  setup("rm -f '#{$log}'; GIT_TRACE='#{$log}' #{$gs} restack")
+  `grep -c 'run_command: .*maintenance run' '#{$log}'`.to_i
+end
+new_repo
+stack_of_three("h")
+setup("git checkout -q main"); commit("m1.txt", "m1"); setup("git checkout -q h2")
+few = maintenance_runs
+3.times do |i|
+  gsq("create h#{i + 3}")
+  commit("h#{i + 3}.txt", "h#{i + 3}")
+end
+setup("git checkout -q main"); commit("m2.txt", "m2"); setup("git checkout -q h5")
+many = maintenance_runs
+puts(few == many ? "the same" : "#{few} for 3 branches, #{many} for 6")
+show("h5 behind main", "git rev-list --count h5..main")
+setup("git checkout -q main"); commit("m3.txt", "m3"); setup("git checkout -q h5")
+setup("(GIT_STACK_DEBUG= #{$gs} restack 2>'#{$tmp}/err')")
+show("rebases", "grep -c '^debug: git .*rebase ' '#{$tmp}/err'")
+show("rebases that may start it", "grep '^debug: git .*rebase ' '#{$tmp}/err' | grep -vc 'maintenance.auto=false'")
+# Turned off by the user, it stays off.
+setup("git config maintenance.auto false")
+setup("git checkout -q main"); commit("m4.txt", "m4"); setup("git checkout -q h5")
+puts "with maintenance.auto off: #{maintenance_runs}"
+show("h5 behind main", "git rev-list --count h5..main")

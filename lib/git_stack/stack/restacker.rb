@@ -27,6 +27,7 @@ module GitStack
         @home = workspace.home
         @heal_orphans = heal_orphans
         @verb = verb
+        @maintained = false
         refs = parent_refs(roots)
         # Where every branch stands, as of now; `restack` itself moves some of them.
         @counts = Git::AheadBehind.batch(refs.keys, refs)
@@ -179,10 +180,11 @@ module GitStack
         # (see `Git::Branches.ref`). In another worktree it is already checked out, and
         # naming it is what git refuses.
         target = wt.empty? ? " #{Git.sh(branch)}" : ""
+        rebase = "#{at}#{without_maintenance}rebase --quiet"
         err = if base.empty?
-                Git.error("#{at}rebase --quiet #{Git.sh(onto)}#{target}")
+                Git.error("#{rebase} #{Git.sh(onto)}#{target}")
               else
-                Git.error("#{at}rebase --quiet --onto #{Git.sh(onto)} #{Git.sh(base)}#{target}")
+                Git.error("#{rebase} --onto #{Git.sh(onto)} #{Git.sh(base)}#{target}")
               end
         return if err.empty?
 
@@ -214,6 +216,18 @@ module GitStack
                    "    cd #{Git.sh(wt)} && #{recover}\n" \
                    "then re-run '#{PROG} #{@verb}'.")
         nil
+      end
+
+      # The option that keeps a rebase from starting git's automatic maintenance, or ""
+      # for the first one: once is enough for a whole stack.
+      #
+      # Not a `git maintenance run --auto` of our own at the end, which would run even
+      # where the user has turned `maintenance.auto` off.
+      def without_maintenance
+        return "-c maintenance.auto=false " if @maintained
+
+        @maintained = true
+        ""
       end
 
       # The base for `git rebase --onto`, or "" for a plain rebase.
