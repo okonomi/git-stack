@@ -81,6 +81,7 @@ class GitStack::Git::Branches
   def self.name_taken?: (String) -> bool
   def self.exist?: (String?) -> bool
   def self.all: () -> Set
+  def self.tips: (Array[String?]) -> Hash[String, String]
   def self.label: (String) -> String
   private def self.names: () -> Array[String]
 end
@@ -109,6 +110,7 @@ end
 
 class GitStack::Git::AheadBehind
   def self.batch: (Array[String], Hash[String, String]) -> Hash[String, String]
+  def self.within: (Hash[String, String], String, String) -> Array[Integer]
   def self.of: (String, String) -> Array[Integer]
   private def self.counts: (Array[String], Array[String]) -> Array[String]
 end
@@ -293,10 +295,11 @@ class GitStack::Stack::Snapshot
   @ab: Hash[String, String]
   attr_reader topology: GitStack::Stack::Topology
   def initialize: (GitStack::Stack::Topology, GitStack::Stack::TrunkRefs) -> void
-  def parent_ref_of: (String) -> String
   def upstream_of: (String) -> String
   def ahead_behind_of: (String) -> Array[Integer]
+  private def parent_ref_of: (String) -> String
   private def scan_ahead_behind: () -> Hash[String, String]
+  private def parent_refs: () -> Hash[String, String]
 end
 
 class GitStack::Stack::Repository
@@ -327,7 +330,8 @@ class GitStack::Stack::MergedBranches
   def drop!: (Array[String]) -> Hash[String, String]
   def note_finished: (Array[String]) -> nil
   private def landing_trunk: (String) -> String?
-  private def landed_part: (String, String) -> String
+  private def landing_refs: (Array[String]) -> Hash[String, String]
+  private def landed_part: (String, String, Array[Integer]) -> String
   private def own_base: (String, String) -> String
 end
 
@@ -338,9 +342,14 @@ class GitStack::Stack::Restacker
   @home: String
   @heal_orphans: bool
   @verb: String
-  def initialize: (GitStack::Stack::Workspace?, heal_orphans: bool, verb: String) -> void
+  @counts: Hash[String, String]
+  @tips: Hash[String, String]
+  def initialize: (GitStack::Stack::Workspace?, Array[String], heal_orphans: bool, verb: String) -> void
   def restack: (String) -> Array[String]
   def refuse_uncommitted!: (Array[String], String?) -> nil
+  private def parent_refs: (Array[String]) -> Hash[String, String]
+  private def in_place?: (String, String) -> bool
+  private def behind?: (String, String) -> bool
   private def heal!: (String) -> String?
   private def catch_up!: (String, String) -> bool
   private def replay_onto!: (String, String, String) -> nil

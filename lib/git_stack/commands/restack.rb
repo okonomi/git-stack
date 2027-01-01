@@ -10,7 +10,7 @@ module GitStack
         topology = Stack::Repository.load_topology(Stack::Trunks.load)
         root = topology.stack_root(original)
         workspace = Stack::Workspace.load(topology, original)
-        restacker = Stack::Restacker.new(workspace, heal_orphans: false, verb: "restack")
+        restacker = Stack::Restacker.new(workspace, [root], heal_orphans: false, verb: "restack")
         restacker.refuse_uncommitted!([root], "")
 
         # A github stack is replayed too: asked for by name, it is the user's call, and

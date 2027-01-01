@@ -1,0 +1,6 @@
+
+### an up-to-date stack costs as many git calls however many branches it has
+tree: the same
+restack: the same
+sync --all: the same
+parent: the same

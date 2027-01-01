@@ -40,6 +40,16 @@ module GitStack
 
         def all = Set.new(names)
 
+        # full ref -> the commit it is at, for those of `refs` that exist.
+        def tips(refs)
+          tips = {}
+          return tips if refs.empty?
+
+          rows = Git.out("for-each-ref --format='%(refname)%09%(objectname)' #{refs.map { Git.sh(it) }.join(" ")}")
+          Rows.unpack(rows).each { |row| tips[Rows.head(row)] = Rows.tail(row) }
+          tips
+        end
+
         # A full ref as the user would type it: `main`, `origin/main`.
         def label(ref)
           return ref.delete_prefix("refs/heads/") if ref.start_with?("refs/heads/")

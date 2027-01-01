@@ -29,6 +29,12 @@ module GitStack
           index
         end
 
+        # `of`, out of a `batch` against the same refs if that has it.
+        def within(batch, onto, branch)
+          packed = batch[branch]
+          packed.nil? ? of(onto, branch) : packed.split("\t").map(&:to_i)
+        end
+
         # [behind, ahead] of `branch` relative to `onto`, a full ref.
         def of(onto, branch)
           out = Git.out("rev-list --left-right --count #{Git.sh(onto)}...#{Branches.ref(branch)}")

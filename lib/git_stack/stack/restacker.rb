@@ -2,8 +2,8 @@
 
 module GitStack
   module Stack
-    # One replay of stacks onto their parents. A caller that rewrites the stack first
-    # must reload the workspace and build a new one.
+    # One replay of the stacks at `roots` onto their parents. A caller that rewrites the
+    # stack first must reload the workspace and build a new one.
     #
     # `verb` is the command messages name. It does not follow from `heal_orphans`:
     # `drop` heals nothing but must send the user to `restack`.
@@ -20,13 +20,17 @@ module GitStack
         end
       end
 
-      def initialize(workspace, heal_orphans:, verb:)
+      def initialize(workspace, roots, heal_orphans:, verb:)
         @topology = workspace.topology
         @worktrees = workspace.worktrees
         @trunk_refs = workspace.trunk_refs
         @home = workspace.home
         @heal_orphans = heal_orphans
         @verb = verb
+        refs = parent_refs(roots)
+        # Where every branch stands, as of now; `restack` itself moves some of them.
+        @counts = Git::AheadBehind.batch(refs.keys, refs)
+        @tips = Git::Branches.tips(refs.values.uniq)
       end
 
       # Rebase every branch in `root`'s subtree onto its parent, parents first. Returns
@@ -38,6 +42,9 @@ module GitStack
       def restack(root)
         # A Hash, not a Set: Spinel's Set scans an Array on every `include?`.
         skipped = {}
+        # The branches this has dealt with: they may have moved since they were measured,
+        # so their children are measured again.
+        handled = {}
         @topology.order_branches(root).each do |branch|
           parent = @heal_orphans && @topology.parent_missing?(branch) ? heal!(branch) : @topology.parent_of(branch)
 
@@ -51,6 +58,12 @@ module GitStack
           next if parent.empty? || !@topology.branch?(parent)
 
           ref = @trunk_refs.ref_of(parent)
+          if in_place?(branch, ref) && !handled.key?(parent)
+            Config.set_base(branch, @tips[ref] || "")
+            next
+          end
+
+          handled[branch] = true
           if catch_up!(branch, ref)
             # Also for a branch that did not move, which back-fills a missing base.
             Config.record_tip_base(branch, ref)
@@ -79,7 +92,7 @@ module GitStack
             parent = new_parent if branch == root && !new_parent.empty?
             parent = @topology.trunks.containing(branch) if @heal_orphans && @topology.parent_missing?(branch)
             next if parent.empty? || !@topology.branch?(parent)
-            next unless moving.key?(parent) || Git::AheadBehind.of(@trunk_refs.ref_of(parent), branch)[0] > 0
+            next unless moving.key?(parent) || behind?(branch, parent)
 
             moving[branch] = true
             next unless @worktrees.holder_of(branch).empty?
@@ -92,6 +105,31 @@ module GitStack
       end
 
       private
+
+      # branch -> its parent's ref. Apart from `initialize` because a `{}` filled and passed
+      # on in one body widens to untyped under Spinel.
+      def parent_refs(roots)
+        refs = {}
+        roots.each do |root|
+          @topology.order_branches(root).each do |branch|
+            parent = @topology.parent_of(branch)
+            refs[branch] = @trunk_refs.ref_of(parent) if @topology.branch?(branch) && @topology.branch?(parent)
+          end
+        end
+        refs
+      end
+
+      # Whether `branch` was on the tip of `ref`, its parent, when measured.
+      def in_place?(branch, ref)
+        @counts.key?(branch) && @tips.key?(ref) && Git::AheadBehind.within(@counts, ref, branch)[0] == 0
+      end
+
+      # `parent` need not be the recorded one, which `@counts` is measured against.
+      def behind?(branch, parent)
+        ref = @trunk_refs.ref_of(parent)
+        counts = parent == @topology.parent_of(branch) ? Git::AheadBehind.within(@counts, ref, branch) : Git::AheadBehind.of(ref, branch)
+        counts[0] > 0
+      end
 
       # Put an orphan on a trunk, and return that trunk.
       def heal!(branch)
