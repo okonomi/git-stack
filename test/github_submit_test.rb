@@ -103,6 +103,16 @@ fake("pr feat-b feat-a")
 run("mode github")
 gh_state
 
+# As `gh pr create` opens them: each onto the default branch.
+section "mode github retargets a pull request that is not based on the branch below"
+github_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+fake("pr feat-a main")
+fake("pr feat-b main")
+run("mode github")
+gh_state
+
 # mode github restacks onto origin/main, so its commits are not the branch's own,
 # though the local main lacks them.
 section "commits the remote's trunk already has are not the branch's own"

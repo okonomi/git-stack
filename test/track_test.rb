@@ -78,3 +78,10 @@ gsq("init main develop")
 setup("git checkout -q develop")
 run("parent main")
 show("branch.develop.stackParent (untracked)", "git config --get branch.develop.stackParent")
+
+section "parent refuses the branch itself and one that does not exist"
+new_repo
+gsq("create feat-a")
+run("parent feat-a")
+run("parent nope")
+show("branch.feat-a.stackParent", "git config --get branch.feat-a.stackParent")

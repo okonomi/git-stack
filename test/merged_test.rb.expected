@@ -339,6 +339,14 @@ done.
 [exit 0]
 feat-a's parent: main
 
+### a branch whose base is older than where it left main is still found merged
+$ git stack sync
+'feat-a': already in 'main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-a'
+done.
+[exit 0]
+feat-a's parent: none
+
 ### an older git finds the same branches merged
 $ git stack sync
 'feat-a': already in 'main'; dropped it from the stack

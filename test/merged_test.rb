@@ -385,6 +385,19 @@ setup("git checkout -q feat-a")
 run("sync")
 show("feat-a's parent", "git config --get branch.feat-a.stackParent")
 
+# As above without the merge commit. The base is then not among the commits walked, and
+# only `git cherry` can tell.
+section "a branch whose base is older than where it left main is still found merged"
+new_repo
+commit("f.txt", "f0"); commit("m.txt", "m1")
+gsq("create feat-a"); commit("f.txt", "a1")
+setup("git config branch.feat-a.stackBase $(git rev-list --max-parents=0 main)")
+land("rebase", "feat-a")
+commit("f.txt", "later")
+setup("git checkout -q feat-a")
+run("sync")
+show("feat-a's parent", "git config --get branch.feat-a.stackParent || echo none")
+
 # A git before 2.41 cannot answer for all the branches at once. Each is then asked about
 # alone, in code that no other test reaches.
 section "an older git finds the same branches merged"

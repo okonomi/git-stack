@@ -18,6 +18,9 @@ run("-h")
 section "an unknown flag is rejected"
 run("--bogus")
 
+section "an unknown command is rejected"
+run("bogus")
+
 # The last two shows prove nothing was created or moved.
 section "commands reject extra arguments and flags they do not take"
 new_repo
