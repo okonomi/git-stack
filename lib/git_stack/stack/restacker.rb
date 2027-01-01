@@ -64,11 +64,12 @@ module GitStack
           end
 
           handled[branch] = true
-          if catch_up!(branch, ref)
-            # Also for a branch that did not move, which back-fills a missing base.
-            Config.record_tip_base(branch, ref)
-          else
+          tip = catch_up!(branch, ref)
+          if tip.empty?
             skipped[branch] = true
+          else
+            # Also for a branch that did not move, which back-fills a missing base.
+            Config.set_base(branch, tip)
           end
         end
         skipped.keys
@@ -139,35 +140,40 @@ module GitStack
         trunk
       end
 
-      # Bring `branch` onto the tip of `ref`. False, with nothing moved, if the worktree
-      # holding it cannot take a rebase.
+      # Bring `branch` onto the tip of `ref`, and return that commit. "", with nothing
+      # moved, if the worktree holding it cannot take a rebase.
       def catch_up!(branch, ref)
-        behind, ahead = Git::AheadBehind.of(ref, branch)
-        return true if behind == 0
+        # git before 2.41 measured nothing, and a check costs it several questions. A
+        # branch that is up to date needs none.
+        return Git.out("rev-parse #{Git.sh(ref)}") if @counts.empty? && Git::AheadBehind.of(ref, branch)[0] == 0
+
+        base = Config.base_now(branch)
+        check = Git::RebaseCheck.load(branch, ref, base)
+        return check.tip if check.behind == 0
 
         wt = @worktrees.holder_of(branch)
         busy = wt.empty? ? "" : Git::Worktrees.busy_reason(wt)
         unless busy.empty?
           Output.info "warning: skipping '#{branch}': its worktree '#{wt}' #{busy}"
-          return false
+          return ""
         end
 
-        if ahead == 0
+        if check.ahead == 0
           # No commits of its own: fast-forward, since `--onto` would re-apply the
           # parent's work and conflict.
           fast_forward!(branch, ref, wt)
         else
-          replay_onto!(branch, ref, wt)
+          replay_onto!(branch, ref, wt, base, check)
         end
-        true
+        check.tip
       end
 
-      # `onto` is the parent's full ref, and `wt` the other worktree holding `branch`,
-      # or "".
-      def replay_onto!(branch, onto, wt)
+      # `onto` is the parent's full ref, `wt` the other worktree holding `branch`, or "",
+      # and `recorded` its stack base, which `check` was asked about.
+      def replay_onto!(branch, onto, wt, recorded, check)
         parent = Git::Branches.label(onto)
         Output.info "restacking #{Color.cyan(branch)} onto #{Color.cyan(parent)}#{Git::Worktrees.suffix(wt)}"
-        base = resolve_stack_base(branch, onto)
+        base = resolve_stack_base(branch, onto, recorded, check)
         at = Git::Worktrees.at(wt)
         # The rev is qualified; the trailing branch stays bare because git checks it out
         # (see `Git::Branches.ref`). In another worktree it is already checked out, and
@@ -212,28 +218,24 @@ module GitStack
 
       # The base for `git rebase --onto`, or "" for a plain rebase.
       #
-      # The recorded one is kept only while it is in `branch`'s history above the
-      # merge-base -- the squash-merged-parent case `--onto` exists for. Below that, as
-      # after a manual rebase, the commits in between are already in the parent and
-      # would conflict.
+      # The recorded one is kept only while it is in `branch`'s history and not in the
+      # parent's -- the squash-merged-parent case `--onto` exists for. In the parent's,
+      # as after a manual rebase, some commits above it are already there and would
+      # conflict.
       #
       # "" and not the merge-base, which would turn off git's patch-id skip: the old
       # copies of a parent rebased outside git-stack would be re-applied and conflict.
-      def resolve_stack_base(branch, onto)
-        base = Config.base_now(branch)
+      def resolve_stack_base(branch, onto, base, check)
         if base.empty?
           Output.info "'#{branch}': no recorded stack base; rebasing onto '#{Git::Branches.label(onto)}'"
           return ""
         end
-        unless Git.ok?("rev-parse --verify --quiet #{Git.sh(base)}^{commit}") &&
-               Git.ancestor?(Git.sh(base), Git::Branches.ref(branch))
+        unless check.base_in_branch?
           Output.info "'#{branch}': stack base #{base} is not in its history; rebasing onto '#{Git::Branches.label(onto)}'"
           return ""
         end
-        mb = onto.empty? ? "" : Git.out("merge-base #{Git::Branches.ref(branch)} #{Git.sh(onto)}")
-        return "" if !mb.empty? && Git.ancestor?(Git.sh(base), Git.sh(mb))
 
-        base
+        check.base_in_onto? ? "" : base
       end
 
       # Move `branch`, which has no commits of its own, up to `parent`'s tip.

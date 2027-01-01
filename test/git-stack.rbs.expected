@@ -115,6 +115,24 @@ class GitStack::Git::AheadBehind
   private def self.counts: (Array[String], Array[String]) -> Array[String]
 end
 
+class GitStack::Git::RebaseCheck
+  @behind: Integer
+  @ahead: Integer
+  @tip: String
+  @in_branch: bool
+  @in_onto: bool
+  attr_reader behind: Integer
+  attr_reader ahead: Integer
+  attr_reader tip: String
+  def initialize: (Integer?, Integer?, String, in_branch: bool, in_onto: bool) -> void
+  def base_in_branch?: () -> bool
+  def base_in_onto?: () -> bool
+  def self.load: (String, String, String) -> GitStack::Git::RebaseCheck
+  private def self.ask_at_once: (String, String, String) -> Array[String]
+  private def self.contains?: (String) -> bool
+  private def self.ask_apart: (String, String, String) -> GitStack::Git::RebaseCheck
+end
+
 class GitStack::Context
   self.@settings: GitStack::Git::Settings
   def self.settings: () -> GitStack::Git::Settings
@@ -351,9 +369,9 @@ class GitStack::Stack::Restacker
   private def in_place?: (String, String) -> bool
   private def behind?: (String, String) -> bool
   private def heal!: (String) -> String?
-  private def catch_up!: (String, String) -> bool
-  private def replay_onto!: (String, String, String) -> nil
-  private def resolve_stack_base: (String, String) -> String
+  private def catch_up!: (String, String) -> String
+  private def replay_onto!: (String, String, String, String, GitStack::Git::RebaseCheck) -> nil
+  private def resolve_stack_base: (String, String, String, GitStack::Git::RebaseCheck) -> String
   private def fast_forward!: (String, String, String) -> nil
   def self.report_skipped!: (Array[String], String) -> nil
 end
