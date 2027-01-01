@@ -10,6 +10,7 @@ module GitStack
     class << self
       # `gh api <args>`'s trimmed stdout. Dies with gh's own reason when it fails.
       def api(args)
+        Output.debug("#{command} api #{args}")
         # stderr kept apart: gh prints hints there on success too, and the answer goes
         # into the next command line.
         out = `err=$(mktemp) || exit 1; #{Git.sh(command)} api #{args} 2>"$err"; rc=$?; [ $rc = 0 ] || cat "$err"; rm -f "$err"; exit $rc`
@@ -158,6 +159,7 @@ module GitStack
       end
 
       def available?
+        Output.debug("#{command} --version")
         system("#{Git.sh(command)} --version >/dev/null 2>&1")
         $? == 0
       end

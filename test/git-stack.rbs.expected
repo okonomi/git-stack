@@ -14,6 +14,7 @@ class GitStack::Color
 end
 
 class GitStack::Output
+  def self.debug: (String) -> nil
   def self.info: (String?) -> nil
   def self.die: (String) -> void
 end

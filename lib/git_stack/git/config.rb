@@ -42,6 +42,7 @@ module GitStack
         def write(args)
           LOCK_TRIES.times do |tries|
             sleep(LOCK_PAUSE) if tries > 0
+            Output.debug("git config #{args}")
             err = `LC_ALL=C git config #{args} 2>&1 >/dev/null`
             return true if $? == 0
             return false unless err.include?("could not lock config file")
