@@ -126,8 +126,8 @@ git stack track main            # or any other branch as the parent
 | `git stack unanchor [branch...]` | Unregister anchor(s); their stacks stay on the trunk. |
 | `git stack create <name> [parent]` | Create `<name>` stacked on `[parent]` (or the current branch). (aliases: `b`, `branch`) |
 | `git stack tree`          | Show the stack as a tree. (aliases: `ls`, `list`)               |
-| `git stack up [child]`    | Check out the branch stacked on the current one.                |
-| `git stack down`          | Check out the current branch's parent.                          |
+| `git stack up [child]`    | Check out the branch stacked on the current one. (alias: `next`) |
+| `git stack down`          | Check out the current branch's parent. (alias: `prev`) |
 | `git stack parent [branch]` | Show or set the parent of the current branch.                 |
 | `git stack track [parent]`  | Track the current branch on top of `[parent]` (or trunk).     |
 | `git stack untrack`       | Stop tracking the current branch in a stack.                    |

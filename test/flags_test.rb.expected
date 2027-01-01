@@ -26,8 +26,8 @@ COMMANDS
     create <name> [parent]
                           Create <name> stacked on [parent] (or the current branch). (aliases: b, branch)
     tree                  Show the stack as a tree. (aliases: ls, list)
-    up [child]            Check out the branch stacked on the current one.
-    down                  Check out the current branch's parent.
+    up [child]            Check out the branch stacked on the current one. (alias: next)
+    down                  Check out the current branch's parent. (alias: prev)
     parent [branch]       Show or set the parent of the current branch.
     track [parent]        Track the current branch on top of [parent] (or trunk).
     untrack               Stop tracking the current branch in a stack.

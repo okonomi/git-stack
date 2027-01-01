@@ -121,8 +121,8 @@ git stack track main            # 親にはほかのブランチも指定でき�
 | `git stack unanchor [branch...]` | アンカーの登録を外す。その上のスタックはトランクの上に残る |
 | `git stack create <name> [parent]` | `[parent]` の上に `<name>` を作る。省略すると今のブランチの上に作る。別名は `b` と `branch` |
 | `git stack tree` | スタックを木の形で表示する。別名は `ls` と `list` |
-| `git stack up [child]` | 今のブランチの上に積まれたブランチに切り替える |
-| `git stack down` | 今のブランチの親に切り替える |
+| `git stack up [child]` | 今のブランチの上に積まれたブランチに切り替える。別名は `next` |
+| `git stack down` | 今のブランチの親に切り替える。別名は `prev` |
 | `git stack parent [branch]` | 今のブランチの親を表示する。引数があれば親を設定する |
 | `git stack track [parent]` | 今のブランチを `[parent]` の上にあるものとして追跡する。省略するとトランクの上とする |
 | `git stack untrack` | 今のブランチの追跡をやめる |
