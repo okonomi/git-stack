@@ -276,6 +276,7 @@ class GitStack::Stack::Push
   def self.remote_for: (String) -> String?
   def self.remotes_for: (Array[String]) -> Array[String]
   def self.run: (String, String?) -> String
+  private def self.refusal: (String) -> String
   private def self.recorded_remote: (String) -> String
   private def self.default_remote: () -> String?
 end

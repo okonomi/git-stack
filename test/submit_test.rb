@@ -98,6 +98,24 @@ setup("echo a2 > a.txt && git commit -qa --amend -m a1-amended")
 run("submit")
 show("origin feat-a has their commit", "git --git-dir=#{origin} log --oneline feat-a | grep -c ' theirs$'")
 
+# The server's own words come first in what git prints, and "Done" comes last.
+section "submit says why the server refused a push"
+stack_repo
+setup("printf '#!/bin/sh\\necho policy says no >&2\\nexit 1\\n' > #{origin}/hooks/pre-receive && chmod +x #{origin}/hooks/pre-receive")
+run("submit")
+show("feat-a on origin", remote_tip("feat-a"))
+show("feat-a stackPushed", "git config --get branch.feat-a.stackPushed || echo none")
+
+section "submit says what a pre-push hook printed"
+stack_repo
+setup("printf '#!/bin/sh\\necho tests failed >&2\\nexit 1\\n' > .git/hooks/pre-push && chmod +x .git/hooks/pre-push")
+run("submit")
+
+section "submit says that the remote is not a repository"
+stack_repo
+setup("git remote set-url origin #{$repo}-nowhere.git")
+run("submit")
+
 section "submit pushes to remote.pushDefault when it is set"
 stack_repo
 setup("git init -q --bare -b main #{$repo}-fork.git")

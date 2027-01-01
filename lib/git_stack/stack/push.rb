@@ -54,11 +54,18 @@ module GitStack
             return "'#{remote}/#{branch}' has commits this branch does not include; fetch them and bring them in (or check they can go) first"
           end
 
-          lines = Rows.unpack(out)
-          lines.empty? ? "git push failed" : lines.last.strip
+          refusal(out)
         end
 
         private
+
+        # Why a push failed, from all it printed. A server's reason comes before git's own
+        # lines, and `--porcelain` ends with "Done" even then.
+        def refusal(out)
+          lines = Rows.unpack(out).map(&:strip).reject { it == "Done" || it.start_with?("To ") }
+          lines = lines.map { it.start_with?("!\t") ? Rows.field(it, 2) : it }
+          lines.empty? ? "git push failed" : Git.says(lines.join("\n"))
+        end
 
         def recorded_remote(branch)
           remote = Settings.value_of("branch.#{branch}.pushRemote")
