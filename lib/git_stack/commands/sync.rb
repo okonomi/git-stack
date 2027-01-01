@@ -99,7 +99,7 @@ module GitStack
 
       # Returns the skipped branches, as `Stack::Restacker#restack` does.
       def update_stacks!(fetches)
-        restacker = Stack::Restacker.new(@workspace, heal_orphans: true, verb: "sync")
+        restacker = Stack::Restacker.new(@workspace, @replayed, heal_orphans: true, verb: "sync")
         restacker.refuse_uncommitted!(@replayed, "")
 
         skipped = []

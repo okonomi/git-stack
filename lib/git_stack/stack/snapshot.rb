@@ -16,32 +16,29 @@ module GitStack
         @ab = scan_ahead_behind
       end
 
-      def parent_ref_of(branch) = @trunk_refs.ref_of(@topology.parent_of(branch))
-
       # The upstream `trunk`'s children restack onto, or "" for the local branch.
       def upstream_of(trunk) = @trunk_refs.upstream_of(trunk)
 
-      # [behind, ahead]; [-1, -1] tells the renderer to ask per branch instead (git
-      # without the batched atom).
-      def ahead_behind_of(branch)
-        packed = @ab[branch]
-        return [-1, -1] if packed.nil?
-
-        fields = packed.split("\t")
-        return [-1, -1] if fields.length != 2
-
-        fields.map(&:to_i)
-      end
+      # [behind, ahead] of `branch` relative to its parent.
+      def ahead_behind_of(branch) = Git::AheadBehind.within(@ab, parent_ref_of(branch), branch)
 
       private
 
+      def parent_ref_of(branch) = @trunk_refs.ref_of(@topology.parent_of(branch))
+
       def scan_ahead_behind
-        measured = @topology.tracked_branches.select do |name|
-          @topology.branch?(name) && @topology.branch?(@topology.parent_of(name))
+        refs = parent_refs
+        Git::AheadBehind.batch(refs.keys, refs)
+      end
+
+      # branch -> its parent's ref. Apart from `scan_ahead_behind` because a `{}` filled
+      # and passed on in one body widens to untyped under Spinel.
+      def parent_refs
+        refs = {}
+        @topology.tracked_branches.each do |name|
+          refs[name] = parent_ref_of(name) if @topology.branch?(name) && @topology.branch?(@topology.parent_of(name))
         end
-        parent_refs = {}
-        measured.each { |name| parent_refs[name] = parent_ref_of(name) }
-        Git::AheadBehind.batch(measured, parent_refs)
+        refs
       end
     end
   end

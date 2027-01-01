@@ -123,10 +123,6 @@ module GitStack
         return "" if parent.empty? || !@snapshot.topology.branch?(parent)
 
         behind, ahead = @snapshot.ahead_behind_of(branch)
-        # git without the batched atom: ask per branch.
-        if behind < 0
-          behind, ahead = Git::AheadBehind.of(@snapshot.parent_ref_of(branch), branch)
-        end
         return yellow("(needs restack: #{behind} behind)") if behind > 0
         return dim("(#{ahead} commit(s))") if ahead > 0
 

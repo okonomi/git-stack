@@ -20,28 +20,25 @@ module GitStack
       # branches under it that its history contains.
       def landed(roots)
         merged = {}
-        roots.each do |root|
-          @topology.order_branches(root).each do |branch|
-            next if @topology.trunk?(branch) || !@topology.branch?(branch)
+        refs = landing_refs(roots)
+        counts = Git::AheadBehind.batch(refs.keys, refs)
+        refs.each do |branch, ref|
+          part = landed_part(branch, ref, Git::AheadBehind.within(counts, ref, branch))
+          next if part.empty?
 
-            ref = @trunk_refs.ref_of(landing_trunk(branch))
-            part = landed_part(branch, ref)
-            next if part.empty?
+          merged[branch] = part
+          next unless part == "all"
 
-            merged[branch] = part
-            next unless part == "all"
-
-            below = @topology.parent_of(branch)
-            seen = {}
-            while @topology.tracked?(below) && @topology.branch?(below) && !@topology.trunk?(below) && !seen.key?(below)
-              seen[below] = true
-              # In the trunk already, it is a standby branch, not one that landed.
-              if Git::AheadBehind.of(ref, below)[1] > 0 && !own_base(below, ref).empty? &&
-                 Git.ancestor?(Git::Branches.ref(below), Git::Branches.ref(branch))
-                merged[below] = part
-              end
-              below = @topology.parent_of(below)
+          below = @topology.parent_of(branch)
+          seen = {}
+          while @topology.tracked?(below) && @topology.branch?(below) && !@topology.trunk?(below) && !seen.key?(below)
+            seen[below] = true
+            # In the trunk already, it is a standby branch, not one that landed.
+            if Git::AheadBehind.of(ref, below)[1] > 0 && !own_base(below, ref).empty? &&
+               Git.ancestor?(Git::Branches.ref(below), Git::Branches.ref(branch))
+              merged[below] = part
             end
+            below = @topology.parent_of(below)
           end
         end
         merged
@@ -101,10 +98,23 @@ module GitStack
         @topology.trunk?(bottom) ? bottom : @topology.trunks.containing(branch)
       end
 
+      # branch -> the trunk ref it lands in, for every branch in `roots`' subtrees.
+      def landing_refs(roots)
+        refs = {}
+        roots.each do |root|
+          @topology.order_branches(root).each do |branch|
+            next if @topology.trunk?(branch) || !@topology.branch?(branch)
+
+            refs[branch] = @trunk_refs.ref_of(landing_trunk(branch))
+          end
+        end
+        refs
+      end
+
       # How much of `branch` its trunk, `ref`, already has, however it was merged: "all"
       # up to its tip, its "own" commits, or "".
-      def landed_part(branch, ref)
-        behind, ahead = Git::AheadBehind.of(ref, branch)
+      def landed_part(branch, ref, counts)
+        behind, ahead = counts
         return "" if behind == 0
 
         base = own_base(branch, ref)
