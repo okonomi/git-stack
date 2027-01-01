@@ -26,11 +26,10 @@ module GitStack
         nil
       end
 
-      # `err` is what to die with when the parent cannot be recorded.
-      def make!(err)
+      def make!
         branch = Branch.new(@branch)
         was = branch.sync_mode
-        branch.reparent!(@parent, err)
+        branch.reparent!(@parent)
         return if @topology.trunk?(@parent)
 
         parent = Branch.new(@parent)

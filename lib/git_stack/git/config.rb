@@ -5,8 +5,8 @@ module GitStack
     # Every write to git config, which may have to wait for a lock. Called by
     # `Stack::Settings` alone, which then drops what it had read.
     #
-    # A write is false when git fails for another reason, such as unsetting an absent
-    # key, which callers ignore.
+    # One that fails dies here, so that no caller has to check. Unsetting an absent key
+    # is no failure.
     class Config
       # git fails at once on a held config lock, with no timeout setting like refs'
       # `core.filesRefLockTimeout`, so two worktrees restacking together would clash.
@@ -35,26 +35,39 @@ module GitStack
 
         private
 
-        # A lock still held after every try is a leftover from a killed git. It is left
-        # for the user to remove, as it may yet belong to a live write.
+        def write(args)
+          tries = 1
+          while locked_out?(args)
+            give_up! if tries == LOCK_TRIES
+            tries += 1
+            sleep(LOCK_PAUSE)
+          end
+          nil
+        end
+
+        # Try to write once. True when another git holds the lock.
         #
         # `LC_ALL=C` because the failure is told apart by git's message.
-        def write(args)
-          LOCK_TRIES.times do |tries|
-            sleep(LOCK_PAUSE) if tries > 0
-            Output.debug("git config #{args}")
-            err = `LC_ALL=C git config #{args} 2>&1 >/dev/null`
-            return true if $? == 0
-            return false unless err.include?("could not lock config file")
+        def locked_out?(args)
+          Output.debug("git config #{args}")
+          err = `LC_ALL=C git config #{args} 2>&1 >/dev/null`
+          # git fails without a word only when the key to unset is absent.
+          return false if $? == 0 || err.empty?
+          # A read-only `.git` cannot be locked either, but has no lock to wait for:
+          # naming one would send the user after a file that is not there.
+          return true if err.include?("could not lock config file") && err.include?("File exists")
 
-            # No lock to wait for, as with a read-only `.git`: naming one would send the
-            # user after a file that is not there.
-            Output.die("cannot write git config: #{err.strip.delete_prefix("error: ")}") unless err.include?("File exists")
-          end
+          Output.die("cannot write git config. #{Git.says(err)}")
+          false
+        end
+
+        # A lock still held after every try is a leftover from a killed git. It is left
+        # for the user to remove, as it may yet belong to a live write.
+        def give_up!
           lock = "#{Git.out("rev-parse --path-format=absolute --git-common-dir")}/config.lock"
           Output.die("git config is locked by '#{lock}'.\n" \
                      "If no git command is running, a killed one left it behind; remove it and re-run.")
-          false
+          nil
         end
       end
     end

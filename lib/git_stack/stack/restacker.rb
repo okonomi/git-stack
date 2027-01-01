@@ -137,7 +137,7 @@ module GitStack
       def heal!(branch)
         trunk = @topology.trunks.containing(branch)
         Output.info "'#{branch}': parent '#{@topology.parent_of(branch)}' no longer exists; reparenting onto trunk '#{trunk}'"
-        Output.die("failed to reparent '#{branch}'") unless Branch.new(branch).set_parent(trunk)
+        Branch.new(branch).set_parent(trunk)
         trunk
       end
 

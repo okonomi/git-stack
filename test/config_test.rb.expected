@@ -20,9 +20,23 @@ $ git stack untrack
 
 ### an unwritable config is not mistaken for the lock
 $ git stack untrack
-error: cannot write git config: could not lock config file .git/config: Permission denied
+error: cannot write git config. git says:
+    error: could not lock config file .git/config: Permission denied
 [exit 1]
 feat-a parent: main
+
+### a write that git refuses stops the command
+$ git stack mode local
+error: cannot write git config. git says:
+    warning: branch.feat-a.stacksync has multiple values
+    error: cannot overwrite multiple values with a single value
+           Use a regexp, --add or --replace-all to change branch.feat-a.stackSync.
+[exit 1]
+$ git stack untrack
+error: cannot write git config. git says:
+    warning: branch.feat-a.stacksync has multiple values
+[exit 1]
+mode: github
 
 ### settings written by hand are read as git reads them
 $ git stack mode
