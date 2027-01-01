@@ -27,8 +27,8 @@ module GitStack
         topology = Stack::Repository.load_topology(trunks)
         die("branch '#{@branch}' does not exist") unless topology.branch?(@branch)
 
-        parent = new_parent(topology)
         moved = topology.children_of(@branch)
+        parent = new_parent(topology, moved)
         workspace = Stack::Workspace.load(topology, @original)
         Stack::Restacker.new(workspace, moved, heal_orphans: false, verb: "drop").refuse_uncommitted!(moved, parent)
         # Merged, its commits are the trunk's now; unmerged, they pass to the children.
@@ -48,10 +48,10 @@ module GitStack
 
       # A missing parent cannot be the target: the restack does not heal, so writing
       # that name onto each child would turn one orphan into N.
-      def new_parent(topology)
+      def new_parent(topology, moved)
         trunk = topology.reconnect_needs_trunk?(@branch) ? topology.trunks.containing(@branch) : ""
         # Only a missing parent has a dead name to report.
-        if topology.parent_missing?(@branch)
+        if !moved.empty? && topology.parent_missing?(@branch)
           info "'#{@branch}': parent '#{topology.parent_of(@branch)}' no longer exists; reconnecting children onto trunk '#{trunk}'"
         end
         topology.reconnect_target(@branch, trunk)
@@ -67,7 +67,7 @@ module GitStack
         end
 
         Stack::Config.untrack!(@branch)
-        info "dropped #{green(@branch)}; reparented children onto #{cyan(parent)}"
+        info "dropped #{green(@branch)}#{"; reparented children onto #{cyan(parent)}" unless moved.empty?}"
         nil
       end
 

@@ -88,6 +88,13 @@ run("drop feat-b --delete")
 show("feat-b exists", "git show-ref --verify --quiet refs/heads/feat-b && echo yes || echo no")
 show("HEAD", "git branch --show-current")
 
+section "drop speaks of children only when there are some"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+setup("git branch -D feat-a")
+run("drop")
+
 section "drop refuses a trunk and a non-existent branch"
 new_repo
 gsq("create feat-a")

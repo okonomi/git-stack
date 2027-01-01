@@ -608,7 +608,7 @@ class GitStack::Commands::Drop < GitStack::Commands::Command
   def max_operands: () -> Integer
   def accepts?: (String) -> bool
   def run: () -> nil
-  private def new_parent: (GitStack::Stack::Topology) -> String?
+  private def new_parent: (GitStack::Stack::Topology, Array[String]) -> String?
   private def splice_out!: (Array[String], String?, bool) -> nil
   private def restack: (Array[String], GitStack::Stack::Workspace) -> Array[String]
   private def delete_ref!: (String?) -> nil

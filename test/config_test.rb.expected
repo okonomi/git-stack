@@ -15,7 +15,7 @@ feat-a base == main: yes
 
 ### a failed unset is not mistaken for the lock
 $ git stack untrack
-'feat-a' is no longer tracked in a stack
+'feat-a' is not in a stack
 [exit 0]
 
 ### an unwritable config is not mistaken for the lock
