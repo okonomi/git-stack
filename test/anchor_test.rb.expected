@@ -327,3 +327,16 @@ $ git stack tree
   main (trunk)
   * feat-a 
 [exit 0]
+
+### an anchor cannot be a trunk as well, nor be dropped
+$ git stack plant wt-x
+error: anchor 'wt-x' cannot be a trunk; run 'git stack unanchor wt-x' first
+[exit 1]
+$ git stack init main wt-x
+error: anchor 'wt-x' cannot be a trunk; run 'git stack unanchor wt-x' first
+[exit 1]
+$ git stack drop wt-x --delete
+error: cannot drop anchor 'wt-x'; 'git stack unanchor wt-x' unregisters it
+[exit 1]
+trunks: main
+wt-x: kept

@@ -51,6 +51,14 @@ module GitStack
           nil
         end
 
+        # As both, it would be drawn twice, and its stacks would rest on either.
+        def refuse_trunk!(candidate)
+          return unless configured.include?(candidate)
+
+          Output.die("anchor '#{candidate}' cannot be a trunk; run '#{PROG} unanchor #{candidate}' first")
+          nil
+        end
+
         # Given a parent, an anchor would be listed twice, as an anchor and as a stack
         # branch.
         def refuse_child!(branch, action)

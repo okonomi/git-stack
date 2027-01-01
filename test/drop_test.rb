@@ -95,6 +95,12 @@ gsq("create feat-b"); commit("b.txt", "b1")
 setup("git branch -D feat-a")
 run("drop")
 
+section "drop says so when the branch is in no stack, and can still delete it"
+new_repo
+setup("git branch loose")
+run("drop loose")
+run("drop loose --delete")
+
 section "drop refuses a trunk and a non-existent branch"
 new_repo
 gsq("create feat-a")

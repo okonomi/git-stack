@@ -258,6 +258,7 @@ class GitStack::Stack::Anchors
   def self.release: (String) -> nil
   def self.prune_vanished: () -> nil
   def self.refuse_parent!: (String?) -> nil
+  def self.refuse_trunk!: (String) -> nil
   def self.refuse_child!: (String, String) -> nil
 end
 
