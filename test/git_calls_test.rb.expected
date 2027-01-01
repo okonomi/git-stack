@@ -17,3 +17,8 @@ sync --prune: all printed
 $ git stack parent
 c0
 [exit 0]
+
+### nothing is asked of git twice before the first write
+submit: none
+sync: none
+tree: none

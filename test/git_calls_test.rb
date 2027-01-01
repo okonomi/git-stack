@@ -61,3 +61,27 @@ commit("more.txt", "more")
   puts "#{args}: #{seen == printed && seen > 0 ? "all" : "#{printed} of #{seen}"} printed#{", and #{stray} on stdout" if stray > 0}"
 end
 run("parent")
+
+# Up to the first write only: after one, asking again can be right.
+section "nothing is asked of git twice before the first write"
+def repeats(args)
+  setup("(GIT_STACK_DEBUG= #{$gs} #{args} 2>'#{$tmp}/err')")
+  # Left out from the first write on.
+  setup("(sed -E \"/^debug: git (config ('|--add|--unset)|push|rebase)/,\\$d\" '#{$tmp}/err' | grep '^debug: ' > '#{$tmp}/asked')")
+  asked = `cat '#{$tmp}/asked' | wc -l`.to_i
+  again = `sort '#{$tmp}/asked' | uniq -d`.strip
+  again = "none" if again.empty?
+  # An empty log would have no repeats either.
+  again = "only #{asked} calls seen" if asked < 5
+  puts "#{args}: #{again}"
+end
+new_repo
+origin = new_dir
+setup("git init -q --bare -b main '#{origin}' && git remote add origin '#{origin}' && git push -q -u origin main")
+stack_of_three("e")
+repeats("submit")
+setup("(git checkout -q main && git merge -q --squash e1 && git commit -q -m squash && git checkout -q e2)")
+repeats("sync")
+setup("git branch wt-a main && git branch wt-b main")
+gsq("anchor wt-a wt-b")
+repeats("tree")

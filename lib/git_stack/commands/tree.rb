@@ -35,7 +35,7 @@ module GitStack
       end
 
       def place_anchors(trunks)
-        @anchors = Stack::Anchors.live
+        @anchors = Stack::Anchors.configured
         @anchor_homes = @anchors.map { trunks.containing(it) }
         @memberships = Stack::AnchorMemberships.load
         nil

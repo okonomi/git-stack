@@ -10,6 +10,7 @@ module GitStack
     # config, and the root is deleted first, once it merges.
     class Anchors
       class << self
+        # All of them exist, as `prune_vanished` runs before any command does.
         def configured = Settings.values_of("stack.anchor")
 
         def save(anchors)
@@ -42,8 +43,6 @@ module GitStack
           end
           nil
         end
-
-        def live = configured.select { Git::Branches.exist?(it) }
 
         def refuse_parent!(candidate)
           return unless configured.include?(candidate)

@@ -38,8 +38,9 @@ module GitStack
       def pr!(owner, branch, parent, range)
         found = open_pr(owner, branch)
         if found.empty?
+          subjects = Rows.unpack(Git.out("log --reverse --format=%s #{range}"))
           number = api("-X POST #{REPO}/pulls -f #{Git.sh("head=#{branch}")} -f #{Git.sh("base=#{parent}")} " \
-                       "-f #{Git.sh("title=#{pr_fill_title(branch, range)}")} -f #{Git.sh("body=#{pr_fill_body(range)}")} --jq .number")
+                       "-f #{Git.sh("title=#{pr_fill_title(branch, subjects)}")} -f #{Git.sh("body=#{pr_fill_body(range, subjects)}")} --jq .number")
           Output.info "opened ##{number} for #{Color.cyan(branch)} onto #{Color.cyan(parent)}"
           return number
         end
@@ -125,18 +126,13 @@ module GitStack
       end
 
       # By `gh pr create --fill`'s rule: one commit gives its subject and body, several
-      # give the branch name and their subjects. `range` is "<parent>..<branch>" as
-      # quoted revs.
-      def pr_fill_title(branch, range)
-        subjects = Rows.unpack(Git.out("log --reverse --format=%s #{range}"))
-        subjects.length == 1 ? subjects.first : branch
-      end
+      # give the branch name and their subjects.
+      def pr_fill_title(branch, subjects) = subjects.length == 1 ? subjects.first : branch
 
       # A single commit's trailers are left out: they credit the commit, and would read
       # as body text here. Which lines are trailers is git's call, as it counts only a
-      # last paragraph made of them.
-      def pr_fill_body(range)
-        subjects = Rows.unpack(Git.out("log --reverse --format=%s #{range}"))
+      # last paragraph made of them. `range` is "<parent>..<branch>" as quoted revs.
+      def pr_fill_body(range, subjects)
         return subjects.map { "- #{it}" }.join("\n") if subjects.length != 1
 
         body = Git.out("log -1 --format=%b #{range}")
