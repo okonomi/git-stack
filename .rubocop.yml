@@ -27,6 +27,10 @@ Layout/LineContinuationLeadingSpace:
 Lint/MissingSuper:
   Enabled: false
 
+Style/ClassMethodsDefinitions:
+  Enabled: true
+  EnforcedStyle: self_class
+
 # A comment is for what the code cannot say, which not every class has.
 Style/Documentation:
   Enabled: false

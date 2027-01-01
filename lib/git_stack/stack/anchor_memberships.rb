@@ -6,22 +6,26 @@ module GitStack
     # `tree` would otherwise spend a `git config` per row. The anchor need not still
     # exist or be registered.
     class AnchorMemberships
-      def self.load
-        new(recorded_anchors)
-      end
-
-      # branch -> anchor. A method of its own because a `{}` filled and passed to `new`
-      # in one body widens to untyped under Spinel.
-      private_class_method def self.recorded_anchors
-        anchors = {}
-        scan = Git.out("config --get-regexp '^branch\\..*\\.stackanchor$'")
-        Rows.unpack(scan).each do |line|
-          key, value = line.split(" ", 2)
-          next if value.nil? || value.strip.empty?
-
-          anchors[key.delete_prefix("branch.").delete_suffix(".stackanchor")] = value.strip
+      class << self
+        def load
+          new(recorded_anchors)
         end
-        anchors
+
+        private
+
+        # branch -> anchor. A method of its own because a `{}` filled and passed to `new`
+        # in one body widens to untyped under Spinel.
+        def recorded_anchors
+          anchors = {}
+          scan = Git.out("config --get-regexp '^branch\\..*\\.stackanchor$'")
+          Rows.unpack(scan).each do |line|
+            key, value = line.split(" ", 2)
+            next if value.nil? || value.strip.empty?
+
+            anchors[key.delete_prefix("branch.").delete_suffix(".stackanchor")] = value.strip
+          end
+          anchors
+        end
       end
 
       def initialize(anchors)

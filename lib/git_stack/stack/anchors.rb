@@ -11,60 +11,62 @@ module GitStack
     # branch deletes its whole `branch.<name>` config section, and the root is the
     # branch deleted first, once it merges.
     class Anchors
-      def self.configured = Git::Config.get_all("stack.anchor")
+      class << self
+        def configured = Git::Config.get_all("stack.anchor")
 
-      def self.save(anchors)
-        Git::Config.unset_all("stack.anchor")
-        anchors.each do |anchor|
-          Git::Config.add_value("stack.anchor", anchor)
+        def save(anchors)
+          Git::Config.unset_all("stack.anchor")
+          anchors.each do |anchor|
+            Git::Config.add_value("stack.anchor", anchor)
+          end
         end
-      end
 
-      # Unset `stackAnchor` on every branch that names `anchor`, for when the anchor
-      # stops being one. Its stacks stay, as ordinary stacks on the trunk.
-      def self.release(anchor)
-        AnchorMemberships.load.branches_on(anchor).each do |name|
-          Git::Config.unset("branch.#{name}.stackAnchor")
+        # Unset `stackAnchor` on every branch that names `anchor`, for when the anchor
+        # stops being one. Its stacks stay, as ordinary stacks on the trunk.
+        def release(anchor)
+          AnchorMemberships.load.branches_on(anchor).each do |name|
+            Git::Config.unset("branch.#{name}.stackAnchor")
+          end
+          nil
         end
-        nil
-      end
 
-      # Unregister every anchor whose branch is gone and release its stacks, saying
-      # so. Checked on every command, as `Trunks.load` checks the trunks: the
-      # worktree tool deletes the anchor without telling git-stack, and a stack left
-      # naming it would be scoped and drawn under nothing.
-      def self.prune_vanished
-        anchors = configured
-        return if anchors.empty?
+        # Unregister every anchor whose branch is gone and release its stacks, saying
+        # so. Checked on every command, as `Trunks.load` checks the trunks: the
+        # worktree tool deletes the anchor without telling git-stack, and a stack left
+        # naming it would be scoped and drawn under nothing.
+        def prune_vanished
+          anchors = configured
+          return if anchors.empty?
 
-        live = anchors.select { Git::Branches.exist?(it) }
-        return if live.length == anchors.length
+          live = anchors.select { Git::Branches.exist?(it) }
+          return if live.length == anchors.length
 
-        save(live)
-        anchors.reject { live.include?(it) }.each do |gone|
-          release(gone)
-          Output.info "anchor '#{gone}' no longer exists; unregistered it (its stacks stay on the trunk)"
+          save(live)
+          anchors.reject { live.include?(it) }.each do |gone|
+            release(gone)
+            Output.info "anchor '#{gone}' no longer exists; unregistered it (its stacks stay on the trunk)"
+          end
+          nil
         end
-        nil
-      end
 
-      def self.live = configured.select { Git::Branches.exist?(it) }
+        def live = configured.select { Git::Branches.exist?(it) }
 
-      # Dies unless `candidate` may become a parent. An anchor is not a graph node.
-      def self.refuse_parent!(candidate)
-        return unless configured.include?(candidate)
+        # Dies unless `candidate` may become a parent. An anchor is not a graph node.
+        def refuse_parent!(candidate)
+          return unless configured.include?(candidate)
 
-        Output.die("'#{candidate}' is an anchor, not a stack branch; check it out and run '#{PROG} create <name>' on it instead")
-        nil
-      end
+          Output.die("'#{candidate}' is an anchor, not a stack branch; check it out and run '#{PROG} create <name>' on it instead")
+          nil
+        end
 
-      # Dies if `branch`, about to be given a parent, is an anchor: it would then be
-      # listed twice, as an anchor and as a stack branch.
-      def self.refuse_child!(branch, action)
-        return unless configured.include?(branch)
+        # Dies if `branch`, about to be given a parent, is an anchor: it would then be
+        # listed twice, as an anchor and as a stack branch.
+        def refuse_child!(branch, action)
+          return unless configured.include?(branch)
 
-        Output.die("cannot #{action} anchor '#{branch}'; to make it a stack branch, run '#{PROG} unanchor #{branch}' first")
-        nil
+          Output.die("cannot #{action} anchor '#{branch}'; to make it a stack branch, run '#{PROG} unanchor #{branch}' first")
+          nil
+        end
       end
     end
   end

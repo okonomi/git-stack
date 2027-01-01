@@ -14,63 +14,67 @@ module GitStack
     # `stackParent` still names the trunk branch. The upstream is resolved per run,
     # per trunk, so a trunk without one keeps its local ref.
     class TrunkRefs
-      def self.load(trunks)
-        from_rows(rows(trunks.names))
-      end
+      class << self
+        def load(trunks)
+          from_rows(rows(trunks.names))
+        end
 
-      # From what `TrunkRefs.rows` returned, for `Commands::Sync`, which fetches between
-      # the two.
-      def self.from_rows(rows) = new(present_upstreams(rows))
+        # From what `TrunkRefs.rows` returned, for `Commands::Sync`, which fetches between
+        # the two.
+        def from_rows(rows) = new(present_upstreams(rows))
 
-      # trunk -> upstream ref. A trunk whose upstream is not there (never fetched, or
-      # deleted on the remote) keeps its local ref, and says so. A method of its
-      # own because a `{}` filled and passed to `new` in one body widens to untyped under
-      # Spinel.
-      private_class_method def self.present_upstreams(rows)
-        upstreams = {}
-        rows.each do |row|
-          trunk = Rows.field(row, 0)
-          up = Rows.field(row, 1)
-          if Git.ok?("rev-parse --verify --quiet #{Git.sh(up)}")
-            upstreams[trunk] = up
-          else
-            Output.info "warning: trunk '#{trunk}' has no '#{Git::Branches.label(up)}' yet; using the local branch"
+        # `stack.trunkUpstream` as a boolean. A value git cannot read as one dies rather
+        # than reading as false, which would silently restack onto the stale local trunk.
+        #
+        # Unset, it follows `stack.defaultSync`: a github stack is merged into the trunk
+        # as GitHub sees it, and the stale local trunk would count GitHub's own merges
+        # as the stack's commits. `mode github` writes it outright (see
+        # `Github.follow_trunk_upstream`).
+        def upstream_enabled?
+          raw = Git.out("config --get stack.trunkUpstream")
+          return Git.out("config --get stack.defaultSync") == "github" if raw.empty?
+
+          value = Git.out("config --type=bool --get stack.trunkUpstream")
+          Output.die("stack.trunkUpstream must be true or false, not '#{raw}'") if value.empty?
+          value == "true"
+        end
+
+        # The rows of `upstream_rows`, or none unless `stack.trunkUpstream` is on.
+        def rows(trunks) = upstream_enabled? ? upstream_rows(trunks) : []
+
+        # "<trunk>\t<upstream ref>\t<remote>" for every trunk with an upstream.
+        #
+        # `for-each-ref`'s `%(upstream)`, not `<trunk>@{upstream}`: that is a rev, so a
+        # tag named after the trunk makes it ambiguous (#96), and `refs/heads/main@{u}`
+        # is not accepted either.
+        def upstream_rows(trunks)
+          refs = trunks.map { " #{Git::Branches.ref(it)}" }.join
+          out = Git.out("for-each-ref --format='%(refname)%09%(upstream)%09%(upstream:remotename)'#{refs}")
+          # The pattern also matches a level down (`main` finds `main/x`), hence the
+          # exact-name test.
+          Rows.unpack(out).map { |row| row.delete_prefix("refs/heads/") }.select do |row|
+            trunks.include?(Rows.field(row, 0)) && !Rows.field(row, 1).empty?
           end
         end
-        upstreams
-      end
 
-      # `stack.trunkUpstream` as a boolean. A value git cannot read as one dies rather
-      # than reading as false, which would silently restack onto the stale local trunk.
-      #
-      # Unset, it follows `stack.defaultSync`: a github stack is merged into the trunk
-      # as GitHub sees it, and the stale local trunk would count GitHub's own merges
-      # as the stack's commits. `mode github` writes it outright (see
-      # `Github.follow_trunk_upstream`).
-      def self.upstream_enabled?
-        raw = Git.out("config --get stack.trunkUpstream")
-        return Git.out("config --get stack.defaultSync") == "github" if raw.empty?
+        private
 
-        value = Git.out("config --type=bool --get stack.trunkUpstream")
-        Output.die("stack.trunkUpstream must be true or false, not '#{raw}'") if value.empty?
-        value == "true"
-      end
-
-      # The rows of `upstream_rows`, or none unless `stack.trunkUpstream` is on.
-      def self.rows(trunks) = upstream_enabled? ? upstream_rows(trunks) : []
-
-      # "<trunk>\t<upstream ref>\t<remote>" for every trunk with an upstream.
-      #
-      # `for-each-ref`'s `%(upstream)`, not `<trunk>@{upstream}`: that is a rev, so a
-      # tag named after the trunk makes it ambiguous (#96), and `refs/heads/main@{u}`
-      # is not accepted either.
-      def self.upstream_rows(trunks)
-        refs = trunks.map { " #{Git::Branches.ref(it)}" }.join
-        out = Git.out("for-each-ref --format='%(refname)%09%(upstream)%09%(upstream:remotename)'#{refs}")
-        # The pattern also matches a level down (`main` finds `main/x`), hence the
-        # exact-name test.
-        Rows.unpack(out).map { |row| row.delete_prefix("refs/heads/") }.select do |row|
-          trunks.include?(Rows.field(row, 0)) && !Rows.field(row, 1).empty?
+        # trunk -> upstream ref. A trunk whose upstream is not there (never fetched, or
+        # deleted on the remote) keeps its local ref, and says so. A method of its
+        # own because a `{}` filled and passed to `new` in one body widens to untyped under
+        # Spinel.
+        def present_upstreams(rows)
+          upstreams = {}
+          rows.each do |row|
+            trunk = Rows.field(row, 0)
+            up = Rows.field(row, 1)
+            if Git.ok?("rev-parse --verify --quiet #{Git.sh(up)}")
+              upstreams[trunk] = up
+            else
+              Output.info "warning: trunk '#{trunk}' has no '#{Git::Branches.label(up)}' yet; using the local branch"
+            end
+          end
+          upstreams
         end
       end
 
