@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# config writes: waiting out a config lock another git holds, and giving up on
-# one left behind.
+# config: reading what was written by hand, waiting out a lock another git holds,
+# and giving up on one left behind.
 
 require_relative "support/helper"
 
@@ -37,3 +37,19 @@ setup("chmod a-w .git")
 run("untrack")
 setup("chmod u+w .git")
 show("feat-a parent", "git config --get branch.feat-a.stackParent")
+
+# git-stack writes none of these spellings, and has to agree with git on them.
+section "settings written by hand are read as git reads them"
+new_repo
+add_pushed_origin
+gsq("create feat-a")
+setup("(printf '[branch \"feat-a\"]\\n\\tSTACKSYNC = github\\n' >> .git/config)")
+run("mode")
+setup("git config stack.trunkUpstream on")
+run("tree")
+# Its second line looks like a record of its own.
+setup("git config branch.other.stackParent \"$(printf 'x\\nbranch.feat-a.stackparent nope')\"")
+run("parent")
+# A byte no UTF-8 text has. git-stack never asks for this setting.
+setup("git config user.note \"$(printf '\\377')\"")
+run("parent")

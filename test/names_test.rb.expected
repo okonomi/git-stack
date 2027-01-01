@@ -5,3 +5,5 @@ nested classes found: yes
 ### every function is in a class
 
 ### git/ knows nothing of stacks
+
+### git config is written only through Context, which drops what it had read
