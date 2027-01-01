@@ -19,7 +19,7 @@ branch and does that replay, a **restack**, for you.
 
 ## Install
 
-`git-stack` needs `git`, and Ruby only when you run it as a script. [github
+`git-stack` needs `git` 2.31 or later, and Ruby only when you run it as a script. [github
 mode](#github-mode) also needs the [GitHub CLI](https://cli.github.com) (`gh`).
 
 ### Homebrew

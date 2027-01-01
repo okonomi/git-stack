@@ -101,3 +101,19 @@ error: failed to fast-forward 'standby' to 'main'. git says:
     	file.txt
     Aborting
 [exit 1]
+
+### a git that is too old or missing is named as the problem
+$ git stack tree
+error: git 2.31 or later is needed, but this is git 2.25.1
+[exit 1]
+$ git stack version | head -1
+git stack 0.1.0
+[exit 0]
+$ git stack tree
+error: git is not installed, or not on your PATH
+[exit 1]
+
+### outside a repository, that is what is said
+$ git stack tree
+error: not a git repository
+[exit 1]

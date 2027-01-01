@@ -122,3 +122,22 @@ setup("git checkout -q feat-x")
 setup("git update-index --skip-worktree file.txt")
 setup("(echo hidden > file.txt)")
 run("restack")
+
+# Stands in for a git too old, which prints the option it does not know and succeeds,
+# and then for none at all.
+section "a git that is too old or missing is named as the problem"
+new_repo
+path = ENV.fetch("PATH", "")
+setup("mkdir '#{$tmp}/bin'")
+ENV["PATH"] = "#{$tmp}/bin:#{path}"
+system("printf '#!/bin/sh\\ncase $1 in --version) echo git version 2.25.1;; *) echo --path-format=absolute; echo .git;; esac\\n' > '#{$tmp}/bin/git' && chmod +x '#{$tmp}/bin/git'")
+run("tree")
+run("version | head -1")
+system("printf '#!/bin/sh\\nexit 127\\n' > '#{$tmp}/bin/git'")
+run("tree")
+ENV["PATH"] = path
+
+section "outside a repository, that is what is said"
+$repo = new_dir
+$real = gval("pwd -P")
+run("tree")
