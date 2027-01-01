@@ -46,6 +46,7 @@ module GitStack
         unless fork.nil?
           die("'#{fork}' has #{topology.children_of(fork).join(", ")} on it; a github stack must be linear")
         end
+        topology.refuse_github_base!(root)
         die("no remote to push '#{root}' to; add one with 'git remote add <name> <url>'") if Stack::Push.remote_for(root).empty?
         Github.require_cli!
         nil

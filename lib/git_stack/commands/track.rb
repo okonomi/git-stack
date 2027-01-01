@@ -17,10 +17,24 @@ module GitStack
         # The trunk its history rests on, not just the primary.
         parent = @named_parent.empty? ? trunks.containing(branch) : @named_parent
         Stack::Anchors.refuse_parent!(parent)
-        placement = Stack::Placement.new(branch, parent, Stack::Repository.load_topology(trunks))
+        topology = Stack::Repository.load_topology(trunks)
+        refuse_move!(branch, parent, topology) if @named_parent.empty?
+        placement = Stack::Placement.new(branch, parent, topology)
         placement.check!("tracking it")
         placement.make!("failed to track '#{branch}'")
         info "tracking '#{branch}' on top of '#{parent}'"
+        nil
+      end
+
+      private
+
+      # Dies if `trunk`, which the user did not name, would replace a parent that is
+      # still there: the commits of the branches between would pass to this one.
+      def refuse_move!(branch, trunk, topology)
+        parent = topology.parent_of(branch)
+        return if parent == trunk || !topology.branch?(parent)
+
+        die("'#{branch}' is already stacked on '#{parent}'; to move it, run '#{PROG} parent <branch>'")
         nil
       end
     end

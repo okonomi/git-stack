@@ -140,3 +140,23 @@ wt-x behind main: 0
 ### sync warns when git cannot fast-forward the anchor
 it says: warning: failed to fast-forward anchor 'wt-x' to 'main'. git says:
 m.txt: mine
+
+### restack on an anchor restacks the stacks on it, and no others
+$ git stack restack
+restacking stack rooted at feat-a
+restacking feat-a onto main
+restacking stack rooted at feat-b
+restacking feat-b onto main
+done.
+[exit 0]
+$ git stack tree
+  main (trunk)
+  * wt-x (anchor, 1 behind; run `git stack sync`)
+      feat-a (1 commit(s))
+      feat-b (1 commit(s))
+    wt-y (anchor, 1 behind; run `git stack sync`)
+    feat-c (needs restack: 1 behind)
+[exit 0]
+$ git stack restack
+error: no stack on anchor 'wt-y' to restack
+[exit 1]

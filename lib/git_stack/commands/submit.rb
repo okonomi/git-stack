@@ -48,6 +48,7 @@ module GitStack
       # commits, and the stack above it could not chain past the gap.
       def check_github_ready!(branches)
         Github.require_cli!
+        @topology.refuse_github_base!(branches.first)
         empty = branches.find { |name| Git.out("rev-list --count #{own_range(name)}") == "0" }
         die("'#{empty}' has no commits of its own; GitHub cannot open a pull request for it") unless empty.nil?
         nil

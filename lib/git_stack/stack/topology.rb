@@ -169,6 +169,17 @@ module GitStack
         nil
       end
 
+      # Dies unless the stack at `root` rests on a trunk. GitHub has no other branch to
+      # open the bottom pull request onto, and says so only after the push.
+      def refuse_github_base!(root)
+        parent = parent_of(root)
+        return if trunk?(parent)
+
+        Output.die("'#{root}': parent '#{parent}' no longer exists; run '#{PROG} sync' first") unless branch?(parent)
+        Output.die("'#{root}' is stacked on '#{parent}', which is in no stack; run '#{PROG} track' on '#{parent}' first")
+        nil
+      end
+
       private
 
       def index_children

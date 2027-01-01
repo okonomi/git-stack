@@ -112,6 +112,16 @@ error: 'feat-a' has no commits of its own; GitHub cannot open a pull request for
 [exit 1]
 feat-a on origin: none
 
+### a github stack has to rest on a trunk
+$ git stack submit
+error: 'feat-a': parent 'gone' no longer exists; run 'git stack sync' first
+[exit 1]
+feat-a on origin: none
+$ git stack mode github
+error: 'feat-b' is stacked on 'plain', which is in no stack; run 'git stack track' on 'plain' first
+[exit 1]
+feat-b stackSync: none
+
 ### a failing gh call stops submit with gh's message
 $ git stack submit
 submitting stack rooted at feat-a

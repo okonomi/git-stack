@@ -81,6 +81,19 @@ gsq("mode github")
 run("submit")
 show("feat-a on origin", "git --git-dir=#{origin} rev-parse --verify --quiet refs/heads/feat-a || echo none")
 
+section "a github stack has to rest on a trunk"
+github_repo
+gsq("create gone")
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("mode github")
+setup("git branch -D gone")
+run("submit")
+show("feat-a on origin", "git --git-dir=#{origin} rev-parse --verify --quiet refs/heads/feat-a || echo none")
+setup("git branch plain main && git checkout -q plain"); commit("p.txt", "p1")
+gsq("create feat-b"); commit("b.txt", "b1")
+run("mode github")
+show("feat-b stackSync", "git config --get branch.feat-b.stackSync || echo none")
+
 section "a failing gh call stops submit with gh's message"
 github_stack
 fake("fail 'POST repos/{owner}/{repo}/stacks'")

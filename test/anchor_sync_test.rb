@@ -157,3 +157,18 @@ commit("m.txt", "m1")
 setup("git checkout -q wt-x && echo mine | tee m.txt")
 show("it says", "#{$gs} sync 2>&1 | grep warning")
 show("m.txt", "cat m.txt")
+
+# wt-x itself stays where it is: moving it is for sync.
+section "restack on an anchor restacks the stacks on it, and no others"
+new_repo
+setup("git branch wt-x && git branch wt-y")
+gsq("anchor wt-x wt-y")
+gsq("create feat-a wt-x"); commit("a.txt", "a1")
+gsq("create feat-b wt-x"); commit("b.txt", "b1")
+gsq("create feat-c main"); commit("c.txt", "c1")
+setup("git checkout -q main"); commit("m.txt", "m1")
+setup("git checkout -q wt-x")
+run("restack")
+run("tree")
+setup("git checkout -q wt-y")
+run("restack")

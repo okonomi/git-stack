@@ -340,6 +340,7 @@ class GitStack::Stack::Topology
   def stack_root: (String) -> String
   def validate_new_parent!: (String, String?, String) -> nil
   def refuse_github_fork!: (String?, String) -> nil
+  def refuse_github_base!: (String?) -> nil
   private def index_children: () -> nil
   private def walk_order: (String, Integer, Set, Array[String], Array[Integer]) -> nil
   private def detached_root: (String) -> String
@@ -585,6 +586,7 @@ class GitStack::Commands::Track < GitStack::Commands::Command
   def initialize: (Array[String]?) -> void
   def max_operands: () -> Integer
   def run: () -> nil
+  private def refuse_move!: (String, String?, GitStack::Stack::Topology) -> nil
 end
 
 class GitStack::Commands::Untrack < GitStack::Commands::Command
@@ -593,6 +595,7 @@ end
 
 class GitStack::Commands::Restack < GitStack::Commands::Command
   def run: () -> nil
+  private def roots_for: (String, GitStack::Stack::Topology) -> Array[String]
 end
 
 class GitStack::Commands::Sync < GitStack::Commands::Command
