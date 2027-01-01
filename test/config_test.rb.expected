@@ -38,3 +38,24 @@ main
 $ git stack parent
 main
 [exit 0]
+
+### a setting that has its value already is not written again
+$ git stack restack
+restacking stack rooted at feat-a
+done.
+[exit 0]
+
+### a value from the user's config is still written to the repository
+$ git stack mode local
+stack rooted at feat-a is now local
+[exit 0]
+in the repository: local
+
+### the stack base is read again right before a rebase
+$ git stack sync
+fetching origin
+syncing stack rooted at feat-a
+restacking feat-a onto origin/main
+'feat-a': no recorded stack base; rebasing onto 'origin/main'
+done.
+[exit 0]
