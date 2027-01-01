@@ -37,6 +37,7 @@ class GitStack::Git
   def self.sh: (String?) -> String
   def self.ok?: (String) -> bool
   def self.out: (String) -> String
+  def self.fed: (String, Array[String]) -> String
   def self.out!: (String) -> String
   def self.records!: (String) -> Array[String]
   def self.error: (String) -> String
@@ -132,6 +133,28 @@ class GitStack::Git::RebaseCheck
   private def self.ask_at_once: (String, String, String) -> Array[String]
   private def self.contains?: (String) -> bool
   private def self.ask_apart: (String, String, String) -> GitStack::Git::RebaseCheck
+end
+
+class GitStack::Git::MergeCheck
+  @refs: Hash[String, String]
+  @bases: Hash[String, String]
+  @counts: Hash[String, String]
+  @base_counts: Hash[String, String]
+  @own_bases: Hash[String, String]
+  @trees: Hash[String, String]
+  @remerged: Hash[String, String]
+  def initialize: (Hash[String, String], Hash[String, String]) -> void
+  def part_of: (String) -> String
+  def own_base: (String, String) -> String
+  private def trunk_of: (String) -> String
+  private def behind_ahead: (String) -> Array[Integer]
+  private def find_own_bases: (Array[String]) -> Hash[String, String]
+  private def find_own_base: (String, String) -> String
+  private def read_trees: (Array[String]) -> Hash[String, String]
+  private def tree_of: (String) -> String
+  private def empty_change?: (String) -> bool
+  private def remerge: (Array[String]) -> Hash[String, String]
+  private def remerged_tree: (String) -> String
 end
 
 class GitStack::Github
@@ -350,16 +373,13 @@ end
 class GitStack::Stack::MergedBranches
   @topology: GitStack::Stack::Topology
   @trunk_refs: GitStack::Stack::TrunkRefs
-  @trees: Hash[String, String]
   def initialize: (GitStack::Stack::Workspace?) -> void
   def landed: (Array[String]) -> Hash[String, String]
   def drop!: (Array[String]) -> Hash[String, String]
   def note_finished: (Array[String]) -> nil
   private def landing_trunk: (String) -> String?
   private def landing_refs: (Array[String]) -> Hash[String, String]
-  private def landed_part: (String, String, Array[Integer]) -> String
-  private def tree_of: (String) -> String
-  private def own_base: (String, String) -> String
+  private def recorded_bases: (Array[String]) -> Hash[String, String]
 end
 
 class GitStack::Stack::Restacker

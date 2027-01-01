@@ -316,3 +316,32 @@ syncing stack rooted at main
 done.
 [exit 0]
 branches: main
+
+### an older git finds the same branches merged
+$ git stack sync
+'feat-a': already in 'main'; dropped it from the stack
+'feat-b': already in 'main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-a' 'feat-b'
+syncing stack rooted at feat-c
+restacking feat-c onto main
+done.
+[exit 0]
+parents: feat-a: feat-b: feat-c:main
+$ git stack sync
+'feat-a': already in 'main'; dropped it from the stack
+'feat-b': already in 'main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-a' 'feat-b'
+syncing stack rooted at feat-c
+restacking feat-c onto main
+done.
+[exit 0]
+parents: feat-a: feat-b: feat-c:main
+$ git stack sync
+'feat-a': already in 'main'; dropped it from the stack
+'feat-b': already in 'main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-a' 'feat-b'
+syncing stack rooted at feat-c
+restacking feat-c onto main
+done.
+[exit 0]
+parents: feat-a: feat-b: feat-c:main
