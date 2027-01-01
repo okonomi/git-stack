@@ -354,3 +354,20 @@ setup("git cherry-pick main"); setup("git push -q origin tmp:main")
 setup("git checkout -q main && git branch -qD tmp")
 run("sync --prune")
 show("branches", "git branch --format='%(refname:short)' | tr '\\n' ' '")
+
+# A git before 2.41 cannot answer for all the branches at once. Each is then asked about
+# alone, in code that no other test reaches.
+section "an older git finds the same branches merged"
+git = `which git`.strip
+setup("mkdir '#{$tmp}/old'")
+setup("(printf '#!/bin/sh\\ncase \"$*\" in *ahead-behind*|*--stdin*) exit 129;; esac\\nexec \"%s\" \"$@\"\\n' '#{git}' > '#{$tmp}/old/git' && chmod +x '#{$tmp}/old/git')")
+path = ENV.fetch("PATH", "")
+%w[squash rebase merge].each do |how|
+  stack
+  land(how, "feat-b")
+  setup("git checkout -q feat-c")
+  ENV["PATH"] = "#{$tmp}/old:#{path}"
+  run("sync")
+  ENV["PATH"] = path
+  parents
+end

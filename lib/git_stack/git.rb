@@ -27,6 +27,13 @@ module GitStack
         `git #{subcmd} 2>/dev/null`.strip
       end
 
+      # The stdout of `git <subcmd>` given `lines` on stdin, unstripped, or "" on failure.
+      def fed(subcmd, lines)
+        input = "<<'EOF'\n#{lines.join("\n")}\nEOF\n"
+        Output.debug("git #{subcmd} #{input}".chomp)
+        `git #{subcmd} 2>/dev/null #{input}`
+      end
+
       # `out`, but dying when git fails. For the branch list: a branch missing from it
       # reads as deleted, and `sync` would reparent healthy branches onto trunk.
       def out!(subcmd)
