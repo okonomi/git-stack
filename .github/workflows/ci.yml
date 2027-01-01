@@ -217,3 +217,18 @@ jobs:
             echo "Find where the widening starts (an ivar or a poly-array receiver) rather than raising RATCHET." >&2
             exit 1
           fi
+
+  # The one check main's ruleset requires, so that renaming or splitting a job
+  # above does not leave the ruleset waiting for a name that no longer reports.
+  # A job added above has to be added to `needs` too.
+  passed:
+    name: CI passed
+    # Without this a failure above would skip the job, and GitHub counts a skipped
+    # required check as passed.
+    if: always()
+    needs: [cruby, spinel]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every job succeeded
+        if: needs.cruby.result != 'success' || needs.spinel.result != 'success'
+        run: exit 1
