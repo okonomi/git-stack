@@ -100,3 +100,17 @@ gsq("create feat-b"); commit("b.txt", "b1")
 setup("git checkout -q feat-a"); commit("a2.txt", "a2")
 setup("printf '#!/bin/sh\\ntest \"$(git branch --show-current)\" != feat-a\\n' > .git/hooks/post-checkout && chmod +x .git/hooks/post-checkout")
 run("restack")
+
+# Both branches merged `shared`, so they have two merge-bases, and git names the newer:
+# `shared`. Going by that one alone, the base would look like it was not in feat-a yet,
+# and replaying from it would replay `shared` over feat-a's edit of it.
+section "restack sees that the base is in the parent when there are two merge-bases"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+setup("git checkout -q -b shared main && echo s1 > s.txt && git add s.txt && GIT_COMMITTER_DATE='2002-01-01T00:00:00 +0000' git commit -qm s1")
+setup("git checkout -q feat-b && git merge -q --no-edit shared")
+setup("git checkout -q feat-a && git merge -q --no-edit shared")
+commit("s.txt", "s2")
+run("restack")
+show("feat-b's own commits", "git log --no-merges --format=%s feat-a..feat-b")

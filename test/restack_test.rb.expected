@@ -82,3 +82,11 @@ error: restack completed, but returning to 'feat-a' failed;
 you are now on 'feat-a'. Check out 'feat-a' manually. git says:
     Switched to branch 'feat-a'
 [exit 1]
+
+### restack sees that the base is in the parent when there are two merge-bases
+$ git stack restack
+restacking stack rooted at feat-a
+restacking feat-b onto feat-a
+done.
+[exit 0]
+feat-b's own commits: b1
