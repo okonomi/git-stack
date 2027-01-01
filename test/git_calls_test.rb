@@ -85,6 +85,9 @@ repeats("sync")
 setup("git branch wt-a main && git branch wt-b main")
 gsq("anchor wt-a wt-b")
 repeats("tree")
+# On an anchor, and down to it: both depend on which branches are trunks and anchors.
+repeats("create g wt-a")
+repeats("down")
 
 section "looking for merged branches asks as much of git however many branches there are"
 def asked_before_replaying

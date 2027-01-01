@@ -81,8 +81,7 @@ module GitStack
       # mark: an anchor whose stacks were all deleted looks exactly like one nobody has
       # stacked on yet.
       def print_anchor_row(anchor, trunk, has_stacks)
-        up = @snapshot.upstream_of(trunk)
-        behind, _ahead = Git::AheadBehind.of(up.empty? ? "refs/heads/#{trunk}" : up, anchor)
+        behind, _ahead = Git::AheadBehind.of(@snapshot.ref_of(trunk), anchor)
         label = dim("(anchor)")
         if !has_stacks && Stack::Config.anchor_used?(anchor)
           label = green("(anchor, done)")

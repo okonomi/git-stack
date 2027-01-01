@@ -21,7 +21,7 @@ module GitStack
         # On an anchor the stack rests on the anchor's trunk; elsewhere the new branch
         # joins whatever anchor its parent belongs to.
         @on_anchor = Stack::Anchors.configured.include?(@below)
-        parent = @on_anchor ? Stack::Trunks.load.containing(@below) : @below
+        parent = @on_anchor ? trunks.containing(@below) : @below
         anchor = @on_anchor ? @below : Stack::Config.anchor_of(@below)
         refuse_fork!
         mode = Stack::Config.own_sync_mode_of(@below)
@@ -37,12 +37,19 @@ module GitStack
 
       private
 
+      # Loaded only by a `create` that asks: the common one, on a trunk, does not.
+      def trunks
+        @trunks ||= Stack::Trunks.load
+      end
+
       # HEAD is read only when no parent is named, so that naming one works from a
       # detached HEAD.
       def branch_below
         return Git::Head.branch if @named_parent.empty?
 
-        die("branch '#{@named_parent}' does not exist") unless Git::Branches.exist?(@named_parent)
+        # An anchor was seen to exist when the command started.
+        known = Stack::Anchors.configured.include?(@named_parent) || Git::Branches.exist?(@named_parent)
+        die("branch '#{@named_parent}' does not exist") unless known
         @named_parent
       end
 
@@ -51,13 +58,13 @@ module GitStack
       def refuse_fork!
         return if @on_anchor || Stack::Config.parent_of(@below).empty?
 
-        Stack::Repository.load_topology(Stack::Trunks.load).refuse_github_fork!(@below, "")
+        Stack::Repository.load_topology(trunks).refuse_github_fork!(@below, "")
         nil
       end
 
       # A named trunk is read as `restack` reads it, through its upstream.
       def start_ref
-        if !@named_parent.empty? && Stack::Trunks.load.member?(@below)
+        if !@named_parent.empty? && trunks.member?(@below)
           return Stack::TrunkRefs.load(Stack::Trunks.new([@below])).ref_of(@below)
         end
 
