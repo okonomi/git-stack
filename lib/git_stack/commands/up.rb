@@ -2,7 +2,6 @@
 
 module GitStack
   module Commands
-    # Check out the branch stacked on the current one: the only one, or the one named.
     class Up < Command
       def max_operands = 1
 
@@ -87,7 +86,7 @@ module GitStack
       # What `up <name>` accepts: the menu's list plus every other trunk's detached
       # roots. Naming a branch is not the silent jump the menu's
       # `Stack::Trunks#containing` gate prevents, and refusing a row `tree` drew would
-      # bring #85 back.
+      # leave the two disagreeing (#85).
       def named_children
         topology = Stack::Repository.load_topology(@trunks)
         children = topology.children_of(@branch)

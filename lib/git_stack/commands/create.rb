@@ -2,7 +2,6 @@
 
 module GitStack
   module Commands
-    # Create a branch stacked on the current one, or on the parent named.
     class Create < Command
       def max_operands = 2
 

@@ -11,11 +11,9 @@ module GitStack
     # branch deletes its whole `branch.<name>` config section, and the root is the
     # branch deleted first, once it merges.
     class Anchors
-      # Every registered anchor, in config order.
       def self.configured = Git::Config.get_all("stack.anchor")
 
       def self.save(anchors)
-        # Fails when the key is absent, which is fine.
         Git::Config.unset_all("stack.anchor")
         anchors.each do |anchor|
           Git::Config.add_value("stack.anchor", anchor)
@@ -50,7 +48,6 @@ module GitStack
         nil
       end
 
-      # The registered anchors whose branch still exists.
       def self.live = configured.select { Git::Branches.exist?(it) }
 
       # Dies unless `candidate` may become a parent. An anchor is not a graph node.

@@ -4,9 +4,9 @@ module GitStack
   module Stack
     # The topology plus ahead/behind counts, for rendering.
     #
-    # Holds no trunk: resolving one per node would cost a `rev-list` per trunk per
-    # node, in the scan built to keep `tree` off per-node subprocesses. The rows that
-    # once needed one are dropped by `load` (#73).
+    # Resolves no trunk for a branch without a parent: that would cost a `rev-list` per
+    # trunk per node, in the scan built to keep `tree` off per-node subprocesses.
+    # `Topology#load` drops the rows that would need one (#73).
     class Snapshot
       attr_reader :topology
 

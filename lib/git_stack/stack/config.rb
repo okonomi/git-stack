@@ -155,7 +155,6 @@ module GitStack
       def self.untrack!(branch)
         clear_parent(branch)
         clear_base(branch)
-        # Fails when the key is absent, which is fine.
         Git::Config.unset("branch.#{branch}.stackAnchor")
         Git::Config.unset("branch.#{branch}.stackSync")
         nil

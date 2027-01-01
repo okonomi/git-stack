@@ -2,9 +2,9 @@
 
 module GitStack
   class Github
-    # `sync` for one github stack: take in what GitHub did instead of restacking
-    # (ADR 0001 D5), since GitHub rebases the stack itself when its bottom merges,
-    # and a local restack on top would only fight it.
+    # `sync` for one github stack: take in what GitHub did instead of restacking, since
+    # GitHub rebases the stack itself when its bottom merges, and a local restack on top
+    # would only fight it.
     class Intake
       def initialize(root, workspace)
         @root = root
@@ -14,8 +14,9 @@ module GitStack
         @remote = Stack::Push.remote_for(root)
         @owner = ""
         @skipped = []
-        # Skipped branch -> why. A Hash for `key?`, not a Set: see `climb_to_root`. The
-        # reason rather than `true`, which widens a Hash held in a field to untyped.
+        # Skipped branch -> why. A Hash, not a Set: Spinel's Set scans an Array on every
+        # `include?`. The reason rather than `true`, which widens a Hash held in a field
+        # to untyped.
         @blocked = {}
         # A dropped branch -> the parent its children now have.
         @moved_to = {}

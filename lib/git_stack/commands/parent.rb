@@ -2,7 +2,6 @@
 
 module GitStack
   module Commands
-    # Show the current branch's parent, or set it to the one named.
     class Parent < Command
       def max_operands = 1
 
@@ -25,7 +24,6 @@ module GitStack
 
       def show(branch, trunks)
         puts Stack::Config.effective_parent(branch, trunks)
-        # Only the read path looks for a note; setting a parent has none to print.
         Stack::ParentNote.show(branch, trunks)
         nil
       end

@@ -10,8 +10,8 @@ module GitStack
         new(recorded_anchors)
       end
 
-      # branch -> anchor. Apart from `load` for the reason
-      # `Git::Worktrees.other_checkouts` is.
+      # branch -> anchor. A method of its own because a `{}` filled and passed to `new`
+      # in one body widens to untyped under Spinel.
       private_class_method def self.recorded_anchors
         anchors = {}
         scan = Git.out("config --get-regexp '^branch\\..*\\.stackanchor$'")

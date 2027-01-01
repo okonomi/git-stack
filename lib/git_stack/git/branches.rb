@@ -7,7 +7,7 @@ module GitStack
     class Branches
       # A branch name as an unambiguous rev, shell-quoted. Git resolves `refs/tags/`
       # before `refs/heads/`, so wherever git reads a bare name as a rev, a same-named
-      # tag wins -- `restack` once replayed a stack onto the tag's commit (#96).
+      # tag wins -- and `restack` would replay a stack onto the tag's commit (#96).
       #
       # Not for an argument that names a branch to check out or update (`checkout`,
       # `checkout -b`, `branch -D`, `rebase`'s trailing branch). Those already prefer
@@ -24,7 +24,7 @@ module GitStack
       #
       # Not `--ignore-case`: it folds ASCII only (`feat-Ä` misses `feat-ä`) and defeats
       # the ref-prefix optimisation. `String#downcase` folds Unicode, as the filesystem
-      # did.
+      # does.
       #
       # Callers skip an empty `name`: the exact check on "" lists every branch, twice.
       def self.stored_name(name)
@@ -54,8 +54,8 @@ module GitStack
 
       def self.all = Set.new(names)
 
-      # Every local branch name. `%(refname)` stripped here, not `%(refname:short)`,
-      # which answers `heads/<name>` when a tag shares the name.
+      # `%(refname)` stripped here, not `%(refname:short)`, which answers
+      # `heads/<name>` when a tag shares the name.
       #
       # Also exposed as an Array for `stored_name`, which has to search it:
       # `Set#find` is on Spinel's poly path and would widen every caller.

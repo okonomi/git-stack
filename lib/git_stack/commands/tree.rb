@@ -28,7 +28,7 @@ module GitStack
       # refuses (#91). Resolved once per root, before `run` goes through the trunks;
       # asking there would cost trunks^2 x roots `rev-list`s.
       #
-      # Parallel arrays rather than a Hash or a packed index, both of which widened
+      # Parallel arrays rather than a Hash or a packed index, both of which widen
       # `print_order` and its callees to untyped.
       #
       # A phantom root has no answerable trunk and lands on the primary; `tree` still
@@ -102,7 +102,6 @@ module GitStack
         nil
       end
 
-      # `root` and its subtree, `base` levels deep.
       def print_order(root, base)
         @snapshot.topology.each_preorder(root) do |branch, depth|
           # Only a root says its mode: every branch below shares it.
@@ -112,7 +111,6 @@ module GitStack
         nil
       end
 
-      # Indented two spaces per `depth`.
       def print_branch_row(branch, depth, tag)
         extra = progress(branch)
         # A row whose parent is not drawn above it must say where it really rests, or

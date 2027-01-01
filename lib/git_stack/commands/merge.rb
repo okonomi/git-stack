@@ -3,8 +3,8 @@
 module GitStack
   module Commands
     # Ask GitHub to merge the current branch's pull request -- and, as GitHub merges
-    # a stack, every one below it -- then return at once (ADR 0001 D5). The merge
-    # runs on GitHub's side; `sync` takes in the result.
+    # a stack, every one below it -- then return at once. The merge runs on
+    # GitHub's side; `sync` takes in the result.
     #
     # Every branch up to here must be exactly what git-stack pushed, and the head
     # SHA is passed along, so GitHub merges what was reviewed and not a push made

@@ -36,7 +36,7 @@ module GitStack
         # Appended: config order is precedence, so the primary trunk stays first. Only
         # live names are carried over, or a dead one would look confirmed in the
         # summary. `Stack::Trunks.live` re-asks existence rather than taking `refs`, which
-        # would put a Set in a signature that is concrete today.
+        # would put a Set in a signature that is otherwise concrete.
         planted = Stack::Trunks.live(trunks) + @names
         Stack::Trunks.save(planted)
         info "planted #{green(@names.join(", "))}; trunk(s): #{planted.join(", ")}"
