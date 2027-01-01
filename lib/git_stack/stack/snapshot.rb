@@ -6,7 +6,7 @@ module GitStack
     #
     # Resolves no trunk for a branch without a parent: that would cost a `rev-list` per
     # trunk per node, in the scan built to keep `tree` off per-node subprocesses.
-    # `Topology#load` drops the rows that would need one (#73).
+    # `Topology` drops the records that would need one (#73).
     class Snapshot
       attr_reader :topology
 

@@ -23,6 +23,7 @@ spinel --emit-rbs bin/git-stack.rb --output=/tmp/emitted.rbs && diff -u test/git
 
 - A directory under `lib/git_stack/` is a namespace, and a file is named after its class as Zeitwerk would. Every function belongs to a class. `test/names_test.rb` checks this.
 - `git/` runs git and knows nothing about stacks. Whatever reads or writes a stack's settings goes in `stack/`.
+- `Context` holds the settings read from git, for the classes in `stack/` that answer for them. Write config through it, and add a new key to `KEYS`, or it reads as unset.
 - A command declares its own arguments: `max_operands`, `accepts?`, `needs_repo?`.
 - Class methods go in one `class << self`.
 

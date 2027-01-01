@@ -2,8 +2,8 @@
 
 module GitStack
   class Git
-    # Every write to git config, which may have to wait for a lock, and reading a key
-    # that holds several values.
+    # Every write to git config, which may have to wait for a lock. Called by `Context`
+    # alone, which then drops the settings it had read.
     #
     # A write is false when git fails for another reason, such as unsetting an absent
     # key, which callers ignore.
@@ -15,15 +15,6 @@ module GitStack
       private_constant :LOCK_TRIES, :LOCK_PAUSE
 
       class << self
-        # `map`/`reject` rather than filling a fresh `[]` from a block, here and
-        # wherever git-stack filters a `split`: that widens to `Array[untyped]` under
-        # Spinel.
-        #
-        # `uniq` because a hand-written `config --add` can list a value twice (#83).
-        def get_all(key)
-          Git.out("config --get-all #{Git.sh(key)}").split("\n").map(&:strip).reject(&:empty?).uniq
-        end
-
         def set(key, value)
           write("#{Git.sh(key)} #{Git.sh(value)}")
         end

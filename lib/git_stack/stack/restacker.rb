@@ -182,7 +182,7 @@ module GitStack
       # "" and not the merge-base, which would turn off git's patch-id skip: the old
       # copies of a parent rebased outside git-stack would be re-applied and conflict.
       def resolve_stack_base(branch, onto)
-        base = Config.base_of(branch)
+        base = Config.base_now(branch)
         if base.empty?
           Output.info "'#{branch}': no recorded stack base; rebasing onto '#{Git::Branches.label(onto)}'"
           return ""

@@ -4,7 +4,8 @@ module GitStack
   # Running git. Every git command goes through here but the two that need both the
   # output and the status: `Stack::Push.run`'s push, and the writes in `Config`.
   #
-  # Need the output: `out`, or `out!` where a failure must stop the run. Need only
+  # Need the output: `out`, or `out!` where a failure must stop the run, or `records!`
+  # for values that may hold a newline. Need only
   # success: `ok?`, or `run` when git's own messages should reach the user (only
   # `Head.checkout!`, for "Switched to branch"). Need git's reason: `error`.
   class Git
@@ -26,13 +27,19 @@ module GitStack
 
       # `out`, but dying when git fails. For the branch list: a branch missing from it
       # reads as deleted, and `sync` would reparent healthy branches onto trunk.
-      #
-      # Not for `git config --get-regexp`, whose non-zero exit also means "nothing
-      # matched".
       def out!(subcmd)
         out = `git #{subcmd} 2>/dev/null`
         Output.die("scan failed: git #{subcmd}") unless $? == 0
         out.strip
+      end
+
+      # The NUL-terminated records a `git config` read prints, unstripped: one may end in
+      # a blank value. Dies like `out!`, except on status 1, by which git says that
+      # nothing matched.
+      def records!(subcmd)
+        out = `git #{subcmd} 2>/dev/null; [ $? -le 1 ]`
+        Output.die("scan failed: git #{subcmd}") unless $? == 0
+        out.split("\0")
       end
 
       # `git <subcmd>`'s own words when it fails, never ""; or "" on success.

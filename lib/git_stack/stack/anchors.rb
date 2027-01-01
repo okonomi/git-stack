@@ -10,12 +10,12 @@ module GitStack
     # config, and the root is deleted first, once it merges.
     class Anchors
       class << self
-        def configured = Git::Config.get_all("stack.anchor")
+        def configured = Context.settings.values_of("stack.anchor")
 
         def save(anchors)
-          Git::Config.unset_all("stack.anchor")
+          Context.unset_all("stack.anchor")
           anchors.each do |anchor|
-            Git::Config.add_value("stack.anchor", anchor)
+            Context.add_value("stack.anchor", anchor)
           end
         end
 

@@ -23,10 +23,10 @@ module GitStack
         # Unset, it follows `stack.defaultSync`: against a stale local trunk, GitHub's
         # own merges would count as the stack's commits.
         def upstream_enabled?
-          raw = Git.out("config --get stack.trunkUpstream")
-          return Git.out("config --get stack.defaultSync") == "github" if raw.empty?
+          raw = Context.settings.value_of("stack.trunkUpstream")
+          return Context.settings.value_of("stack.defaultSync") == "github" if raw.empty?
 
-          value = Git.out("config --type=bool --get stack.trunkUpstream")
+          value = Context.settings.boolean_of("stack.trunkUpstream")
           Output.die("stack.trunkUpstream must be true or false, not '#{raw}'") if value.empty?
           value == "true"
         end
@@ -49,8 +49,8 @@ module GitStack
         # trunk GitHub merges into. Written, not implied, so it shows in `git config`. An
         # explicit false is the user's choice.
         def follow_upstream
-          if Git.out("config --get stack.trunkUpstream").empty?
-            Git::Config.set("stack.trunkUpstream", "true")
+          if Context.settings.value_of("stack.trunkUpstream").empty?
+            Context.set("stack.trunkUpstream", "true")
             Output.info "set stack.trunkUpstream to true, so github stacks follow the trunk GitHub merges into " \
                         "(this applies to every stack in the repository)"
           elsif !upstream_enabled?

@@ -15,38 +15,18 @@ module GitStack
     class Topology
       attr_reader :trunks
 
-      class << self
-        def from_scan(branches, trunks, scan)
-          topology = new(branches, trunks)
-          topology.load(scan)
-          topology
-        end
-      end
-
-      def initialize(branches, trunks)
-        @parents = {}
+      # Two kinds of record in `parents` are dropped here, so no reader has to retest
+      # them:
+      #
+      #   * A trunk's parent, or `restack` would rebase a shared trunk.
+      #   * A parent of no branch, from a hand-written `[branch ""]`.
+      def initialize(branches, trunks, parents)
+        # Not filled into a `{}`, which widens to untyped under Spinel.
+        @parents = parents.reject { |name, _parent| name.empty? || trunks.member?(name) }
         @branches = branches
         @trunks = trunks
         @children = {}
-      end
-
-      # Three kinds of record are dropped here, so no reader has to retest them:
-      #
-      #   * A trunk's parent, or `restack` would rebase a shared trunk.
-      #   * A blank value, which `Config.parent_of` reads as "no parent" (#73).
-      #   * A parent of no branch, from a hand-written `[branch ""]`.
-      def load(scan)
-        Rows.unpack(scan).each do |line|
-          key, value = line.split(" ", 2)
-          next if value.nil? || value.strip.empty?
-
-          name = key.delete_prefix("branch.").delete_suffix(".stackparent")
-          next if name.empty? || trunk?(name)
-
-          @parents[name] = value.strip
-        end
         index_children
-        nil
       end
 
       def trunk?(name) = @trunks.member?(name)
@@ -191,9 +171,7 @@ module GitStack
 
       private
 
-      # Reset first: rows are appended, so a second `load` would list every child twice.
       def index_children
-        @children = {}
         @parents.each do |name, value|
           @children[value] = "#{@children[value]}#{name}\n"
         end

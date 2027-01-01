@@ -23,3 +23,18 @@ $ git stack untrack
 error: cannot write git config: could not lock config file .git/config: Permission denied
 [exit 1]
 feat-a parent: main
+
+### settings written by hand are read as git reads them
+$ git stack mode
+github
+[exit 0]
+$ git stack tree
+  main (trunk, restacks onto origin/main)
+  * feat-a  [github]
+[exit 0]
+$ git stack parent
+main
+[exit 0]
+$ git stack parent
+main
+[exit 0]

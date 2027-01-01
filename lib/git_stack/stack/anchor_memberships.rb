@@ -2,28 +2,11 @@
 
 module GitStack
   module Stack
-    # Which anchor each branch records, read for every branch at once: `tree` would
-    # otherwise spend a `git config` per row. The anchor need not still exist.
+    # Which anchor each branch records. The anchor need not still exist.
     class AnchorMemberships
       class << self
         def load
-          new(recorded_anchors)
-        end
-
-        private
-
-        # branch -> anchor. Apart from `load` because a `{}` filled and passed to `new`
-        # in one body widens to untyped under Spinel.
-        def recorded_anchors
-          anchors = {}
-          scan = Git.out("config --get-regexp '^branch\\..*\\.stackanchor$'")
-          Rows.unpack(scan).each do |line|
-            key, value = line.split(" ", 2)
-            next if value.nil? || value.strip.empty?
-
-            anchors[key.delete_prefix("branch.").delete_suffix(".stackanchor")] = value.strip
-          end
-          anchors
+          new(Context.settings.by_branch("stackAnchor"))
         end
       end
 

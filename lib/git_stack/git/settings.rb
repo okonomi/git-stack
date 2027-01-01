@@ -1,0 +1,67 @@
+# frozen_string_literal: true
+
+module GitStack
+  class Git
+    # The settings whose keys match a pattern, as of when they were loaded: one git
+    # process for them all, where asking for a key costs one each.
+    class Settings
+      class << self
+        # `pattern` is matched against keys as git prints them (see `stored_key`).
+        def load(pattern) = new(Git.records!("config --null --get-regexp #{Git.sh(pattern)}"))
+      end
+
+      # `records` are "<key>\n<value>", or "<key>" alone for a key written without `=`.
+      def initialize(records)
+        @last = {}
+        # key -> "<value>\0<value>\0...", packed because Spinel widens Array values.
+        @all = {}
+        records.each do |record|
+          key, value = record.split("\n", 2)
+          value = value.nil? ? "" : value.strip
+          @last[key] = value
+          @all[key] = "#{@all[key]}#{value}\0"
+        end
+      end
+
+      # The value git would use for `key`, or "".
+      def value_of(key) = @last[stored_key(key)] || ""
+
+      # Every value of `key`. `uniq` because a hand-written `config --add` can list one
+      # twice (#83).
+      def values_of(key) = @all[stored_key(key)].to_s.split("\0").reject(&:empty?).uniq
+
+      # "true", "false", or "" when `key` is unset or no boolean. Only git knows every
+      # spelling, such as `on` or a key without a value, so it is asked about those.
+      def boolean_of(key)
+        return "" unless @last.key?(stored_key(key))
+
+        value = value_of(key)
+        return value if %w[true false].include?(value)
+
+        Git.out("config --type=bool --get #{Git.sh(key)}")
+      end
+
+      # branch -> value, for each `branch.<name>.<variable>` that is not blank.
+      def by_branch(variable)
+        suffix = ".#{variable.downcase}"
+        values = {}
+        @last.each do |key, value|
+          next if value.empty? || !key.start_with?("branch.") || !key.end_with?(suffix)
+
+          values[key.delete_prefix("branch.").delete_suffix(suffix)] = value
+        end
+        values
+      end
+
+      private
+
+      # git prints the section and the variable in lower case; only what is between
+      # them, such as a branch name, keeps its case.
+      def stored_key(key)
+        first = key.index(".").to_i
+        last = key.rindex(".").to_i
+        "#{key[0...first].downcase}#{key[first...last]}#{key[last..].downcase}"
+      end
+    end
+  end
+end

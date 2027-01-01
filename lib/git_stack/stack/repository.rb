@@ -8,9 +8,9 @@ module GitStack
           # Config before refs. The other way round, a branch created between the two and
           # already recorded as a parent would read as missing, and `sync` would move its
           # children onto a trunk.
-          scan = Config.scan_parents
+          parents = Config.parents
           branches = Git::Branches.all
-          Topology.from_scan(branches, trunks, scan)
+          Topology.new(branches, trunks, parents)
         end
 
         def load_snapshot(trunks)
