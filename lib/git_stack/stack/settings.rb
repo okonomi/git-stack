@@ -19,6 +19,9 @@ module GitStack
         def boolean_of(key) = snapshot.read_boolean(key)
         def by_branch(variable) = snapshot.read_by_branch(variable)
 
+        # Whether writing `value`, or unsetting for "", would change nothing.
+        def recorded?(key, value) = snapshot.local?(key, value)
+
         # Every write to git config goes through these, or a later read would be stale.
         #
         # `set` leaves alone a key that has the value already. It never loads a snapshot

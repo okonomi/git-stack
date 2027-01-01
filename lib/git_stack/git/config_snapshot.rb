@@ -35,9 +35,9 @@ module GitStack
       # The value git would use for `key`, or "".
       def read_value(key) = @last[stored_key(key)] || ""
 
-      # Whether the repository's own config gives `key` this value. The same value from
-      # the user's config is no reason not to write it here.
-      def local?(key, value) = @local[stored_key(key)] == value
+      # Whether the repository's own config gives `key` this value, "" being none. The
+      # same value from the user's config is no reason not to write it here.
+      def local?(key, value) = (@local[stored_key(key)] || "") == value
 
       # Every value of `key`. `uniq` because a hand-written `config --add` can list one
       # twice (#83).
