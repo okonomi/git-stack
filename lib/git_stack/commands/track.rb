@@ -3,11 +3,11 @@
 module GitStack
   module Commands
     class Track < Command
-      def max_operands = 1
-
       def initialize(args)
         @named_parent = Operands.arg0(args)
       end
+
+      def max_operands = 1
 
       def run
         branch = Git::Head.branch

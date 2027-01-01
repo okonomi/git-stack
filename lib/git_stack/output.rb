@@ -12,6 +12,7 @@ module GitStack
     # `STDOUT`, not `$stdout`: Spinel dispatches `$stdout.tty?` against `unknown` and
     # the binary crashes in a real terminal (c144c70).
     USE_COLOR = ENV["NO_COLOR"].nil? && STDOUT.tty?
+    private_constant :USE_COLOR
 
     class << self
       # `code` is an SGR parameter such as "32" or "1".

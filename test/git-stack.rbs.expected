@@ -347,8 +347,8 @@ end
 
 class GitStack::Commands::Init < GitStack::Commands::Command
   @names: Array[String]
-  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
+  def max_operands: () -> Integer
   def run: () -> nil
   private def list_trunks: () -> nil
   private def replace_trunks!: () -> nil
@@ -356,15 +356,15 @@ end
 
 class GitStack::Commands::Plant < GitStack::Commands::Command
   @names: Array[String]
-  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
+  def max_operands: () -> Integer
   def run: () -> nil
 end
 
 class GitStack::Commands::Fell < GitStack::Commands::Command
   @names: Array[String]
-  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
+  def max_operands: () -> Integer
   def run: () -> nil
   private def refuse_unregistered!: (Array[String], String) -> nil
   private def report_none_left: (String) -> nil
@@ -372,8 +372,8 @@ end
 
 class GitStack::Commands::Anchor < GitStack::Commands::Command
   @names: Array[String]
-  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
+  def max_operands: () -> Integer
   def run: () -> nil
   private def check_names!: (Array[String]) -> GitStack::Stack::Trunks
   private def standby_parent: (String, GitStack::Stack::Topology) -> String?
@@ -383,8 +383,8 @@ end
 
 class GitStack::Commands::Unanchor < GitStack::Commands::Command
   @names: Array[String]
-  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
+  def max_operands: () -> Integer
   def run: () -> nil
 end
 
@@ -393,8 +393,8 @@ class GitStack::Commands::Create < GitStack::Commands::Command
   @named_parent: String
   @below: String
   @on_anchor: bool
-  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
+  def max_operands: () -> Integer
   def run: () -> nil
   private def branch_below: () -> String?
   private def refuse_fork!: () -> nil
@@ -405,8 +405,8 @@ end
 
 class GitStack::Commands::Mode < GitStack::Commands::Command
   @want: String
-  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
+  def max_operands: () -> Integer
   def run: () -> nil
   private def change!: (String, GitStack::Stack::Topology) -> nil
   private def refuse_github!: (String, Array[String], GitStack::Stack::Topology) -> nil
@@ -417,8 +417,8 @@ class GitStack::Commands::Up < GitStack::Commands::Command
   @branch: String
   @trunks: GitStack::Stack::Trunks
   @anchored: bool
-  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
+  def max_operands: () -> Integer
   def run: () -> nil
   private def step_up_to_named: () -> nil
   private def step_up: () -> nil
@@ -434,8 +434,8 @@ end
 
 class GitStack::Commands::Parent < GitStack::Commands::Command
   @new_parent: String
-  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
+  def max_operands: () -> Integer
   def run: () -> nil
   private def show: (String, GitStack::Stack::Trunks) -> nil
   private def change!: (String, GitStack::Stack::Trunks) -> nil
@@ -466,8 +466,8 @@ end
 
 class GitStack::Commands::Track < GitStack::Commands::Command
   @named_parent: String
-  def max_operands: () -> Integer
   def initialize: (Array[String]?) -> void
+  def max_operands: () -> Integer
   def run: () -> nil
 end
 
@@ -485,8 +485,8 @@ class GitStack::Commands::Sync < GitStack::Commands::Command
   @roots: Array[String]
   @replayed: Array[String]
   @workspace: GitStack::Stack::Workspace
-  def accepts?: (String) -> bool
   def initialize: (Array[String]?) -> void
+  def accepts?: (String) -> bool
   def run: () -> nil
   private def drop_merged!: () -> nil
   private def tell_how_to_prune: (Hash[String, String]) -> nil
@@ -502,9 +502,9 @@ class GitStack::Commands::Drop < GitStack::Commands::Command
   @operand: String
   @branch: String
   @original: String
+  def initialize: (Array[String]?) -> void
   def max_operands: () -> Integer
   def accepts?: (String) -> bool
-  def initialize: (Array[String]?) -> void
   def run: () -> nil
   private def new_parent: (GitStack::Stack::Topology) -> String?
   private def splice_out!: (Array[String], String?, bool) -> nil

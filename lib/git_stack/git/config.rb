@@ -14,6 +14,7 @@ module GitStack
       # together would fail whichever wrote second.
       LOCK_TRIES = 20
       LOCK_PAUSE = 0.05
+      private_constant :LOCK_TRIES, :LOCK_PAUSE
 
       class << self
         # The values of a key that holds several, in config order.

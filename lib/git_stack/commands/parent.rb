@@ -3,11 +3,11 @@
 module GitStack
   module Commands
     class Parent < Command
-      def max_operands = 1
-
       def initialize(args)
         @new_parent = Operands.arg0(args)
       end
+
+      def max_operands = 1
 
       def run
         branch = Git::Head.branch

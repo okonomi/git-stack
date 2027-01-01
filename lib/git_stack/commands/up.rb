@@ -3,8 +3,6 @@
 module GitStack
   module Commands
     class Up < Command
-      def max_operands = 1
-
       def initialize(args)
         @want = Operands.arg0(args)
         # Where the command starts; `run` fills these in.
@@ -12,6 +10,8 @@ module GitStack
         @trunks = Stack::Trunks.new([""])
         @anchored = false
       end
+
+      def max_operands = 1
 
       def run
         @branch = Git::Head.branch

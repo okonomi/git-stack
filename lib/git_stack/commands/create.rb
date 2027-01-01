@@ -3,8 +3,6 @@
 module GitStack
   module Commands
     class Create < Command
-      def max_operands = 2
-
       def initialize(args)
         @name = Operands.arg0(args)
         @named_parent = args.length > 1 ? args[1] : ""
@@ -12,6 +10,8 @@ module GitStack
         @below = ""
         @on_anchor = false
       end
+
+      def max_operands = 2
 
       def run
         die("usage: #{PROG} create <branch-name> [parent]") if @name.empty?

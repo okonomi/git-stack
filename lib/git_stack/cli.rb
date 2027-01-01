@@ -7,6 +7,7 @@ module GitStack
     # well because they are lifted out of argv before the command is known; one left out
     # is rejected as an invalid option.
     COMMAND_FLAGS = %w[--delete --all --prune].freeze
+    private_constant :COMMAND_FLAGS
 
     def initialize(argv)
       @argv = argv

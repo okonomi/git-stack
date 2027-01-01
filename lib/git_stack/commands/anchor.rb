@@ -4,11 +4,11 @@ module GitStack
   module Commands
     # Register anchors alongside the existing ones; with no arguments, list them.
     class Anchor < Command
-      def max_operands = -1
-
       def initialize(args)
         @names = args
       end
+
+      def max_operands = -1
 
       def run
         anchors = Stack::Anchors.configured

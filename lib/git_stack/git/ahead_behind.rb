@@ -10,6 +10,7 @@ module GitStack
       # whose fixed cost grows with the repository. Not unbounded: every row carries a
       # column for each parent in the batch, so the readback parses CHUNK^2 fields.
       CHUNK = 128
+      private_constant :CHUNK
 
       class << self
         # branch -> "<behind>\t<ahead>" for each of `branches` against its ref in
