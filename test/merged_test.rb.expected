@@ -199,6 +199,26 @@ dropped feat-a; reparented children onto main
 parents: feat-a: feat-b:main feat-c:feat-b
 feat-b above main: b2 b1 a2 a1
 
+### a child without a base gets the merged branch's tip
+$ git stack sync
+'feat-a': already in 'main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-a'
+syncing stack rooted at feat-b
+restacking feat-b onto main
+restacking feat-c onto feat-b
+done.
+[exit 0]
+parents: feat-a: feat-b:main feat-c:feat-b
+feat-c above main: c1 b2 b1
+
+### and so it does from drop
+$ git stack drop feat-a
+dropped feat-a; reparented children onto main
+restacking feat-b onto main
+restacking feat-c onto feat-b
+[exit 0]
+feat-b above main: b2 b1
+
 ### a branch that moved on after its child was cut is not vouched for by it
 $ git stack sync
 'feat-b': already in 'main'; dropped it from the stack

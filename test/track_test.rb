@@ -97,3 +97,9 @@ run("track main")
 gsq("parent feat-a")
 setup("git branch -D feat-a")
 run("track")
+
+section "track warns when the branch shares no history with its parent"
+new_repo
+setup("git checkout -q --orphan island && git commit -qm i1")
+run("track")
+show("base", "git config --get branch.island.stackBase || echo none")

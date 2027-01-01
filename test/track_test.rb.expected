@@ -84,3 +84,10 @@ tracking 'feat-b' on top of 'main'
 $ git stack track
 tracking 'feat-b' on top of 'main'
 [exit 0]
+
+### track warns when the branch shares no history with its parent
+$ git stack track
+warning: no common ancestor of 'island' and 'main'; stack base not recorded
+tracking 'island' on top of 'main'
+[exit 0]
+base: none

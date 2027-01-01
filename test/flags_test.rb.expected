@@ -58,6 +58,7 @@ parent branch) and branch.<name>.stackBase (the commit the branch's own
 work begins at, so restack can `git rebase --onto <parent> <base>` and
 survive a parent that was squash-merged and deleted).
 [exit 0]
+no command prints the same help: yes
 
 ### an unknown flag is rejected
 $ git stack --bogus
@@ -75,6 +76,9 @@ error: 'create' takes at most 2 arguments
 [exit 1]
 $ git stack tree bogus
 error: 'tree' takes no arguments
+[exit 1]
+$ git stack parent main unexpected
+error: 'parent' takes at most one argument
 [exit 1]
 $ git stack restack --delete
 error: invalid option: --delete

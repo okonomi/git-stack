@@ -14,6 +14,7 @@ section "global flags are parsed with optparse"
 run("-v")
 run("--version")
 run("-h")
+show("no command prints the same help", "test \"$(#{$gs})\" = \"$(#{$gs} help)\" && echo yes || echo no")
 
 section "an unknown flag is rejected"
 run("--bogus")
@@ -28,6 +29,7 @@ gsq("create feat-a")
 # one per rule, not one per command
 run("create feat-b main unexpected")
 run("tree bogus")
+run("parent main unexpected")
 run("restack --delete")
 show("branches", "git branch --format='%(refname:short)' | tr '\\n' ' '")
 show("HEAD", "git branch --show-current")
