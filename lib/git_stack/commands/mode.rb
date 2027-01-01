@@ -34,7 +34,7 @@ module GitStack
         members = topology.order_branches(root).select { topology.branch?(it) }
         refuse_github!(root, members, topology) if @want == "github"
         was = Stack::Branch.new(branch).sync_mode
-        members.each { Stack::Branch.new(it).set_sync_mode(@want) }
+        Stack::Members.new(members).record_mode(@want)
         info "stack rooted at #{cyan(root)} is now #{green(@want)}"
         Stack::TrunkRefs.follow_upstream if @want == "github"
         Github.register!(topology, members) if @want == "github" && was != "github"

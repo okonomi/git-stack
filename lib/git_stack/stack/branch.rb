@@ -143,6 +143,9 @@ module GitStack
         Settings.set("branch.#{@name}.stackPushed", sha)
       end
 
+      # Whether `variable`, such as `stackAnchor`, already has this value, "" being none.
+      def recorded?(variable, value) = Settings.recorded?("branch.#{@name}.#{variable}", value)
+
       def untrack!
         clear_parent
         clear_base

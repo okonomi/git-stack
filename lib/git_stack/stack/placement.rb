@@ -4,9 +4,8 @@ module GitStack
   module Stack
     # Putting a branch on a parent the user named, along with every branch on it.
     #
-    # A stack's anchor and mode are recorded on each of its branches, so a branch that
-    # joins another stack takes that one's. On a trunk it is a stack by itself, and
-    # keeps its own.
+    # A branch that joins another stack takes that one's anchor and mode (see `Members`).
+    # On a trunk it is a stack by itself, and keeps its own.
     class Placement
       def initialize(branch, parent, topology)
         @branch = branch
@@ -35,8 +34,9 @@ module GitStack
         return if @topology.trunk?(@parent)
 
         parent = Branch.new(@parent)
-        take_anchor(parent.anchor)
-        take_mode(parent.own_sync_mode)
+        joining = Members.new(members)
+        joining.record_anchor(parent.anchor)
+        joining.record_mode(parent.own_sync_mode)
         now = branch.sync_mode
         Output.info "'#{@branch}' is now in #{now} mode, like the stack it joined" if now != was
         nil
@@ -45,23 +45,6 @@ module GitStack
       private
 
       def members = @topology.order_branches(@branch)
-
-      # Picked before the first write, after which each read would ask git again.
-      def take_anchor(anchor)
-        members.reject { Branch.new(it).anchor == anchor }.each do |name|
-          member = Branch.new(name)
-          anchor.empty? ? member.clear_anchor : member.set_anchor(anchor)
-        end
-        nil
-      end
-
-      def take_mode(mode)
-        members.reject { Branch.new(it).own_sync_mode == mode }.each do |name|
-          member = Branch.new(name)
-          mode.empty? ? member.clear_sync_mode : member.set_sync_mode(mode)
-        end
-        nil
-      end
     end
   end
 end

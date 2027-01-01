@@ -95,7 +95,7 @@ module GitStack
 
           child.set_sync_mode(mode)
         end
-        members.each { Stack::Branch.new(it).set_anchor(anchor) }
+        Stack::Members.new(members).record_anchor(anchor)
         adopted.untrack!
         return if members.empty?
 

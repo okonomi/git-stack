@@ -212,6 +212,7 @@ class GitStack::Stack::Settings
   def self.values_of: (String) -> Array[String]
   def self.boolean_of: (String) -> String
   def self.by_branch: (String) -> Hash[String, String]
+  def self.recorded?: (String, String) -> bool
   def self.set: (String, String?) -> bool
   def self.add_value: (String, String) -> bool
   def self.unset: (String) -> bool
@@ -304,11 +305,19 @@ class GitStack::Stack::Branch
   def clear_sync_mode: () -> bool
   def pushed: () -> String
   def set_pushed: (String) -> bool
+  def recorded?: (String, String) -> bool
   def untrack!: () -> nil
   private def clear_parent: () -> bool
   private def clear_base: () -> bool
   private def record_reparent_base: (String?) -> nil
   def self.parents: () -> Hash[String, String]
+end
+
+class GitStack::Stack::Members
+  @names: Array[String]
+  def initialize: (Array[String]) -> void
+  def record_anchor: (String) -> nil
+  def record_mode: (String) -> nil
 end
 
 class GitStack::Stack::ParentNote
@@ -359,8 +368,6 @@ class GitStack::Stack::Placement
   def check!: (String) -> nil
   def make!: (String) -> nil
   private def members: () -> Array[String]
-  private def take_anchor: (String) -> nil
-  private def take_mode: (String) -> nil
 end
 
 class GitStack::Stack::Snapshot
