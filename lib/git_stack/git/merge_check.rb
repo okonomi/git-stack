@@ -22,7 +22,9 @@ module GitStack
         @own_bases = find_own_bases(moved)
         ahead = moved.select { behind_ahead(it)[1] > 0 && !own_base(it, trunk_of(it)).empty? }
         @trees = read_trees(ahead)
-        @remerged = remerge(ahead.reject { empty_change?(it) })
+        changed = ahead.reject { empty_change?(it) }
+        @remerged = remerge(changed)
+        @picked = find_picked(changed.reject { remerges_to_nothing?(it) })
       end
 
       # How much of `branch` its trunk has: "all" up to its tip, its "own" commits, or "".
@@ -47,14 +49,9 @@ module GitStack
 
         # Squash merge: merging the branch again would change nothing. Lost once the
         # trunk edits the same lines, which is what the patch-ids below survive.
-        merged = remerged_tree(branch)
-        return "all" if !merged.empty? && merged == tree_of(ref)
+        return "all" if remerges_to_nothing?(branch)
 
-        # `git cherry` passes over merge commits, so it cannot vouch for a range with one.
-        return "" unless Git.out("rev-list --merges --count #{Git.sh(base)}..#{tip}") == "0"
-
-        own = Rows.unpack(Git.out("cherry #{Git.sh(ref)} #{tip} #{Git.sh(base)}"))
-        !own.empty? && own.all? { it.start_with?("- ") } ? "own" : ""
+        @picked.include?(branch) ? "own" : ""
       end
 
       # Where `branch`'s own commits begin, or "" when it has none.
@@ -132,6 +129,72 @@ module GitStack
           end
         end
         trees
+      end
+
+      def remerges_to_nothing?(branch)
+        merged = remerged_tree(branch)
+        !merged.empty? && merged == tree_of(trunk_of(branch))
+      end
+
+      # Those of `branches`, which come parents first, whose own commits are all in the
+      # trunk as other commits with the same patch.
+      #
+      # Patch-ids take the longer the further the trunk has moved, so one walk from the
+      # top of a stack serves the branches under it.
+      def find_picked(branches)
+        picked = []
+        tips = Branches.tips(branches.map { "refs/heads/#{it}" })
+        walked = ""
+        marks = marks_of("", "")
+        branches.reverse_each do |branch|
+          ref = trunk_of(branch)
+          tip = tips["refs/heads/#{branch}"] || ""
+          unless walked == ref && marks.key?(tip)
+            marks = marks_of(ref, branch)
+            walked = ref
+          end
+          picked << branch if picked?(branch, ref, tip, marks)
+        end
+        picked
+      end
+
+      # commit -> "=<parent>" if `ref` has its patch, else "+<parent>", for what `branch`
+      # has over `ref`. Empty if there is a merge commit: trunk commits that a branch
+      # higher up merged would not be compared with the branches under it.
+      def marks_of(ref, branch)
+        marks = {}
+        return marks if ref.empty?
+
+        rows = Rows.unpack(Git.out("rev-list --cherry-mark --right-only --parents #{Git.sh(ref)}...#{Branches.ref(branch)}"))
+        return marks if rows.any? { it.count(" ") > 1 }
+
+        rows.each do |row|
+          commit, parent = row.split
+          marks[commit[1..]] = "#{commit[0]}#{parent}"
+        end
+        marks
+      end
+
+      def picked?(branch, ref, tip, marks)
+        base = own_base(branch, ref)
+        at = tip
+        while at != base
+          mark = marks[at] || ""
+          # Into the trunk's history before the base, where there may be merge commits.
+          return picked_alone?(ref, Branches.ref(branch), base) if mark.empty?
+          return false if mark.start_with?("+")
+
+          at = mark[1..]
+        end
+        true
+      end
+
+      def picked_alone?(ref, tip, base)
+        # `git cherry` passes over merge commits, so it cannot vouch for a range with one.
+        return false unless Git.out("rev-list --merges --count #{Git.sh(base)}..#{tip}") == "0"
+
+        own = Rows.unpack(Git.out("cherry #{Git.sh(ref)} #{tip} #{Git.sh(base)}"))
+        !own.empty? && own.all? { it.start_with?("- ") }
       end
 
       def remerged_tree(branch)

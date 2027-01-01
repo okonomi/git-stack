@@ -317,6 +317,28 @@ done.
 [exit 0]
 branches: main
 
+### a branch landed by a rebase merge is found under one that merged main
+$ git stack sync
+'feat-a': already in 'main'; dropped it from the stack
+the branches are kept; delete them with: git branch -D 'feat-a'
+syncing stack rooted at feat-b
+restacking feat-b onto main
+error: conflict while rebasing 'feat-b' onto 'main'; the rebase is stopped there.
+Resolve the files 'git status' lists and 'git add' them, then:
+    git rebase --continue
+    git stack sync
+Or put 'feat-b' back with 'git rebase --abort'.
+[exit 1]
+parents: feat-a: feat-b:main
+
+### a branch is not taken for merged when its base is from before a merge in main
+$ git stack sync
+syncing stack rooted at feat-a
+restacking feat-a onto main
+done.
+[exit 0]
+feat-a's parent: main
+
 ### an older git finds the same branches merged
 $ git stack sync
 'feat-a': already in 'main'; dropped it from the stack

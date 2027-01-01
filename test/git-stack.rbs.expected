@@ -143,6 +143,7 @@ class GitStack::Git::MergeCheck
   @own_bases: Hash[String, String]
   @trees: Hash[String, String]
   @remerged: Hash[String, String]
+  @picked: Array[String]
   def initialize: (Hash[String, String], Hash[String, String]) -> void
   def part_of: (String) -> String
   def own_base: (String, String) -> String
@@ -154,6 +155,11 @@ class GitStack::Git::MergeCheck
   private def tree_of: (String) -> String
   private def empty_change?: (String) -> bool
   private def remerge: (Array[String]) -> Hash[String, String]
+  private def remerges_to_nothing?: (String) -> bool
+  private def find_picked: (Array[String]) -> Array[String]
+  private def marks_of: (String, String) -> Hash[String, String]
+  private def picked?: (String, String, String, Hash[String, String]) -> bool
+  private def picked_alone?: (String, String, String) -> bool
   private def remerged_tree: (String) -> String
 end
 
