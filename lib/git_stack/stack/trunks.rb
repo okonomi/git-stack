@@ -123,6 +123,9 @@ module GitStack
       # The nearest wins, by commits since the branch left it: a branch on `develop`
       # also carries develop's commits over `main`.
       #
+      # Once develop is merged into `main`, neither has fewer. The branch rests on the one
+      # whose own history is closer: `main` has develop's only through the merge.
+      #
       # Raises when only some trunks can be compared with it, as the nearest may be among
       # the others. With none, `branch` itself is gone.
       def containing(branch)
@@ -138,7 +141,7 @@ module GitStack
             next
           end
 
-          if best_count < 0 || count < best_count
+          if best_count < 0 || count < best_count || (count == best_count && closer?(branch, trunk, best))
             best = trunk
             best_count = count
           end
@@ -148,6 +151,16 @@ module GitStack
         end
 
         best
+      end
+
+      private
+
+      def closer?(branch, trunk, other)
+        steps = Git::Commits.steps_to_line(Git::Branches.ref(branch), Git::Branches.ref(trunk))
+        return false if steps < 0
+
+        others = Git::Commits.steps_to_line(Git::Branches.ref(branch), Git::Branches.ref(other))
+        others < 0 || steps < others
       end
     end
   end

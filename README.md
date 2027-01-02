@@ -374,7 +374,8 @@ stays on `develop`:
 - `git stack down` and `git stack parent` on an untracked branch
 
 The primary trunk, the first one registered, is used when history can't
-distinguish them (two trunks still pointing at the same commit). `sync` names
+distinguish them (two trunks still pointing at the same commit, or one
+fast-forwarded to the other since). `sync` names
 the trunk it picked, since it rewrites the branch as well as its config.
 
 ### Renamed or deleted trunks

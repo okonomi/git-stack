@@ -336,3 +336,46 @@ setup("git branch -m topic")
 run("plant")
 run("fell")
 run("tree")
+
+# The release gives main every commit of develop, so that counting them no longer tells
+# the two apart, and main is the primary trunk. develop has moved on since. The block
+# merges feat-a into develop: with a merge commit, feat-b does not part from develop on
+# a commit made there.
+def after_release
+  new_repo
+  setup("git checkout -q -b develop"); commit("d.txt", "d1")
+  gsq("init main develop")
+  gsq("create feat-a"); commit("a.txt", "a1")
+  gsq("create feat-b"); commit("b.txt", "b1")
+  setup("git checkout -q develop")
+  yield
+  setup("git branch -D feat-a")
+  setup("git checkout -q main && git merge -q --no-ff -m release develop")
+  setup("git checkout -q -b by-hand develop"); commit("h.txt", "h1")
+  setup("git checkout -q develop"); commit("d2.txt", "d2")
+end
+
+section "after develop was merged into main, its stacks still go onto develop"
+after_release { setup("git merge -q --no-ff -m merge-a feat-a") }
+setup("git checkout -q feat-b")
+run("sync")
+setup("git checkout -q by-hand")
+run("track")
+
+section "also when the deleted parent was squashed"
+after_release { setup("git merge -q --squash feat-a >/dev/null && git commit -qm squash-a") }
+setup("git checkout -q feat-b")
+run("sync")
+
+section "main merged back into develop leaves the stacks of main there"
+new_repo
+setup("git branch develop")
+gsq("init develop main")
+commit("m.txt", "m1")
+gsq("create fix-a"); commit("a.txt", "a1")
+gsq("create fix-b"); commit("b.txt", "b1")
+setup("git checkout -q main && git merge -q --no-ff -m merge-a fix-a && git branch -D fix-a")
+setup("git checkout -q develop"); commit("d.txt", "d1")
+setup("git merge -q --no-ff -m back main")
+setup("git checkout -q fix-b")
+run("sync")
