@@ -7,12 +7,14 @@ module GitStack
       class << self
         # `expected` is the commit the remote must still be at. With "", the
         # remote-tracking ref stands in for it, with `--force-if-includes`: a ref merely
-        # refreshed by a background fetch does not count as seen.
+        # refreshed by a background fetch does not count as seen. With `create`, the
+        # remote must have no such branch.
         #
         # `LC_ALL=C` because the lease failure is told apart by git's message.
-        def run(branch, remote, expected, set_upstream:)
+        def run(branch, remote, expected, create:, set_upstream:)
           dst = Branches.ref(branch)
           lease = expected.empty? ? "--force-with-lease=#{Git.sh(dst)} --force-if-includes" : "--force-with-lease=#{Git.sh("#{dst}:#{expected}")}"
+          lease = "--force-with-lease=#{Git.sh("#{dst}:")}" if create
           upstream = set_upstream ? " --set-upstream" : ""
           # `--porcelain`, not `--quiet`, which also drops the status line that tells an
           # up-to-date ref ("=") from a pushed one.

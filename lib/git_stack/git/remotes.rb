@@ -9,6 +9,13 @@ module GitStack
         # The commit `branch` is at on `remote` as of the last fetch, or "".
         def tip_of(remote, branch) = Commits.sha_of("refs/remotes/#{remote}/#{branch}")
 
+        # Whether `remote` answers, now, that it has no `branch`. False when it cannot be
+        # asked.
+        def lacks?(remote, branch)
+          out = `#{Git.command("ls-remote #{Git.sh(remote)} #{Git.sh(Branches.ref(branch))}")} 2>/dev/null && echo end`
+          out.strip == "end"
+        end
+
         # The branch `origin/HEAD` names, as it spells it, or "".
         #
         # Not `--short`, which answers `remotes/origin/<name>` when a local branch is

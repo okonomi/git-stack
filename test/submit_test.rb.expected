@@ -71,6 +71,60 @@ Deal with the branches warned about above, then re-run 'git stack submit'.
 [exit 1]
 origin feat-a has their commit: 1
 
+### submit pushes a branch renamed since its last push under the new name
+$ git stack submit
+submitting stack rooted at feat-a
+feat-a is up to date on origin
+pushed feat-new to origin (new branch)
+'feat-new' was pushed as 'feat-b' before; once that one is not needed, delete it with: git push 'origin' --delete 'feat-b'
+done.
+[exit 0]
+feat-new on origin: yes
+feat-b on origin: yes
+feat-new upstream: origin/feat-new
+$ git stack submit
+submitting stack rooted at feat-a
+feat-a is up to date on origin
+pushed feat-new to origin
+done.
+[exit 0]
+
+### submit does not push a renamed branch over one of that name on the remote
+$ git stack submit
+submitting stack rooted at feat-a
+feat-a is up to date on origin
+warning: not pushing 'feat-new': 'origin/feat-new' has commits this branch does not include; fetch them and bring them in (or check they can go) first
+error: submit failed for 1 branch(es): feat-new
+Deal with the branches warned about above, then re-run 'git stack submit'.
+[exit 1]
+feat-new on origin is theirs: yes
+
+### submit does not bring back a branch deleted on the remote, and says so
+$ git stack submit
+submitting stack rooted at feat-a
+warning: not pushing 'feat-a': it was deleted on 'origin' since the last push; 'git stack sync' drops it if it was merged, or bring it back with: git push 'origin' 'feat-a'
+feat-b is up to date on origin
+error: submit failed for 1 branch(es): feat-a
+Deal with the branches warned about above, then re-run 'git stack submit'.
+[exit 1]
+feat-a on origin: none
+$ git stack submit
+submitting stack rooted at feat-a
+feat-a is up to date on origin
+feat-b is up to date on origin
+done.
+[exit 0]
+
+### submit does not bring back a deleted branch that was once renamed
+$ git stack submit
+submitting stack rooted at feat-a
+feat-a is up to date on origin
+warning: not pushing 'feat-new': it was deleted on 'origin' since the last push; 'git stack sync' drops it if it was merged, or bring it back with: git push 'origin' 'feat-new'
+error: submit failed for 1 branch(es): feat-new
+Deal with the branches warned about above, then re-run 'git stack submit'.
+[exit 1]
+feat-new on origin: none
+
 ### submit says why the server refused a push
 $ git stack submit
 submitting stack rooted at feat-a

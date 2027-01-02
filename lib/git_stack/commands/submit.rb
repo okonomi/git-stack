@@ -59,8 +59,10 @@ module GitStack
       def push_all!(branches, remotes)
         failed = []
         branches.each_with_index do |name, i|
-          push = Stack::Push.run(name, remotes[i])
+          old_name = Stack::Push.old_name_of(name)
+          push = Stack::Push.run(name, remotes[i], old_name)
           tell_pushed(push, name, remotes[i])
+          tell_old_name(name, old_name, remotes[i]) if push.pushed? && !old_name.empty?
           failed << name unless push.pushed?
         end
         return if failed.empty?
@@ -69,8 +71,17 @@ module GitStack
                      "Deal with the branches warned about above, then re-run '#{PROG} submit'."
       end
 
+      def tell_old_name(branch, old_name, remote)
+        info "'#{branch}' was pushed as '#{old_name}' before; once that one is not needed, delete it with: " \
+             "git push #{Git.sh(remote)} --delete #{Git.sh(old_name)}"
+        nil
+      end
+
       def tell_pushed(push, branch, remote)
-        if push.stale? && !push.pushed?
+        if push.stale? && !push.pushed? && Git::Remotes.lacks?(remote, branch)
+          warning "not pushing '#{branch}': it was deleted on '#{remote}' since the last push; '#{PROG} sync' drops it if it was merged, " \
+                  "or bring it back with: git push #{Git.sh(remote)} #{Git.sh(branch)}"
+        elsif push.stale? && !push.pushed?
           warning "not pushing '#{branch}': '#{remote}/#{branch}' has commits this branch does not include; " \
                   "fetch them and bring them in (or check they can go) first"
         elsif !push.pushed?
