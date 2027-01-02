@@ -21,51 +21,29 @@ module GitStack
         # Push `branch` to the same name on `remote`. Returns "" on success, else why
         # not.
         #
-        # The lease expects the SHA git-stack last pushed. A branch it never pushed is
-        # leased against the remote-tracking ref, with `--force-if-includes`: a ref
-        # merely refreshed by a background fetch does not count as seen.
-        #
-        # `LC_ALL=C` because the lease failure is told apart by git's message.
+        # The lease expects the SHA git-stack last pushed, if it ever pushed it.
         def run(branch, remote)
-          dst = Git::Branches.ref(branch)
-          pushed = Branch.new(branch).pushed
-          lease = pushed.empty? ? "--force-with-lease=#{Git.sh(dst)} --force-if-includes" : "--force-with-lease=#{Git.sh("#{dst}:#{pushed}")}"
+          recorded = Branch.new(branch)
           # Only when there is none: an upstream the user chose stays theirs.
-          upstream = Settings.value_of("branch.#{branch}.merge").empty? ? " --set-upstream" : ""
-          # `--porcelain`, not `--quiet`, which also drops the status line that tells an
-          # up-to-date ref ("=") from a pushed one.
-          args = "--porcelain#{upstream} #{lease} #{Git.sh(remote)} #{Git.sh("#{dst}:#{dst}")}"
-          Output.debug("git push #{args}")
-          out = `LC_ALL=C git push #{args} 2>&1`
-          if $? == 0
+          lacks_upstream = Settings.value_of("branch.#{branch}.merge").empty?
+          push = Git::Push.run(branch, remote, recorded.pushed, set_upstream: lacks_upstream)
+          if push.pushed?
             # `--set-upstream` wrote settings.
             Settings.forget
-            Branch.new(branch).set_pushed(Git::Commits.sha_of(dst))
-            status = Rows.unpack(out).find { it.include?("\t#{dst}:#{dst}\t") }
-            flag = status.nil? ? "" : status[0]
-            if flag == "="
+            recorded.set_pushed(Git::Commits.sha_of(Git::Branches.ref(branch)))
+            if push.up_to_date?
               Output.info Color.dim("#{branch} is up to date on #{remote}")
             else
-              Output.info "pushed #{Color.cyan(branch)} to #{Color.cyan(remote)}#{" (new branch)" if flag == "*"}"
+              Output.info "pushed #{Color.cyan(branch)} to #{Color.cyan(remote)}#{" (new branch)" if push.new_branch?}"
             end
             return ""
           end
-          if out.include?("stale info") || out.include?("remote ref updated since checkout")
-            return "'#{remote}/#{branch}' has commits this branch does not include; fetch them and bring them in (or check they can go) first"
-          end
+          return push.reason unless push.stale?
 
-          refusal(out)
+          "'#{remote}/#{branch}' has commits this branch does not include; fetch them and bring them in (or check they can go) first"
         end
 
         private
-
-        # Why a push failed, from all it printed. A server's reason comes before git's own
-        # lines, and `--porcelain` ends with "Done" even then.
-        def refusal(out)
-          lines = Rows.unpack(out).map(&:strip).reject { it == "Done" || it.start_with?("To ") }
-          lines = lines.map { it.start_with?("!\t") ? Rows.field(it, 2) : it }
-          lines.empty? ? "git push failed" : Git.says(lines.join("\n"))
-        end
 
         def recorded_remote(branch)
           remote = Settings.value_of("branch.#{branch}.pushRemote")

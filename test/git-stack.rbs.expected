@@ -83,6 +83,9 @@ end
 class GitStack::Git::Commits
   def self.sha_of: (String) -> String
   def self.count_beyond: (String, Array[String]) -> Integer
+  def self.subjects: (String, String) -> Array[String]
+  def self.body: (String) -> String
+  def self.trailers: (String) -> Array[String]
   def self.ancestor?: (String, String) -> bool
   def self.merge_base: (String, String) -> String
 end
@@ -114,6 +117,20 @@ class GitStack::Git::Fetches
   def fetch_all: (Array[String]) -> nil
   def fetch_once: (String?) -> bool
   private def fetch_from: (String?, String) -> nil
+end
+
+class GitStack::Git::Push
+  @pushed: bool
+  @lines: Array[String]
+  @dst: String
+  def initialize: (bool, Array[String], String) -> void
+  def pushed?: () -> bool
+  def up_to_date?: () -> bool
+  def new_branch?: () -> bool
+  def stale?: () -> bool
+  def reason: () -> String
+  private def flag: () -> String?
+  def self.run: (String, String?, String, set_upstream: bool) -> GitStack::Git::Push
 end
 
 class GitStack::Git::Worktrees
@@ -309,7 +326,6 @@ class GitStack::Stack::Push
   def self.remote_for: (String) -> String?
   def self.remotes_for: (Array[String]) -> Array[String]
   def self.run: (String, String?) -> String
-  private def self.refusal: (String) -> String
   private def self.recorded_remote: (String) -> String
   private def self.default_remote: () -> String?
 end
@@ -686,7 +702,7 @@ class GitStack::Commands::Submit < GitStack::Commands::Command
   private def check_github_ready!: (Array[String]) -> nil
   private def push_all!: (Array[String], Array[String]) -> nil
   private def open_pull_requests!: (Array[String]) -> nil
-  private def own_range: (String) -> String
+  private def parent_ref: (String) -> String
 end
 
 class GitStack::Commands::Merge < GitStack::Commands::Command

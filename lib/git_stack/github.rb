@@ -35,12 +35,13 @@ module GitStack
 
       # The number of `branch`'s open pull request, opened or retargeted onto `parent`
       # if need be: a GitHub stack needs each one based on the head of the one below.
-      def pr!(owner, branch, parent, range)
+      # `parent_ref` is the ref its commits are counted from.
+      def pr!(owner, branch, parent, parent_ref)
         found = open_pr(owner, branch)
         if found.empty?
-          subjects = Rows.unpack(Git.out("log --reverse --format=%s #{range}"))
+          subjects = Git::Commits.subjects(Git::Branches.ref(branch), parent_ref)
           number = api("-X POST #{REPO}/pulls -f #{Git.sh("head=#{branch}")} -f #{Git.sh("base=#{parent}")} " \
-                       "-f #{Git.sh("title=#{pr_fill_title(branch, subjects)}")} -f #{Git.sh("body=#{pr_fill_body(range, subjects)}")} --jq .number")
+                       "-f #{Git.sh("title=#{pr_fill_title(branch, subjects)}")} -f #{Git.sh("body=#{pr_fill_body(branch, subjects)}")} --jq .number")
           Output.info "opened ##{number} for #{Color.cyan(branch)} onto #{Color.cyan(parent)}"
           return number
         end
@@ -130,13 +131,12 @@ module GitStack
       def pr_fill_title(branch, subjects) = subjects.length == 1 ? subjects.first : branch
 
       # A single commit's trailers are left out: they credit the commit, and would read
-      # as body text here. Which lines are trailers is git's call, as it counts only a
-      # last paragraph made of them. `range` is "<parent>..<branch>" as quoted revs.
-      def pr_fill_body(range, subjects)
+      # as body text here.
+      def pr_fill_body(branch, subjects)
         return subjects.map { "- #{it}" }.join("\n") if subjects.length != 1
 
-        body = Git.out("log -1 --format=%b #{range}")
-        trailers = Rows.unpack(Git.out("log -1 #{Git.sh("--format=%(trailers:only,unfold)")} #{range}"))
+        body = Git::Commits.body(Git::Branches.ref(branch))
+        trailers = Git::Commits.trailers(Git::Branches.ref(branch))
         return body if trailers.empty?
 
         paragraphs = body.split("\n\n")

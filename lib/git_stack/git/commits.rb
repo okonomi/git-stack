@@ -18,6 +18,20 @@ module GitStack
           out.empty? ? -1 : out.to_i
         end
 
+        # The subjects of the commits `rev` has over `known`, oldest first.
+        def subjects(rev, known)
+          Rows.unpack(Git.out("log --reverse --format=%s #{Git.sh("#{known}..#{rev}")}"))
+        end
+
+        # The message of the commit at `rev` without its subject, trailers and all.
+        def body(rev) = Git.out("log -1 --format=%b #{Git.sh(rev)}")
+
+        # The trailer lines of that message. Which lines are trailers is git's call, as it
+        # counts only a last paragraph made of them.
+        def trailers(rev)
+          Rows.unpack(Git.out("log -1 --format='%(trailers:only,unfold)' #{Git.sh(rev)}"))
+        end
+
         # Whether `commit` is `of` or one of its ancestors.
         def ancestor?(commit, of)
           Git.ok?("merge-base --is-ancestor #{Git.sh(commit)} #{Git.sh(of)}")
