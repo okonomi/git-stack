@@ -95,6 +95,14 @@ restacking feat-b onto main
 feat-b above main: b1 a1
 HEAD: main
 
+### drop after the branch below was amended does not replay its old commits
+$ git stack drop feat-b
+dropped feat-b; reparented children onto feat-a
+restacking feat-c onto feat-a
+[exit 0]
+feat-c commits: b1 c1
+a.txt: a2
+
 ### drop with no argument needs a branch checked out
 $ git stack drop
 error: you are in 'detached HEAD' state; check out a branch first
