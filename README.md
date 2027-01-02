@@ -455,6 +455,11 @@ Pushes are forced, since a restack rewrites history, but never blindly:
 - A branch git-stack never pushed is leased against its remote-tracking ref
   with `--force-if-includes`, so commits you fetched but did not bring in are
   not overwritten either.
+- A branch renamed with `git branch -m` since its last push goes up under its
+  new name, if the remote has no branch of that name. The old one stays on the
+  remote.
+- A branch that was deleted on the remote is not brought back. `submit` warns:
+  `git stack sync` drops it if it was merged, and a plain `git push` restores it.
 
 A branch whose lease fails is not pushed: `submit` warns, still pushes the rest
 of the stack, and exits non-zero naming it. Fetch, look at what is there, bring

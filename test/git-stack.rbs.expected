@@ -129,6 +129,7 @@ end
 class GitStack::Git::Remotes
   def self.names: () -> Array[String]
   def self.tip_of: (String?, String) -> String
+  def self.lacks?: (String?, String) -> bool
   def self.default_branch: () -> String
 end
 
@@ -160,7 +161,7 @@ class GitStack::Git::Push
   def stale?: () -> bool
   def reason: () -> String
   private def flag: () -> String?
-  def self.run: (String, String?, String, set_upstream: bool) -> GitStack::Git::Push
+  def self.run: (String, String?, String, create: bool, set_upstream: bool) -> GitStack::Git::Push
 end
 
 class GitStack::Git::Worktree
@@ -406,7 +407,8 @@ end
 class GitStack::Stack::Push
   def self.remote_for: (String) -> String?
   def self.remotes_for: (Array[String]) -> Array[String]
-  def self.run: (String, String?) -> GitStack::Git::Push
+  def self.old_name_of: (String) -> String
+  def self.run: (String, String?, String) -> GitStack::Git::Push
   private def self.recorded_remote: (String) -> String
   private def self.default_remote: () -> String?
 end
@@ -796,6 +798,7 @@ class GitStack::Commands::Submit < GitStack::Commands::Command
   private def remotes_of: (Array[String]) -> Array[String]
   private def check_github_ready!: (Array[String], GitStack::Stack::Topology, GitStack::Stack::TrunkRefs) -> nil
   private def push_all!: (Array[String], Array[String]) -> nil
+  private def tell_old_name: (String, String, String?) -> nil
   private def tell_pushed: (GitStack::Git::Push, String, String?) -> nil
   private def open_pull_requests!: (Array[String], GitStack::Stack::Topology, GitStack::Stack::TrunkRefs) -> nil
   private def parent_ref: (String, GitStack::Stack::Topology, GitStack::Stack::TrunkRefs) -> String
