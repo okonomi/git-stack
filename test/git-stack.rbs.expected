@@ -361,6 +361,8 @@ class GitStack::Stack::Trunks
   def self.live: (Array[String]) -> Array[String]
   def self.summary: () -> String
   def self.check_repeats!: (Array[String]?) -> nil
+  private def self.follow!: (String) -> String
+  private def self.moved_to?: (String, Array[String]) -> bool
   private def self.detect: () -> String
 end
 

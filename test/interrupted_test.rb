@@ -189,3 +189,16 @@ section "anchor: a branch with stacks on it takes them all along"
   puts "#{stop_then_rerun(nth, "anchor wt-x")}: #{anchor_records} " \
        "parents #{gval("git config --get branch.feat-a.stackParent")} #{gval("git config --get branch.feat-c.stackParent")}"
 end
+
+section "a renamed trunk: sync moves the stacks that are left on the old name"
+(1..4).each do |nth|
+  new_repo
+  setup("git branch t1 && git checkout -q t1")
+  gsq("init main t1")
+  gsq("create feat-a"); commit("a.txt", "a1")
+  setup("git checkout -q t1")
+  gsq("create feat-b"); commit("b.txt", "b1")
+  setup("git branch -m t1 t2")
+  puts "#{stop_then_rerun(nth, "sync")}: #{names("stack.trunk")} " \
+       "parents #{gval("git config --get branch.feat-a.stackParent")} #{gval("git config --get branch.feat-b.stackParent")}"
+end

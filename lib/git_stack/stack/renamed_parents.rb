@@ -30,9 +30,9 @@ module GitStack
 
         # Whether `name` is the branch that `orphan` is stacked on, and can still be. Its
         # reflog has to know the orphan's base: the old name may have been given to
-        # another branch since, which was the parent. A trunk is left to the healing.
+        # another branch since, which was the parent.
         def parent?(name, orphan, topology)
-          return false if !topology.branch?(name) || topology.trunk?(name) || Anchors.registered?(name)
+          return false if !topology.branch?(name) || Anchors.registered?(name)
           return false if topology.order_branches(orphan).include?(name)
 
           Git::Branches.was_at?(name, Branch.new(orphan).base)

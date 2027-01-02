@@ -40,6 +40,46 @@ run("tree")
 show("stack.trunk", "git config --get-all stack.trunk")
 run("tree")
 
+# develop comes first, so that its place in the list shows.
+section "a renamed trunk keeps its stacks and its place"
+new_repo
+setup("git checkout -q -b develop"); commit("d.txt", "d1")
+gsq("init develop main")
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git branch -m develop dev && git branch -m dev next")
+run("tree")
+show("stack.trunk", "git config --get-all stack.trunk | tr '\\n' ' '")
+run("tree")
+
+section "also when nothing else could be detected"
+new_repo
+gsq("init main")
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git branch -m main base")
+run("tree")
+
+section "plant and fell go by the new name"
+new_repo
+setup("git branch release && git checkout -q -b develop"); commit("d.txt", "d1")
+gsq("init main develop")
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git branch -m develop next")
+run("plant release")
+show("stack.trunk", "git config --get-all stack.trunk | tr '\\n' ' '")
+setup("git branch -m next last")
+run("fell last")
+show("stack.trunk", "git config --get-all stack.trunk | tr '\\n' ' '")
+
+# old was called develop before the trunk was made.
+section "a deleted trunk is not taken for a branch that had its name before"
+new_repo
+setup("git branch develop && git branch -m develop old")
+setup("git checkout -q -b develop"); commit("d.txt", "d1")
+gsq("init main develop")
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git branch -D develop")
+run("tree")
+
 section "a trunk that is gone with no replacement is an error, and config is kept"
 new_repo
 gsq("init main")

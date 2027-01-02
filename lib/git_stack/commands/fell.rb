@@ -20,10 +20,10 @@ module GitStack
       def run
         return info(Stack::Trunks.summary) if @names.empty?
 
-        trunks = Stack::Trunks.configured
         # The removal works on the live names: a remainder of only dead ones would read
         # as empty, and the next command would re-detect the branch just felled.
-        live = Stack::Trunks.live(trunks)
+        live = Stack::Trunks.live(Stack::Trunks.configured)
+        trunks = Stack::Trunks.configured
         # With no live configured trunk, the trunk in force is a detection.
         detected = live.empty? ? Stack::Trunks.detect_or_empty : ""
         refuse_unregistered!(trunks, detected)

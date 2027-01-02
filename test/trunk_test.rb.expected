@@ -29,6 +29,46 @@ $ git stack tree
 * main (trunk)
 [exit 0]
 
+### a renamed trunk keeps its stacks and its place
+$ git stack tree
+trunk 'develop' was renamed to 'next'
+  next (trunk)
+  * feat-a (1 commit(s))
+  main (trunk)
+[exit 0]
+stack.trunk: next main
+$ git stack tree
+  next (trunk)
+  * feat-a (1 commit(s))
+  main (trunk)
+[exit 0]
+
+### also when nothing else could be detected
+$ git stack tree
+trunk 'main' was renamed to 'base'
+  base (trunk)
+  * feat-a (1 commit(s))
+[exit 0]
+
+### plant and fell go by the new name
+$ git stack plant release
+trunk 'develop' was renamed to 'next'
+planted release; trunk(s): main, next, release
+[exit 0]
+stack.trunk: main next release
+$ git stack fell last
+trunk 'next' was renamed to 'last'
+felled last; trunk(s): main, release
+[exit 0]
+stack.trunk: main release
+
+### a deleted trunk is not taken for a branch that had its name before
+$ git stack tree
+configured trunk 'develop' no longer exists; ignoring it
+  main (trunk)
+  * feat-a (parent 'develop' missing; run `git stack sync`)
+[exit 0]
+
 ### a trunk that is gone with no replacement is an error, and config is kept
 $ git stack tree
 configured trunk 'main' no longer exists; ignoring it
