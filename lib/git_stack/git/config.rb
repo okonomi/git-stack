@@ -2,8 +2,9 @@
 
 module GitStack
   class Git
-    # Reading one setting afresh, and every write to git config, which may have to wait for a lock. Called by
-    # `Stack::Settings` alone, which then drops what it had read.
+    # Reading one setting afresh, and every write to git config, which may have to wait
+    # for a lock. Called by `Stack::Settings` alone, which after a write drops what it had
+    # read.
     #
     # One that fails dies here, so that no caller has to check. Unsetting an absent key
     # is no failure.
@@ -18,6 +19,11 @@ module GitStack
         # The value git has for `key` now, or "".
         def read_now(key)
           Git.out("config --get #{Git.sh(key)}")
+        end
+
+        # That as "true" or "false", or "" when it is no boolean.
+        def read_boolean_now(key)
+          Git.out("config --type=bool --get #{Git.sh(key)}")
         end
 
         def set(key, value)

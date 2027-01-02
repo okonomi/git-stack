@@ -43,16 +43,8 @@ module GitStack
       # twice (#83).
       def read_values(key) = @all[stored_key(key)].to_s.split("\0").reject(&:empty?).uniq
 
-      # "true", "false", or "" when `key` is unset or no boolean. Only git knows every
-      # spelling, such as `on` or a key without a value, so it is asked about those.
-      def read_boolean(key)
-        return "" unless @last.key?(stored_key(key))
-
-        value = read_value(key)
-        return value if %w[true false].include?(value)
-
-        Git.out("config --type=bool --get #{Git.sh(key)}")
-      end
+      # Whether `key` is there at all, if only without a value.
+      def listed?(key) = @last.key?(stored_key(key))
 
       # branch -> value, for each `branch.<name>.<variable>` that is not blank.
       def read_by_branch(variable)
