@@ -207,6 +207,30 @@ show("feat-a anchor", "git config --get branch.feat-a.stackAnchor || echo none")
 show("feat-a parent", "git config --get branch.feat-a.stackParent")
 run("tree")
 
+# wt-y comes second, so that its place in the list shows.
+section "a renamed anchor keeps its stacks and its place"
+new_repo
+setup("git branch wt-x && git branch wt-y")
+gsq("anchor wt-x wt-y")
+setup("git checkout -q wt-x")
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+setup("git branch -m wt-x wt-m && git branch -m wt-m wt-z")
+run("tree")
+show("stack.anchor", "git config --get-all stack.anchor | tr '\\n' ' '")
+show("feat-b anchor", "git config --get branch.feat-b.stackAnchor")
+run("tree")
+
+# wt-old was called wt-x before the anchor was made.
+section "a deleted anchor is not taken for a branch that had its name before"
+new_repo
+setup("git branch wt-x && git branch -m wt-x wt-old && git branch wt-x")
+gsq("anchor wt-x")
+setup("git checkout -q wt-x")
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git branch -D wt-x")
+run("tree")
+
 section "a finished anchor removed by the worktree tool is unregistered by the next command"
 new_repo
 setup("git branch wt-x")

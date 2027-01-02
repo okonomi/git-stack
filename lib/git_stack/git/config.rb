@@ -36,6 +36,11 @@ module GitStack
           write("--add #{Git.sh(key)} #{Git.sh(value)}")
         end
 
+        # Put `value` where `old` is among the values of `key`, in one write.
+        def replace_value(key, old, value)
+          write("--fixed-value --replace-all #{Git.sh(key)} #{Git.sh(value)} #{Git.sh(old)}")
+        end
+
         def unset(key)
           write("--unset #{Git.sh(key)}")
         end

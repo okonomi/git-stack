@@ -10,7 +10,7 @@ module GitStack
     # config, and the root is deleted first, once it merges.
     class Anchors
       class << self
-        # All of them exist, as `prune_vanished` runs before any command does.
+        # All of them exist, as `settle_vanished!` runs before any command does.
         def configured = Settings.values_of("stack.anchor")
 
         def registered?(branch) = configured.include?(branch)
@@ -36,16 +36,22 @@ module GitStack
         end
 
         # Checked on every command: a worktree tool deletes the anchor without telling
-        # git-stack.
-        def prune_vanished
+        # git-stack, and so does `git branch -m`.
+        def settle_vanished!
           anchors = configured
           return if anchors.empty?
 
           live = anchors.select { Git::Branches.exist?(it) }
           return if live.length == anchors.length
 
-          save(live)
-          anchors.reject { live.include?(it) }.each do |gone|
+          renames = Git::Renames.load
+          deleted = anchors.reject do |anchor|
+            live.include?(anchor) || follow!(anchor, renames.new_name_of(anchor))
+          end
+          return if deleted.empty?
+
+          save(configured.reject { deleted.include?(it) })
+          deleted.each do |gone|
             release(gone)
             Output.info "anchor '#{gone}' no longer exists; unregistered it (its stacks stay on the trunk)"
           end
@@ -71,6 +77,32 @@ module GitStack
           return unless registered?(branch)
 
           raise Error, "cannot #{action} anchor '#{branch}'; to make it a stack branch, run '#{PROG} unanchor #{branch}' first"
+        end
+
+        private
+
+        # Make `now` the anchor that `old` was. False if it cannot be that one.
+        #
+        # The list comes last: as long as it has the old name, the next command finishes
+        # what an interrupted one left. `save` would empty it first.
+        def follow!(old, now)
+          return false unless moved_to?(now)
+
+          Members.new(AnchorMemberships.load.branches_on(old)).record_anchor(now)
+          Settings.replace_value("stack.anchor", old, now)
+          Output.info "anchor '#{old}' was renamed to '#{now}'"
+          true
+        end
+
+        # Whether `name`, which an anchor's name leads to, is that anchor. git moves the
+        # mark along with the branch. Without it, `name` may be another branch, which had
+        # the name before the anchor did.
+        def moved_to?(name)
+          return false if name.empty? || !Git::Branches.exist?(name)
+          return false if registered?(name) || Trunks.configured.include?(name)
+
+          branch = Branch.new(name)
+          branch.parent.empty? && branch.anchor_used?
         end
       end
     end

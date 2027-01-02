@@ -175,6 +175,32 @@ $ git stack tree
     feat-a (1 commit(s))
 [exit 0]
 
+### a renamed anchor keeps its stacks and its place
+$ git stack tree
+anchor 'wt-x' was renamed to 'wt-z'
+  main (trunk)
+    wt-z (anchor)
+      feat-a (1 commit(s))
+      * feat-b (1 commit(s))
+    wt-y (anchor)
+[exit 0]
+stack.anchor: wt-z wt-y
+feat-b anchor: wt-z
+$ git stack tree
+  main (trunk)
+    wt-z (anchor)
+      feat-a (1 commit(s))
+      * feat-b (1 commit(s))
+    wt-y (anchor)
+[exit 0]
+
+### a deleted anchor is not taken for a branch that had its name before
+$ git stack tree
+anchor 'wt-x' no longer exists; unregistered it (its stacks stay on the trunk)
+  main (trunk)
+  * feat-a (1 commit(s))
+[exit 0]
+
 ### a finished anchor removed by the worktree tool is unregistered by the next command
 $ git stack anchor
 anchor 'wt-x' no longer exists; unregistered it (its stacks stay on the trunk)

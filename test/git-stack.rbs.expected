@@ -56,6 +56,7 @@ class GitStack::Git::Config
   def self.read_boolean_now: (String) -> String
   def self.set: (String, String?) -> nil
   def self.add_value: (String, String) -> nil
+  def self.replace_value: (String, String, String) -> nil
   def self.unset: (String) -> nil
   def self.unset_all: (String) -> nil
   private def self.write: (String) -> nil
@@ -333,6 +334,7 @@ class GitStack::Stack::Settings
   def self.recorded?: (String, String) -> bool
   def self.set: (String, String?) -> nil
   def self.add_value: (String, String) -> nil
+  def self.replace_value: (String, String, String) -> nil
   def self.unset: (String) -> nil
   def self.unset_all: (String) -> nil
   def self.forget: () -> nil
@@ -374,10 +376,12 @@ class GitStack::Stack::Anchors
   def self.save: (Array[String]) -> Array[String]
   def self.summary: () -> String
   def self.release: (String) -> nil
-  def self.prune_vanished: () -> nil
+  def self.settle_vanished!: () -> nil
   def self.refuse_parent!: (String?) -> nil
   def self.refuse_trunk!: (String) -> nil
   def self.refuse_child!: (String, String) -> nil
+  private def self.follow!: (String, String) -> bool
+  private def self.moved_to?: (String) -> bool
 end
 
 class GitStack::Stack::AnchorMemberships
