@@ -12,12 +12,12 @@ module GitStack
       def max_operands = 1
 
       def run
-        branch = Git::Head.branch
+        branch = Stack::Branch.new(Git::Head.branch)
         topology = Stack::Topology.load(Stack::Trunks.load)
-        raise Error, "'#{branch}' is not in a stack; check out a branch of a stack to see or set its mode" unless topology.tracked?(branch)
+        raise Error, "'#{branch.name}' is not in a stack; check out a branch of a stack to see or set its mode" unless topology.tracked?(branch.name)
 
         if @want.empty?
-          puts Stack::Branch.new(branch).sync_mode
+          puts branch.sync_mode
           return
         end
         raise Error, "mode must be local or github, not '#{@want}'" unless Stack::Branch::SYNC_MODES.include?(@want)
@@ -31,10 +31,10 @@ module GitStack
       # Switching back to local only changes the local mode; the GitHub stack is left
       # as it is.
       def change!(branch, topology)
-        root = topology.stack_root(branch)
+        root = topology.stack_root(branch.name)
         members = topology.order_branches(root).select { topology.branch?(it) }
         refuse_github!(root, members, topology) if @want == "github"
-        was = Stack::Branch.new(branch).sync_mode
+        was = branch.sync_mode
         Stack::Members.new(members).record_mode(@want)
         info "stack rooted at #{cyan(root)} is now #{green(@want)}"
         follow_upstream! if @want == "github"

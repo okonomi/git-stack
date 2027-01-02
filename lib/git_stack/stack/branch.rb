@@ -4,8 +4,11 @@ module GitStack
   module Stack
     # What git-stack records about one branch, as `branch.<name>.stack*` in git config.
     #
-    # Made where it is used, from a name, and never kept in an Array or a Hash: those
-    # widen to untyped under Spinel. So lists of branches, `Topology`'s too, hold names.
+    # What only needs the name takes the name; what reads or writes the settings takes one
+    # of these. Comparing it with a name, or looking it up among names, is silently false.
+    #
+    # Made from a name, and never kept in an Array or a Hash: those widen to untyped under
+    # Spinel. So lists of branches, `Topology`'s too, hold names.
     #
     # Answers with what is recorded now, where `Topology` has the parents as of when it
     # was loaded.
@@ -23,7 +26,9 @@ module GitStack
       end
 
       def initialize(name)
-        @name = name
+        # `|| ""` keeps it a `String` under Spinel, rather than a `String?` that spreads to
+        # whatever is given the name.
+        @name = name || ""
       end
 
       def parent

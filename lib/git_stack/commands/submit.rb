@@ -59,8 +59,9 @@ module GitStack
       def push_all!(branches, remotes)
         failed = []
         branches.each_with_index do |name, i|
-          old_name = Stack::Push.old_name_of(name)
-          push = Stack::Push.run(name, remotes[i], old_name)
+          branch = Stack::Branch.new(name)
+          old_name = Stack::Push.old_name_of(branch)
+          push = Stack::Push.run(branch, remotes[i], old_name)
           tell_pushed(push, name, remotes[i])
           tell_old_name(name, old_name, remotes[i]) if push.pushed? && !old_name.empty?
           failed << name unless push.pushed?

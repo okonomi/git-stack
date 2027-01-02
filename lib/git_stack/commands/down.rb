@@ -4,15 +4,15 @@ module GitStack
   module Commands
     class Down < Command
       def run
-        branch = Git::Head.branch
+        branch = Stack::Branch.new(Git::Head.branch)
         trunks = Stack::Trunks.load
-        parent = Stack::Branch.new(branch).effective_parent(trunks)
+        parent = branch.effective_parent(trunks)
         on_trunk = trunks.member?(parent)
         # A stack's root steps down to its anchor: the trunk is usually checked out in
         # another worktree.
-        parent = anchor_or(parent, branch) if parent != branch && on_trunk
+        parent = anchor_or(parent, branch) if parent != branch.name && on_trunk
         # Every trunk, and a branch hand-configured as its own parent.
-        raise Error, "already at the bottom of the stack" if parent == branch
+        raise Error, "already at the bottom of the stack" if parent == branch.name
         # A trunk or an anchor was seen to exist when the command started.
         raise Error, "parent branch '#{parent}' no longer exists" unless on_trunk || Git::Branches.exist?(parent)
 
@@ -27,7 +27,7 @@ module GitStack
       private
 
       def anchor_or(parent, branch)
-        anchor = Stack::Branch.new(branch).anchor
+        anchor = branch.anchor
         Stack::Anchors.registered?(anchor) ? anchor : parent
       end
     end

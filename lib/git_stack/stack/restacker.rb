@@ -87,31 +87,32 @@ module GitStack
         # The branches this has dealt with: they may have moved since they were measured,
         # so their children are measured again.
         handled = {}
-        @topology.order_branches(root).each do |branch|
-          parent = @heal_orphans && @topology.parent_missing?(branch) ? heal!(branch) : @topology.parent_of(branch)
+        @topology.order_branches(root).each do |name|
+          branch = Branch.new(name)
+          parent = @heal_orphans && @topology.parent_missing?(name) ? heal!(branch) : @topology.parent_of(name)
 
           # Pre-order, so a parent's verdict is in before its children are reached.
           if skipped.key?(parent)
-            Output.warning "skipping '#{branch}': its parent '#{parent}' was skipped"
-            skipped[branch] = true
+            Output.warning "skipping '#{name}': its parent '#{parent}' was skipped"
+            skipped[name] = true
             next
           end
 
           next if parent.empty? || !@topology.branch?(parent)
 
           ref = @trunk_refs.ref_of(parent)
-          if in_place?(branch, ref) && !handled.key?(parent)
-            Branch.new(branch).set_base(@tips[ref.spec] || "")
+          if in_place?(name, ref) && !handled.key?(parent)
+            branch.set_base(@tips[ref.spec] || "")
             next
           end
 
-          handled[branch] = true
+          handled[name] = true
           tip = catch_up!(branch, ref)
           if tip.empty?
-            skipped[branch] = true
+            skipped[name] = true
           else
             # Also for a branch that did not move, which back-fills a missing base.
-            Branch.new(branch).set_base(tip)
+            branch.set_base(tip)
           end
         end
         skipped.keys
@@ -138,9 +139,9 @@ module GitStack
 
       # Put an orphan on a trunk, and return that trunk.
       def heal!(branch)
-        trunk = @topology.trunks.containing(branch)
-        Output.info "'#{branch}': parent '#{@topology.parent_of(branch)}' no longer exists; reparenting onto trunk '#{trunk}'"
-        Branch.new(branch).set_parent(trunk)
+        trunk = @topology.trunks.containing(branch.name)
+        Output.info "'#{branch.name}': parent '#{@topology.parent_of(branch.name)}' no longer exists; reparenting onto trunk '#{trunk}'"
+        branch.set_parent(trunk)
         trunk
       end
 
@@ -149,25 +150,25 @@ module GitStack
       def catch_up!(branch, ref)
         # git before 2.41 measured nothing, and a check costs it several questions. A
         # branch that is up to date needs none.
-        return Git::Commits.sha_of(ref) if @distances.unmeasured? && Git::Distance.between(ref, branch).behind == 0
+        return Git::Commits.sha_of(ref) if @distances.unmeasured? && Git::Distance.between(ref, branch.name).behind == 0
 
-        base = Branch.new(branch).base_now
-        check = Git::RebaseCheck.load(branch, ref, base)
+        base = branch.base_now
+        check = Git::RebaseCheck.load(branch.name, ref, base)
         return check.tip if check.behind == 0
 
-        worktree = @worktrees.holder_of(branch)
+        worktree = @worktrees.holder_of(branch.name)
         busy = worktree.found? ? worktree.busy_reason : ""
         unless busy.empty?
-          Output.warning "skipping '#{branch}': its worktree '#{worktree.path}' #{busy}"
+          Output.warning "skipping '#{branch.name}': its worktree '#{worktree.path}' #{busy}"
           return ""
         end
 
         if check.ahead == 0
           # No commits of its own: fast-forward, since `--onto` would re-apply the
           # parent's work and conflict.
-          fast_forward!(branch, ref, worktree)
+          fast_forward!(branch.name, ref, worktree)
         else
-          replay_onto!(branch, ref, worktree, base, check)
+          replay_onto!(branch.name, ref, worktree, base, check)
         end
         check.tip
       end

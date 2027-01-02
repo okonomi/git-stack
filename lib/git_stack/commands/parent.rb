@@ -14,7 +14,7 @@ module GitStack
         branch = Git::Head.branch
         trunks = Stack::Trunks.load
         if @new_parent.empty?
-          show(branch, trunks)
+          show(Stack::Branch.new(branch), trunks)
         else
           change!(branch, trunks)
         end
@@ -24,7 +24,7 @@ module GitStack
       private
 
       def show(branch, trunks)
-        puts Stack::Branch.new(branch).effective_parent(trunks)
+        puts branch.effective_parent(trunks)
         # On stderr, clear of the answer a script reads.
         note = Stack::ParentNote.look_up(branch, trunks)
         info note unless note.empty?
@@ -36,7 +36,7 @@ module GitStack
 
         Stack::Anchors.refuse_child!(branch, "set parent of")
         Stack::Anchors.refuse_parent!(@new_parent)
-        placement = Stack::Placement.new(branch, @new_parent, Stack::Topology.load(trunks))
+        placement = Stack::Placement.new(Stack::Branch.new(branch), Stack::Branch.new(@new_parent), Stack::Topology.load(trunks))
         placement.check!("setting it as parent")
         joined = placement.make!
         info "'#{branch}' is now in #{joined} mode, like the stack it joined" unless joined.empty?
