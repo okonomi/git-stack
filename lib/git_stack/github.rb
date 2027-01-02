@@ -7,8 +7,13 @@ module GitStack
   class Github
     REPO = "repos/{owner}/{repo}"
 
+    @owner = ""
+
     class << self
-      def owner = api("#{REPO} --jq .owner.login")
+      def owner
+        @owner = api("#{REPO} --jq .owner.login") if @owner.empty?
+        @owner || ""
+      end
 
       # The open pull request whose head is `branch`.
       def open_pr(owner, branch)

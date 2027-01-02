@@ -88,6 +88,16 @@ repeats("tree")
 repeats("create g wt-a")
 repeats("down")
 
+section "every command costs as many git calls however many anchors there are"
+new_repo
+setup("git branch wt-0 main")
+gsq("anchor wt-0")
+few = calls("parent")
+3.times { |i| setup("git branch wt-#{i + 1} main") }
+gsq("anchor wt-1 wt-2 wt-3")
+many = calls("parent")
+puts(few == many && few > 0 ? "the same" : "#{few} for 1 anchor, #{many} for 4")
+
 section "looking for merged branches asks as much of git however many branches there are"
 def asked_before_replaying
   setup("(GIT_STACK_DEBUG= #{$gs} sync 2>'#{$tmp}/err')")

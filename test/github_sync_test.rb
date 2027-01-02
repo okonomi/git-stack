@@ -286,3 +286,16 @@ gsq("create solo"); commit("s.txt", "s1")
 setup("git checkout -q main && git merge -q --squash solo && git commit -qm solo && git push -q origin main")
 setup("git checkout -q solo")
 run("sync")
+
+section "sync asks GitHub for the owner once, however many github stacks it updates"
+submitted_stack
+setup("git branch wt main")
+gsq("anchor wt")
+%w[x y].each do |name|
+  gsq("create #{name} wt"); commit("#{name}.txt", name)
+  gsq("mode github")
+  gsq("submit")
+end
+setup("git checkout -q wt && rm -f \"$FAKE_GH/log\"")
+run("sync")
+gh_calls

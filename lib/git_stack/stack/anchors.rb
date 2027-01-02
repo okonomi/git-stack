@@ -42,7 +42,8 @@ module GitStack
           anchors = configured
           return if anchors.empty?
 
-          live = anchors.select { Git::Branches.exist?(it) }
+          tips = Git::Branches.tips(anchors.map { Git::Branches.ref(it) })
+          live = anchors.select { tips.key?(Git::Branches.ref(it)) }
           return if live.length == anchors.length
 
           renames = Git::Renames.load

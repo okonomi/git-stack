@@ -25,6 +25,9 @@ tree: none
 create g wt-a: none
 down: none
 
+### every command costs as many git calls however many anchors there are
+the same
+
 ### looking for merged branches asks as much of git however many branches there are
 the same
 

@@ -273,6 +273,7 @@ class GitStack::Git::LandedHistory
 end
 
 class GitStack::Github
+  self.@owner: String
   def self.owner: () -> String
   def self.open_pr: (String, String) -> GitStack::Github::PullRequest
   def self.pr!: (String, String, String, String) -> String
