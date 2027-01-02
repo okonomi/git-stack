@@ -214,7 +214,6 @@ class GitStack::Git::Distances
 end
 
 class GitStack::Git::Rebase
-  @branch: String
   @at: String
   @target: String
   def initialize: (String, GitStack::Git::Worktree) -> void
@@ -309,14 +308,13 @@ class GitStack::Github::Intake
   @topology: GitStack::Stack::Topology
   @trunk_refs: GitStack::Stack::TrunkRefs
   @remote: String
-  @owner: String
   @skipped: Array[String]
   @blocked: Hash[String, String]
   @moved_to: Hash[String, String]
   def initialize: (String, GitStack::Stack::Workspace?) -> void
   def take_in!: (GitStack::Git::Fetches) -> Array[String]
   private def skip_all: (String) -> Array[String]
-  private def take_in_branch!: (String) -> nil
+  private def take_in_branch!: (String, String) -> nil
   private def parent_now: (String) -> String?
   private def skip!: (String, String) -> nil
   private def leave_stack!: (String, String?, String) -> nil
@@ -671,8 +669,6 @@ class GitStack::Commands::Create < GitStack::Commands::Command
   @args: Array[String]
   @name: String
   @named_parent: String
-  @below: String
-  @on_anchor: bool
   @trunks: GitStack::Stack::Trunks
   def initialize: (Array[String]?) -> void
   def max_operands: () -> Integer
@@ -680,9 +676,9 @@ class GitStack::Commands::Create < GitStack::Commands::Command
   private def trunks: () -> GitStack::Stack::Trunks
   private def branch_below: () -> String?
   private def refuse_fork!: (GitStack::Stack::Branch) -> nil
-  private def start_ref: () -> String
+  private def start_ref: (String?) -> String
   private def make_branch!: (GitStack::Stack::Branch, String?, String, String) -> nil
-  private def join_anchor: (GitStack::Stack::Branch, String) -> nil
+  private def join_anchor: (GitStack::Stack::Branch, String, bool) -> nil
 end
 
 class GitStack::Commands::Mode < GitStack::Commands::Command
@@ -699,17 +695,14 @@ end
 class GitStack::Commands::Up < GitStack::Commands::Command
   @args: Array[String]
   @want: String
-  @branch: String
-  @trunks: GitStack::Stack::Trunks
-  @anchored: bool
   def initialize: (Array[String]?) -> void
   def max_operands: () -> Integer
   def run: () -> nil
-  private def step_up_to_named: (GitStack::Stack::Topology) -> nil
-  private def step_up: (GitStack::Stack::Topology) -> nil
-  private def anchor_roots: (GitStack::Stack::Topology) -> Array[String]
-  private def menu_children: (GitStack::Stack::Topology) -> Array[String]
-  private def named_children: (GitStack::Stack::Topology) -> Array[String]
+  private def step_up_to_named: (GitStack::Stack::Topology, String, bool) -> nil
+  private def step_up: (GitStack::Stack::Topology, String, bool) -> nil
+  private def anchor_roots: (GitStack::Stack::Topology, String) -> Array[String]
+  private def menu_children: (GitStack::Stack::Topology, String) -> Array[String]
+  private def named_children: (GitStack::Stack::Topology, String) -> Array[String]
 end
 
 class GitStack::Commands::Down < GitStack::Commands::Command
@@ -795,17 +788,15 @@ class GitStack::Commands::Drop < GitStack::Commands::Command
   @args: Array[String]
   @delete: bool
   @operand: String
-  @branch: String
-  @original: String
   def initialize: (Array[String]?) -> void
   def max_operands: () -> Integer
   def accepts?: (String) -> bool
   def run: () -> nil
-  private def new_parent: (GitStack::Stack::Topology, Array[String]) -> String?
-  private def splice_out!: (Array[String], String?, String, bool) -> nil
+  private def new_parent: (GitStack::Stack::Topology, String, Array[String]) -> String?
+  private def splice_out!: (String, Array[String], String?, String, bool) -> nil
   private def restack: (Array[String], GitStack::Stack::Workspace) -> Array[String]
-  private def delete_ref!: (String?) -> nil
-  private def return_to_original: () -> nil
+  private def delete_ref!: (String, String?) -> nil
+  private def return_to: (String) -> nil
 end
 
 class GitStack::Commands::Submit < GitStack::Commands::Command

@@ -6,7 +6,6 @@ module GitStack
     # does.
     class Rebase
       def initialize(branch, worktree)
-        @branch = branch
         @at = worktree.git_options
         # Bare, as git checks it out (see `Branches.ref`). In another worktree it is
         # already checked out, and naming it is what git refuses.

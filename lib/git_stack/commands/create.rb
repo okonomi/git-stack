@@ -7,9 +7,6 @@ module GitStack
         super
         @name = Operands.arg0(args)
         @named_parent = args.length > 1 ? args[1] : ""
-        # What the branch is cut from; `run` fills these in.
-        @below = ""
-        @on_anchor = false
       end
 
       def max_operands = 2
@@ -18,24 +15,24 @@ module GitStack
         raise Error, "usage: #{PROG} create <branch-name> [parent]" if @name.empty?
         raise Error, "branch '#{@name}' already exists" if Git::Branches.name_taken?(@name)
 
-        @below = branch_below
+        below = branch_below
         # On an anchor the stack rests on the anchor's trunk; elsewhere the new branch
         # joins whatever anchor its parent belongs to.
-        @on_anchor = Stack::Anchors.registered?(@below)
-        parent = @on_anchor ? trunks.containing(@below) : @below
-        below = Stack::Branch.new(@below)
-        anchor = @on_anchor ? @below : below.anchor
-        refuse_fork!(below)
-        mode = below.own_sync_mode
-        start = start_ref
+        on_anchor = Stack::Anchors.registered?(below)
+        parent = on_anchor ? trunks.containing(below) : below
+        lower = Stack::Branch.new(below)
+        anchor = on_anchor ? below : lower.anchor
+        refuse_fork!(lower) unless on_anchor
+        mode = lower.own_sync_mode
+        start = start_ref(below)
         base = Git::Commits.sha_of(start)
         raise Error, "'#{Git::Branches.label(start)}' has no commits yet; make the first one before stacking on it" if base.empty?
 
         branch = Stack::Branch.new(@name)
         make_branch!(branch, parent, start, base)
-        join_anchor(branch, anchor) unless anchor.empty?
+        join_anchor(branch, anchor, on_anchor) unless anchor.empty?
         branch.set_sync_mode(mode) unless mode.empty?
-        where = @on_anchor ? "#{cyan(parent)} (anchor #{cyan(@below)})" : cyan(Git::Branches.label(start))
+        where = on_anchor ? "#{cyan(parent)} (anchor #{cyan(below)})" : cyan(Git::Branches.label(start))
         info "created #{green(@name)} on top of #{where}"
         nil
       end
@@ -61,20 +58,20 @@ module GitStack
 
       # Only a tracked branch can be in a github stack, so the topology's two scans
       # are skipped for the common `create` on a trunk.
-      def refuse_fork!(below)
-        return if @on_anchor || below.parent.empty?
+      def refuse_fork!(lower)
+        return if lower.parent.empty?
 
-        Stack::Topology.load(trunks).refuse_github_fork!(@below, "")
+        Stack::Topology.load(trunks).refuse_github_fork!(lower.name, "")
         nil
       end
 
       # A named trunk is read as `restack` reads it, through its upstream.
-      def start_ref
-        if !@named_parent.empty? && trunks.member?(@below)
-          return Stack::TrunkRefs.load(Stack::Trunks.new([@below])).ref_of(@below)
+      def start_ref(below)
+        if !@named_parent.empty? && trunks.member?(below)
+          return Stack::TrunkRefs.load(Stack::Trunks.new([below])).ref_of(below)
         end
 
-        Git::Branches.ref(@below)
+        Git::Branches.ref(below)
       end
 
       # Recorded before the branch exists: a config that cannot be written then leaves
@@ -89,9 +86,9 @@ module GitStack
         raise Error, "failed to create branch '#{@name}'. #{Git.says(err)}"
       end
 
-      def join_anchor(branch, anchor)
+      def join_anchor(branch, anchor, on_anchor)
         branch.set_anchor(anchor)
-        Stack::Branch.new(anchor).mark_anchor_used if @on_anchor
+        Stack::Branch.new(anchor).mark_anchor_used if on_anchor
         nil
       end
     end
