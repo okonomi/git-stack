@@ -14,7 +14,8 @@ module GitStack
         refuse_unpushed!(path)
 
         pr = Github.open_pr(Github.owner, branch)
-        die("'#{branch}' has no open pull request; run '#{PROG} submit' first") if pr.missing?
+        raise Error, "'#{branch}' has no open pull request; run '#{PROG} submit' first" if pr.missing?
+
         status = Github.merge!(pr.number, Stack::Branch.new(branch).pushed)
 
         below = path.length > 1 ? " with the #{path.length - 1} below it" : ""
@@ -29,11 +30,13 @@ module GitStack
       # github stack.
       def github_path_to(branch)
         topology = Stack::Repository.load_topology(Stack::Trunks.load)
-        die("'#{branch}' is not in a stack; check out a branch of a github stack to merge") unless topology.tracked?(branch)
+        raise Error, "'#{branch}' is not in a stack; check out a branch of a github stack to merge" unless topology.tracked?(branch)
+
         root = topology.stack_root(branch)
         unless Stack::Branch.new(root).github?
-          die("'#{PROG} merge' needs a github stack; merge on your hosting service, then run '#{PROG} sync'")
+          raise Error, "'#{PROG} merge' needs a github stack; merge on your hosting service, then run '#{PROG} sync'"
         end
+
         Github.require_cli!
 
         path = topology.order_branches(root)
@@ -43,7 +46,7 @@ module GitStack
       def refuse_unpushed!(path)
         path.each do |name|
           tip = Git::Branches.tip_of(name)
-          die("'#{name}' has commits git-stack has not pushed; run '#{PROG} submit' first") unless tip == Stack::Branch.new(name).pushed
+          raise Error, "'#{name}' has commits git-stack has not pushed; run '#{PROG} submit' first" unless tip == Stack::Branch.new(name).pushed
         end
         nil
       end

@@ -16,7 +16,7 @@ module GitStack
 
         anchors = Stack::Anchors.configured
         @names.each do |name|
-          die("'#{name}' is not an anchor") unless anchors.include?(name)
+          raise Error, "'#{name}' is not an anchor" unless anchors.include?(name)
         end
 
         left = anchors.reject { @names.include?(it) }

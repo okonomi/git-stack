@@ -15,8 +15,8 @@ module GitStack
       def max_operands = 2
 
       def run
-        die("usage: #{PROG} create <branch-name> [parent]") if @name.empty?
-        die("branch '#{@name}' already exists") if Git::Branches.name_taken?(@name)
+        raise Error, "usage: #{PROG} create <branch-name> [parent]" if @name.empty?
+        raise Error, "branch '#{@name}' already exists" if Git::Branches.name_taken?(@name)
 
         @below = branch_below
         # On an anchor the stack rests on the anchor's trunk; elsewhere the new branch
@@ -29,7 +29,7 @@ module GitStack
         mode = below.own_sync_mode
         start = start_ref
         base = Git::Commits.sha_of(start)
-        die("'#{Git::Branches.label(start)}' has no commits yet; make the first one before stacking on it") if base.empty?
+        raise Error, "'#{Git::Branches.label(start)}' has no commits yet; make the first one before stacking on it" if base.empty?
 
         make_branch!(parent, start, base)
         join_anchor(anchor) unless anchor.empty?
@@ -53,7 +53,8 @@ module GitStack
 
         # An anchor was seen to exist when the command started.
         known = Stack::Anchors.configured.include?(@named_parent) || Git::Branches.exist?(@named_parent)
-        die("branch '#{@named_parent}' does not exist") unless known
+        raise Error, "branch '#{@named_parent}' does not exist" unless known
+
         @named_parent
       end
 
@@ -85,8 +86,7 @@ module GitStack
         return if err.empty?
 
         branch.untrack!
-        die("failed to create branch '#{@name}'. #{Git.says(err)}")
-        nil
+        raise Error, "failed to create branch '#{@name}'. #{Git.says(err)}"
       end
 
       def join_anchor(anchor)

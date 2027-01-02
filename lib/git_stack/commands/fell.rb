@@ -51,9 +51,10 @@ module GitStack
           # An unset key is what asks for detection, so "removing" the detected trunk
           # would change nothing. Point at registering the one wanted instead.
           if !detected.empty? && name == detected
-            die("'#{name}' is auto-detected, not registered; run '#{PROG} init <branch>' or '#{PROG} plant <branch>' to register the trunk you want")
+            raise Error, "'#{name}' is auto-detected, not registered; run '#{PROG} init <branch>' or '#{PROG} plant <branch>' to register the trunk you want"
           end
-          die("'#{name}' is not a trunk")
+
+          raise Error, "'#{name}' is not a trunk"
         end
         nil
       end

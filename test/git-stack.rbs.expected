@@ -563,7 +563,6 @@ class GitStack::Commands::Command
   def check_and_run: () -> nil
   private def info: (String?) -> nil
   private def warning: (String) -> nil
-  private def die: (String) -> void
   private def bold: (String?) -> String?
   private def green: (String) -> String?
   private def cyan: (String?) -> String?

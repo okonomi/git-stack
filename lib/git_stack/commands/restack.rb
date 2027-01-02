@@ -33,13 +33,15 @@ module GitStack
       def roots_for(branch, topology)
         if Stack::Anchors.configured.include?(branch)
           roots = Stack::AnchorMemberships.load.stacks_on(branch, topology)
-          die("no stack on anchor '#{branch}' to restack") if roots.empty?
+          raise Error, "no stack on anchor '#{branch}' to restack" if roots.empty?
+
           return roots
         end
 
         # An untracked branch can still be the parent of tracked ones.
         in_stack = topology.trunk?(branch) || topology.tracked?(branch) || !topology.children_of(branch).empty?
-        die("'#{branch}' is not in a stack; check out a branch of the stack to restack") unless in_stack
+        raise Error, "'#{branch}' is not in a stack; check out a branch of the stack to restack" unless in_stack
+
         [topology.stack_root(branch)]
       end
     end

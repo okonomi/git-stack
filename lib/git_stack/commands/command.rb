@@ -43,10 +43,6 @@ module GitStack
         nil
       end
 
-      def die(msg)
-        raise Error, msg
-      end
-
       def bold(text) = Color.bold(text)
       def green(text) = Color.green(text)
       def cyan(text) = Color.cyan(text)
@@ -60,14 +56,14 @@ module GitStack
       # silence.
       def check_args!
         foreign = @args.find { it.start_with?("-") && !accepts?(it) }
-        die("invalid option: #{foreign}") unless foreign.nil?
+        raise Error, "invalid option: #{foreign}" unless foreign.nil?
 
         max = max_operands
         return if max < 0 || @args.count { Operands.operand?(it) } <= max
 
-        die("'#{name}' takes no arguments") if max == 0
-        die("'#{name}' takes at most #{max == 1 ? "one argument" : "#{max} arguments"}")
-        nil
+        raise Error, "'#{name}' takes no arguments" if max == 0
+
+        raise Error, "'#{name}' takes at most #{max == 1 ? "one argument" : "#{max} arguments"}"
       end
     end
   end
