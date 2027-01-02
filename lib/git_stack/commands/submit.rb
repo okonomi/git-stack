@@ -16,7 +16,7 @@ module GitStack
           raise Error, "'#{branch}' is not in a stack; check out a branch of the stack to submit"
         end
 
-        @topology = Stack::Repository.load_topology(trunks)
+        @topology = Stack::Topology.load(trunks)
         raise Error, "'#{branch}' is not in a stack; check out a branch of the stack to submit" unless @topology.tracked?(branch)
 
         root = @topology.stack_root(branch)

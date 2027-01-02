@@ -459,6 +459,7 @@ class GitStack::Stack::Topology
   private def detached_root: (String) -> String
   private def climb_to_root: (String, require_ref: bool) -> String
   private def would_cycle?: (String, String?) -> bool
+  def self.load: (GitStack::Stack::Trunks) -> GitStack::Stack::Topology
 end
 
 class GitStack::Stack::Placement
@@ -483,11 +484,7 @@ class GitStack::Stack::Snapshot
   private def parent_ref_of: (String) -> String
   private def measure: () -> GitStack::Git::Distances
   private def parent_refs: () -> Hash[String, String]
-end
-
-class GitStack::Stack::Repository
-  def self.load_topology: (GitStack::Stack::Trunks) -> GitStack::Stack::Topology
-  def self.load_snapshot: (GitStack::Stack::Trunks) -> GitStack::Stack::Snapshot
+  def self.load: (GitStack::Stack::Trunks) -> GitStack::Stack::Snapshot
 end
 
 class GitStack::Stack::Workspace

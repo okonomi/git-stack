@@ -10,6 +10,10 @@ module GitStack
     class Snapshot
       attr_reader :topology
 
+      class << self
+        def load(trunks) = new(Topology.load(trunks), TrunkRefs.load(trunks))
+      end
+
       def initialize(topology, trunk_refs)
         @topology = topology
         @trunk_refs = trunk_refs

@@ -21,7 +21,7 @@ module GitStack
       def run
         original = Git::Head.branch
         # Planned from one pre-heal snapshot; the heal rewrites config only.
-        topology = Stack::Repository.load_topology(Stack::Trunks.load)
+        topology = Stack::Topology.load(Stack::Trunks.load)
         scope = Stack::Scope.for_sync(topology, original, @all)
         worktrees = Git::Worktrees.load(original)
         upstreams = Stack::TrunkRefs.upstreams(topology.trunks.names)

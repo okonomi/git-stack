@@ -13,7 +13,7 @@ module GitStack
 
       def run
         branch = Git::Head.branch
-        topology = Stack::Repository.load_topology(Stack::Trunks.load)
+        topology = Stack::Topology.load(Stack::Trunks.load)
         raise Error, "'#{branch}' is not in a stack; check out a branch of a stack to see or set its mode" unless topology.tracked?(branch)
 
         if @want.empty?

@@ -19,7 +19,7 @@ module GitStack
         def look_up(branch, trunks)
           return "" if Branch.new(branch).parent.empty?
 
-          of(branch, Repository.load_topology(trunks))
+          of(branch, Topology.load(trunks))
         end
       end
     end

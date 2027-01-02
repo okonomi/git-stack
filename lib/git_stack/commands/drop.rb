@@ -28,7 +28,7 @@ module GitStack
           raise Error, "cannot drop anchor '#{@branch}'; '#{PROG} unanchor #{@branch}' unregisters it"
         end
 
-        topology = Stack::Repository.load_topology(trunks)
+        topology = Stack::Topology.load(trunks)
         raise Error, "branch '#{@branch}' does not exist" unless topology.branch?(@branch)
 
         moved = topology.children_of(@branch)
