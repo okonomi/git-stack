@@ -73,3 +73,9 @@ stopped at write 8: stack.anchor wt-x branch.feat-a.stackanchor wt-x branch.feat
 stopped at write 9: stack.anchor wt-x branch.feat-a.stackanchor wt-x branch.feat-c.stackanchor wt-x parents main main
 stopped at write 10: stack.anchor wt-x branch.feat-a.stackanchor wt-x branch.feat-c.stackanchor wt-x parents main main
 ran through at write 11: stack.anchor wt-x branch.feat-a.stackanchor wt-x branch.feat-c.stackanchor wt-x parents main main
+
+### a renamed trunk: sync moves the stacks that are left on the old name
+stopped at write 1: main t2 parents t2 t2
+stopped at write 2: main t2 parents t2 t2
+stopped at write 3: main t2 parents t2 t2
+ran through at write 4: main t2 parents t2 t2

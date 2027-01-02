@@ -35,8 +35,8 @@ module GitStack
         # summary. Appended, so the primary trunk stays first.
         live = Stack::Trunks.live(trunks)
         Stack::Trunks.register(@names)
-        Stack::Trunks.unregister(trunks.reject { live.include?(it) })
         planted = live + @names
+        Stack::Trunks.unregister(Stack::Trunks.configured.reject { planted.include?(it) })
         info "planted #{green(@names.join(", "))}; trunk(s): #{planted.join(", ")}"
         nil
       end

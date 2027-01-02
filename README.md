@@ -379,7 +379,10 @@ the trunk it picked, since it rewrites the branch as well as its config.
 
 ### Renamed or deleted trunks
 
-A registered trunk that is later renamed or deleted is dropped from the list on
+A registered trunk renamed with `git branch -m` stays one under its new name, and
+the stacks on it follow, from the next command on.
+
+One that is deleted, or renamed with no stack on it, is dropped from the list on
 the next command, with a note saying so: nothing can be rebased onto a name
 with no branch. You can also remove it yourself with `git stack fell <name>`,
 without naming a replacement.

@@ -12,8 +12,8 @@ module GitStack
         # command: a trunk renamed or deleted since would be recorded as a parent, its
         # rebase skipped, and success reported.
         def load
-          configured = Trunks.configured
-          list = live(configured)
+          recorded = configured
+          list = live(recorded)
           unless list.empty?
             unregister(configured.reject { list.include?(it) })
             return new(list)
@@ -22,7 +22,7 @@ module GitStack
           trunk = detect
           replace([trunk])
           # A re-detect replaced a configured trunk, so say which one took over.
-          Output.info "trunk set to #{trunk}" unless configured.empty?
+          Output.info "trunk set to #{trunk}" unless recorded.empty?
           new([trunk])
         end
 
@@ -63,14 +63,19 @@ module GitStack
           ""
         end
 
-        # `select` on a concrete receiver: if this widens, `load` hands out two array
-        # representations and the binary segfaults.
-        def live(configured)
-          configured.select do |trunk|
-            live = Git::Branches.exist?(trunk)
-            Output.info "configured trunk '#{trunk}' no longer exists; ignoring it" unless live
-            live
+        # Those of `names`, the configured trunks, that exist. One that was renamed is
+        # registered under its new name, so read `configured` again after this.
+        #
+        # Filled with `<<`: if this widens, `load` hands out two array representations and
+        # the binary segfaults.
+        def live(names)
+          live = []
+          names.each do |name|
+            now = Git::Branches.exist?(name) ? name : follow!(name)
+            live << now unless now.empty?
+            Output.info "configured trunk '#{name}' no longer exists; ignoring it" if now.empty?
           end
+          live
         end
 
         # The trunks in words, for a command that lists them. Registers none: merely
@@ -99,6 +104,31 @@ module GitStack
         end
 
         private
+
+        # Register the trunk that was called `old` under the name it has now, and return
+        # that, or "" when it has none.
+        #
+        # The list comes first, as the branches on the trunk are what it is known by. `sync`
+        # moves any that an interruption leaves on the old name.
+        def follow!(old)
+          now = Git::Renames.load.new_name_of(old)
+          children = Branch.parents.select { |_name, parent| parent == old }.keys
+          return "" unless moved_to?(now, children)
+
+          Settings.replace_value("stack.trunk", old, now)
+          children.each { Branch.new(it).set_parent(now) }
+          Output.info "trunk '#{old}' was renamed to '#{now}'"
+          now
+        end
+
+        # Whether `name`, which a trunk's name leads to, is the one `children` are on. It
+        # may be another branch, which had the name before the trunk did.
+        def moved_to?(name, children)
+          return false if name.empty? || !Git::Branches.exist?(name)
+          return false if configured.include?(name) || Anchors.registered?(name)
+
+          children.any? { Git::Branches.was_at?(name, Branch.new(it).base) }
+        end
 
         def detect
           name = detect_or_empty
