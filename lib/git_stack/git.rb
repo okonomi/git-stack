@@ -38,8 +38,9 @@ module GitStack
         `2>/dev/null #{command("#{subcmd} <<'EOF'\n#{lines.join("\n")}\nEOF")}\n`
       end
 
-      # `out`, but raising when git fails. For the branch list: a branch missing from it
-      # reads as deleted, and `sync` would reparent healthy branches onto trunk.
+      # `out`, but raising when git fails. For what looks for branches: one that is not
+      # found reads as deleted, and `sync` would reparent healthy branches onto trunk, or
+      # any command unregister an anchor.
       def out!(subcmd)
         out = `#{command(subcmd)} 2>/dev/null`
         raise Error, "scan failed: git #{subcmd}" unless $? == 0

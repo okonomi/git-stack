@@ -114,6 +114,26 @@ $ git stack tree
 error: git is not installed, or not on your PATH
 [exit 1]
 
+### git failing to look up a branch changes no settings
+before: stack.trunk main stack.trunk develop stack.anchor standby branch.feat-a.stackparent main branch.feat-a.stackanchor standby
+$ git stack tree
+error: scan failed: git for-each-ref --format='%(refname)' 'refs/heads/standby'
+[exit 1]
+$ git stack tree
+error: scan failed: git for-each-ref --format='%(refname)' 'refs/heads/develop'
+[exit 1]
+after: stack.trunk main stack.trunk develop stack.anchor standby branch.feat-a.stackparent main branch.feat-a.stackanchor standby
+
+### sync stops when it cannot list the branches or read the settings
+$ git stack sync
+error: scan failed: git for-each-ref --format='%(refname)' refs/heads/
+[exit 1]
+$ git stack sync
+error: scan failed: git config --show-scope --null --get-regexp '^stack\.|^branch\..*\.(stack[a-z]*|remote|merge|pushremote)$|^remote\.pushdefault$'
+[exit 1]
+feat-a behind main: 1
+feat-b parent: feat-a
+
 ### outside a repository, that is what is said
 $ git stack tree
 error: not a git repository

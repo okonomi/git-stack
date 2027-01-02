@@ -136,6 +136,32 @@ end
 fake_git("exit 127")
 with_fake_git { run("tree") }
 
+# A branch that could not be looked up must not read as deleted: even `tree` unregisters
+# an anchor or a trunk whose branch is gone.
+section "git failing to look up a branch changes no settings"
+new_repo
+setup("git branch standby && git branch develop")
+gsq("init main develop")
+gsq("anchor standby")
+setup("git checkout -q standby")
+gsq("create feat-a"); commit("a.txt", "a1")
+settings = "git config --get-regexp '^stack\\.|stack(parent|anchor)$' | tr '\\n' ' '"
+show("before", settings)
+fake_git("case \"$*\" in for-each-ref*refs/heads/standby*) exit 128;; esac")
+with_fake_git { run("tree") }
+fake_git("case \"$*\" in for-each-ref*refs/heads/develop*) exit 128;; esac")
+with_fake_git { run("tree") }
+show("after", settings)
+
+section "sync stops when it cannot list the branches or read the settings"
+stack_behind_main
+fake_git("case \"$*\" in *\"refs/heads/\") exit 128;; esac")
+with_fake_git { run("sync") }
+fake_git("case \"$*\" in config*--get-regexp*) exit 128;; esac")
+with_fake_git { run("sync") }
+behind("feat-a")
+show("feat-b parent", "git config --get branch.feat-b.stackParent")
+
 section "outside a repository, that is what is said"
 $repo = new_dir
 $real = gval("pwd -P")
