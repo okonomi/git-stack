@@ -29,6 +29,7 @@ gsq("create feat-a")
 # one per rule, not one per command
 run("create feat-b main unexpected")
 run("tree bogus")
+run("ls bogus")
 run("parent main unexpected")
 run("restack --delete")
 show("branches", "git branch --format='%(refname:short)' | tr '\\n' ' '")

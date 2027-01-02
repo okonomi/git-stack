@@ -556,7 +556,7 @@ class GitStack::Commands::Command
   def max_operands: () -> Integer
   def accepts?: (String) -> bool
   def needs_repo?: () -> bool
-  def check_and_run: (String?) -> nil
+  def check_and_run: () -> nil
   def info: (String?) -> nil
   def die: (String) -> nil
   def bold: (String?) -> String?
@@ -564,7 +564,8 @@ class GitStack::Commands::Command
   def cyan: (String?) -> String?
   def yellow: (String) -> String?
   def dim: (String) -> String?
-  private def check_args!: (String?) -> nil
+  private def name: () -> String
+  private def check_args!: () -> nil
 end
 
 class GitStack::Commands::Init < GitStack::Commands::Command

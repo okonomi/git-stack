@@ -20,9 +20,9 @@ module GitStack
 
       def needs_repo? = true
 
-      def check_and_run(name)
+      def check_and_run
         # Before `Git.require_repo`: a bad command line is wrong in any directory.
-        check_args!(name)
+        check_args!
         if needs_repo?
           Git.require_repo
           Stack::Anchors.prune_vanished
@@ -49,9 +49,12 @@ module GitStack
 
       private
 
+      # As `help` lists it, whichever alias was typed.
+      def name = self.class.name.split("::").last.downcase
+
       # An extra operand, or another command's flag, would otherwise be ignored in
       # silence.
-      def check_args!(name)
+      def check_args!
         foreign = @args.find { it.start_with?("-") && !accepts?(it) }
         die("invalid option: #{foreign}") unless foreign.nil?
 
