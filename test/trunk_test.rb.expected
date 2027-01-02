@@ -10,6 +10,7 @@ $ git stack tree
 $ git stack sync
 configured trunk 'master' no longer exists; ignoring it
 trunk set to main
+'feat-b': its deleted parent 'feat-a' has commits that 'main' does not; keeping them
 syncing stack rooted at feat-b
 'feat-b': parent 'feat-a' no longer exists; reparenting onto trunk 'main'
 done.

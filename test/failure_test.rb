@@ -197,7 +197,9 @@ show("feat-a parent", "git config --get branch.feat-a.stackParent")
 
 section "sync does not replay a branch whose recorded base it cannot read"
 stack_behind_main
-setup("git branch -D feat-a")
+setup("git checkout -q main && git merge -q --squash feat-a")
+setup("git commit -qm squashed")
+setup("git checkout -q feat-b && git branch -D feat-a")
 run_failing("'config --get branch.feat-b.stackBase'", 1, "sync")
 gsq("sync")
 show("HEAD", "git branch --show-current")

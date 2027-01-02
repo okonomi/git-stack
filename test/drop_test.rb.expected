@@ -44,6 +44,7 @@ HEAD: main
 ### drop falls back to trunk when the dropped branch's own parent is gone
 $ git stack drop feat-b
 'feat-b': parent 'feat-a' no longer exists; reconnecting children onto trunk 'main'
+'feat-b': its deleted parent 'feat-a' has commits that 'main' does not; keeping them
 dropped feat-b; reparented children onto main
 [exit 0]
 feat-c stackParent: main
@@ -112,3 +113,13 @@ deleted branch feat-a
 [exit 0]
 feat-a exists: no
 HEAD: main
+
+### drop keeps the commits of a deleted parent that were not merged
+$ git stack drop feat-b --delete
+'feat-b': parent 'feat-a' no longer exists; reconnecting children onto trunk 'main'
+'feat-b': its deleted parent 'feat-a' has commits that 'main' does not; keeping them
+dropped feat-b; reparented children onto main
+restacking feat-c onto main
+deleted branch feat-b
+[exit 0]
+feat-c: a1 c1

@@ -150,3 +150,14 @@ setup("git init -q --bare #{origin} && git remote add origin #{origin} && git pu
 run("drop --delete")
 show("feat-a exists", "git show-ref --verify --quiet refs/heads/feat-a && echo yes || echo no")
 show("HEAD", "git branch --show-current")
+
+section "drop keeps the commits of a deleted parent that were not merged"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+gsq("create feat-c"); commit("c.txt", "c1")
+setup("git checkout -q main"); commit("m.txt", "m1")
+setup("git cherry-pick feat-b")
+setup("git checkout -q feat-c && git branch -D feat-a")
+run("drop feat-b --delete")
+show("feat-c", "git log --reverse --format=%s main..feat-c | tr '\\n' ' '")

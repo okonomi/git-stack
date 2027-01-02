@@ -35,6 +35,7 @@ module GitStack
         parent = new_parent(topology, moved)
         workspace = Stack::Workspace.load(topology, @original)
         Stack::Restacker.new(workspace, moved, heal_orphans: false, verb: "drop").refuse_uncommitted!(moved, parent)
+        Stack::DeletedParents.new(workspace).keep_commits!([@branch]) unless moved.empty?
         # Merged, its commits are the trunk's now; unmerged, they pass to the children.
         merged = !moved.empty? && Stack::MergedBranches.new(workspace).landed([@branch]).key?(@branch)
 
