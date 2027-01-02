@@ -12,7 +12,7 @@ module GitStack
         # `onto` is a full ref, and `base` a commit, or "" when none is known.
         def load(branch, onto, base)
           rows = ask_at_once(branch, onto, base)
-          mine = rows.find { Rows.field(it, 0) == "refs/heads/#{branch}" } || ""
+          mine = rows.find { Rows.field(it, 0) == Branches.ref(branch) } || ""
           theirs = rows.find { Rows.field(it, 0) == onto } || ""
           return ask_apart(branch, onto, base) if mine.empty? || theirs.empty?
 

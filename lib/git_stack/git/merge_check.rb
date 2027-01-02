@@ -95,7 +95,7 @@ module GitStack
       def read_trees(branches)
         trees = {}
         branches.each_slice(CHUNK) do |group|
-          revs = (group.map { trunk_of(it) } + group.map { "refs/heads/#{it}" } + group.map { own_base(it, trunk_of(it)) }).uniq
+          revs = (group.map { trunk_of(it) } + group.map { Branches.ref(it) } + group.map { own_base(it, trunk_of(it)) }).uniq
           rows = Rows.unpack(Git.out("rev-parse #{revs.map { Git.sh("#{it}^{tree}") }.join(" ")}"))
           next if rows.length != revs.length
 
@@ -110,14 +110,14 @@ module GitStack
 
       # Whether `branch`'s own commits leave every file as it was.
       def empty_change?(branch)
-        tree_of(own_base(branch, trunk_of(branch))) == tree_of("refs/heads/#{branch}")
+        tree_of(own_base(branch, trunk_of(branch))) == tree_of(Branches.ref(branch))
       end
 
       # branch -> the tree that merging it into its trunk gives, conflicts and all.
       def remerge(branches)
         trees = {}
         branches.each_slice(CHUNK) do |group|
-          pairs = group.map { "#{trunk_of(it)} refs/heads/#{it}" }
+          pairs = group.map { "#{trunk_of(it)} #{Branches.ref(it)}" }
           # For each pair, its status, its tree, the files in conflict, and an empty field.
           # One that git cannot merge ends the output.
           fields = Git.fed("merge-tree --stdin --write-tree --no-messages", pairs).split("\0")
@@ -146,12 +146,12 @@ module GitStack
       # top of a stack serves the branches under it.
       def find_picked(branches)
         picked = []
-        tips = Branches.tips(branches.map { "refs/heads/#{it}" })
+        tips = Branches.tips(branches.map { Branches.ref(it) })
         walked = ""
         marks = marks_of("", "")
         branches.reverse_each do |branch|
           ref = trunk_of(branch)
-          tip = tips["refs/heads/#{branch}"] || ""
+          tip = tips[Branches.ref(branch)] || ""
           unless walked == ref && marks.key?(tip)
             marks = marks_of(ref, branch)
             walked = ref

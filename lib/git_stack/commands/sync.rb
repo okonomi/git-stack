@@ -149,7 +149,7 @@ module GitStack
           err = worktree.fast_forward(ref)
         else
           info "fast-forwarding anchor #{cyan(anchor)} to #{cyan(target)}"
-          old = Git::Commits.sha_of(Git::Branches.ref(anchor))
+          old = Git::Branches.tip_of(anchor)
           err = Git::Branches.move(anchor, Git::Commits.sha_of(ref), old)
         end
         info "warning: failed to fast-forward anchor '#{anchor}' to '#{target}'. #{Git.says(err)}" unless err.empty?
