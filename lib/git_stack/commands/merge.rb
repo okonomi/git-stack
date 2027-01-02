@@ -29,7 +29,7 @@ module GitStack
       # The branches from the stack's root up to `branch`. Dies unless `branch` is in a
       # github stack.
       def github_path_to(branch)
-        topology = Stack::Repository.load_topology(Stack::Trunks.load)
+        topology = Stack::Topology.load(Stack::Trunks.load)
         raise Error, "'#{branch}' is not in a stack; check out a branch of a github stack to merge" unless topology.tracked?(branch)
 
         root = topology.stack_root(branch)

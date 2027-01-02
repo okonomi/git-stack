@@ -8,7 +8,7 @@ module GitStack
     class Restack < Command
       def run
         original = Git::Head.branch
-        topology = Stack::Repository.load_topology(Stack::Trunks.load)
+        topology = Stack::Topology.load(Stack::Trunks.load)
         roots = roots_for(original, topology)
         workspace = Stack::Workspace.load(topology, original)
         restacker = Stack::Restacker.new(workspace, roots, heal_orphans: false, verb: "restack")

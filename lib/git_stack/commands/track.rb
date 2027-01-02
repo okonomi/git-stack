@@ -19,7 +19,7 @@ module GitStack
         # The trunk its history rests on, not just the primary.
         parent = @named_parent.empty? ? trunks.containing(branch) : @named_parent
         Stack::Anchors.refuse_parent!(parent)
-        topology = Stack::Repository.load_topology(trunks)
+        topology = Stack::Topology.load(trunks)
         refuse_move!(branch, parent, topology) if @named_parent.empty?
         placement = Stack::Placement.new(branch, parent, topology)
         placement.check!("tracking it")

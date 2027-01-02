@@ -7,7 +7,7 @@ module GitStack
       def run
         trunks = Stack::Trunks.load
         @cur = Git::Head.branch_or_empty
-        @snapshot = Stack::Repository.load_snapshot(trunks)
+        @snapshot = Stack::Snapshot.load(trunks)
         place_roots(trunks)
         place_anchors(trunks)
 

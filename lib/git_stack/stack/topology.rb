@@ -15,6 +15,17 @@ module GitStack
     class Topology
       attr_reader :trunks
 
+      class << self
+        def load(trunks)
+          # Config before refs. The other way round, a branch created between the two and
+          # already recorded as a parent would read as missing, and `sync` would move its
+          # children onto a trunk.
+          parents = Branch.parents
+          branches = Git::Branches.all
+          new(branches, trunks, parents)
+        end
+      end
+
       # Two kinds of record in `parents` are dropped here, so no reader has to retest
       # them:
       #

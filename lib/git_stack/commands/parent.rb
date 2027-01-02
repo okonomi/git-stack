@@ -36,7 +36,7 @@ module GitStack
 
         Stack::Anchors.refuse_child!(branch, "set parent of")
         Stack::Anchors.refuse_parent!(@new_parent)
-        placement = Stack::Placement.new(branch, @new_parent, Stack::Repository.load_topology(trunks))
+        placement = Stack::Placement.new(branch, @new_parent, Stack::Topology.load(trunks))
         placement.check!("setting it as parent")
         joined = placement.make!
         info "'#{branch}' is now in #{joined} mode, like the stack it joined" unless joined.empty?

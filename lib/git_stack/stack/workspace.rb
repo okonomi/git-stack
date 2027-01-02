@@ -26,7 +26,7 @@ module GitStack
 
       # The worktrees and the trunk refs are kept: rewriting the stack changes neither.
       def reload(home)
-        Workspace.new(Repository.load_topology(@topology.trunks), @worktrees, @trunk_refs, home)
+        Workspace.new(Topology.load(@topology.trunks), @worktrees, @trunk_refs, home)
       end
 
       # The worktree `branch` is checked out in, this one included. HEAD is

@@ -20,7 +20,7 @@ module GitStack
         Stack::Anchors.save(added)
         @names.each do |name|
           # Loaded for each: adopting an anchor rewrites parents.
-          topology = Stack::Repository.load_topology(trunks)
+          topology = Stack::Topology.load(trunks)
           parent = standby_parent(name, topology)
           adopt_stacks!(name, parent, topology) unless parent.empty?
         end
@@ -35,7 +35,7 @@ module GitStack
       def check_names!(anchors)
         refs = Git::Branches.all
         trunks = Stack::Trunks.load
-        topology = Stack::Repository.load_topology(trunks)
+        topology = Stack::Topology.load(trunks)
         @names.each do |name|
           raise Error, "branch '#{name}' does not exist" unless refs.include?(name)
           raise Error, "trunk '#{name}' cannot be an anchor" if trunks.member?(name)

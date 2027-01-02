@@ -56,7 +56,7 @@ module GitStack
       end
 
       def anchor_roots
-        topology = Stack::Repository.load_topology(@trunks)
+        topology = Stack::Topology.load(@trunks)
         Stack::AnchorMemberships.load.stacks_on(@branch, topology)
       end
 
@@ -67,7 +67,7 @@ module GitStack
       # `select`/`concat` need a receiver typed `Array[String]`. On anything wider they
       # pass `spin test` and die in the shipped binary.
       def menu_children
-        topology = Stack::Repository.load_topology(@trunks)
+        topology = Stack::Topology.load(@trunks)
         children = topology.children_of(@branch)
         return children unless @trunks.member?(@branch)
 
@@ -78,7 +78,7 @@ module GitStack
       # The detached roots of every trunk: naming one is no silent jump, and refusing a
       # row `tree` drew would leave the two disagreeing (#85).
       def named_children
-        topology = Stack::Repository.load_topology(@trunks)
+        topology = Stack::Topology.load(@trunks)
         children = topology.children_of(@branch)
         return children unless @trunks.member?(@branch)
 
