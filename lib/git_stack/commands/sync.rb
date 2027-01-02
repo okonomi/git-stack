@@ -22,8 +22,12 @@ module GitStack
         original = Git::Head.branch
         # Planned from one snapshot, taken before the orphans are healed, which rewrites
         # config only.
-        topology = Stack::RenamedParents.follow!(Stack::Topology.load(Stack::Trunks.load))
+        topology = Stack::Topology.load(Stack::Trunks.load)
         scope = Stack::Scope.for_sync(topology, original, @all)
+        if Stack::RenamedParents.follow!(topology, scope.roots)
+          topology = Stack::Topology.load(topology.trunks)
+          scope = Stack::Scope.for_sync(topology, original, @all)
+        end
         worktrees = Git::Worktrees.load(original)
         upstreams = Stack::TrunkRefs.upstreams(topology.trunks.names)
         fetches = Git::Fetches.new

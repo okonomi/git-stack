@@ -86,6 +86,22 @@ show("top-q parent (left alone)", "git config --get branch.top-q.stackParent")
 run("sync --all")
 show("top-q parent", "git config --get branch.top-q.stackParent")
 
+section "sync in an anchor follows only its own renamed parents, and --all the rest"
+new_repo
+setup("git branch dev main")
+gsq("anchor dev")
+gsq("create out-a"); commit("oa.txt", "oa")
+gsq("create out-b"); commit("ob.txt", "ob")
+setup("git checkout -q dev")
+gsq("create in-a"); commit("ia.txt", "ia")
+gsq("create in-b"); commit("ib.txt", "ib")
+setup("git branch -m out-a out-x && git branch -m in-a in-x")
+run("sync")
+show("in-b parent", "git config --get branch.in-b.stackParent")
+show("out-b parent", "git config --get branch.out-b.stackParent")
+run("sync --all")
+show("out-b parent", "git config --get branch.out-b.stackParent")
+
 section "restack on an anchored stack takes that stack alone, and leaves the anchor"
 anchored_repo
 setup("git checkout -q feat-a")
