@@ -134,6 +134,34 @@ error: scan failed: git config --show-scope --null --get-regexp '^stack\.|^branc
 feat-a behind main: 1
 feat-b parent: feat-a
 
+### sync does not move a branch when it cannot tell which worktree has it
+$ git stack sync
+error: scan failed: git worktree list --porcelain
+[exit 1]
+standby behind main: 1
+changes in its worktree: 
+
+### sync --prune does not take a branch for merged when it cannot tell
+$ git stack sync --prune
+error: scan failed: git rev-list --first-parent 'a097b8cb21d0a3114fe7a3669070f020c25f7aed'..'refs/heads/main'
+[exit 1]
+branches: feat-a main
+feat-a parent: main
+
+### sync does not replay a branch whose recorded base it cannot read
+$ git stack sync
+syncing stack rooted at feat-b
+'feat-b': parent 'feat-a' no longer exists; reparenting onto trunk 'main'
+error: scan failed: git config --get 'branch.feat-b.stackBase'
+[exit 1]
+feat-b commits once it can: b1
+
+### sync does not guess the trunk of an orphan
+$ git stack sync
+error: cannot tell which trunk 'feat-b' rests on: git failed to compare it with 'develop'
+[exit 1]
+feat-b parent: feat-a
+
 ### outside a repository, that is what is said
 $ git stack tree
 error: not a git repository

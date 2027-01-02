@@ -23,7 +23,7 @@ module GitStack
 
         # That as "true" or "false", or "" when it is no boolean.
         def read_boolean_now(key)
-          Git.out("config --type=bool --get #{Git.sh(key)}")
+          Git.out_or_empty("config --type=bool --get #{Git.sh(key)}")
         end
 
         def set(key, value)

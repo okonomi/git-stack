@@ -18,7 +18,7 @@ module GitStack
         # How many commits `rev` has that none of `known` does, or -1 when one of them
         # does not exist.
         def count_beyond(rev, known)
-          out = Git.out("rev-list --count #{Git.sh(rev)} --not #{known.map { Git.sh(it) }.join(" ")}")
+          out = Git.out_or_empty("rev-list --count #{Git.sh(rev)} --not #{known.map { Git.sh(it) }.join(" ")}")
           out.empty? ? -1 : out.to_i
         end
 

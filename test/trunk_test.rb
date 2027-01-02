@@ -164,7 +164,7 @@ setup("git config branch.ghost.stackParent gone")
 run("tree")
 
 # The count fails against develop, whose commit cannot be read; main's succeeds.
-section "a trunk whose history cannot be read is not taken for the nearest"
+section "a trunk whose history cannot be read leaves the nearest one unknown"
 new_repo
 setup("git checkout -q -b develop"); commit("d.txt", "d1")
 gsq("init main develop")
