@@ -26,13 +26,13 @@ module GitStack
         mode = lower.own_sync_mode
         start = start_ref(below)
         base = Git::Commits.sha_of(start)
-        raise Error, "'#{Git::Branches.label(start)}' has no commits yet; make the first one before stacking on it" if base.empty?
+        raise Error, "'#{start.label}' has no commits yet; make the first one before stacking on it" if base.empty?
 
         branch = Stack::Branch.new(@name)
         make_branch!(branch, parent, start, base)
         join_anchor(branch, anchor, on_anchor) unless anchor.empty?
         branch.set_sync_mode(mode) unless mode.empty?
-        where = on_anchor ? "#{cyan(parent)} (anchor #{cyan(below)})" : cyan(Git::Branches.label(start))
+        where = on_anchor ? "#{cyan(parent)} (anchor #{cyan(below)})" : cyan(start.label)
         info "created #{green(@name)} on top of #{where}"
         nil
       end
@@ -71,7 +71,7 @@ module GitStack
           return Stack::TrunkRefs.load(Stack::Trunks.new([below])).ref_of(below)
         end
 
-        Git::Branches.ref(below)
+        Git::Rev.branch(below)
       end
 
       # Recorded before the branch exists: a config that cannot be written then leaves
@@ -79,7 +79,7 @@ module GitStack
       def make_branch!(branch, parent, start, base)
         branch.set_parent(parent)
         branch.set_base(base)
-        err = Git::Branches.create(@name, @named_parent.empty? ? "" : start)
+        err = Git::Branches.create(@name, @named_parent.empty? ? "" : start.spec)
         return if err.empty?
 
         branch.untrack!

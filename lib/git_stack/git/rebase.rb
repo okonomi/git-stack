@@ -13,14 +13,14 @@ module GitStack
       end
 
       # Replay the commits above `base`, or those git finds missing when that is "", onto
-      # the ref `onto`. Returns "" or git's reason, after which it may be left stopped.
+      # `onto`. Returns "" or git's reason, after which it may be left stopped.
       #
       # `maintain` is whether git may start its automatic maintenance. Without it, there
       # is no `git maintenance run --auto` of our own instead, which would run even where
       # the user has turned `maintenance.auto` off.
       def replay(onto, base, maintain:)
         option = maintain ? "" : "-c maintenance.auto=false "
-        from = base.empty? ? Git.sh(onto) : "--onto #{Git.sh(onto)} #{Git.sh(base)}"
+        from = base.empty? ? Git.sh(onto.spec) : "--onto #{Git.sh(onto.spec)} #{Git.sh(base)}"
         Git.error("#{@at}#{option}rebase --quiet #{from}#{@target}")
       end
 

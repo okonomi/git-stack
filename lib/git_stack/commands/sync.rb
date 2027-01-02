@@ -129,14 +129,14 @@ module GitStack
         nil
       end
 
-      # Fast-forward `anchor` to `ref`, the trunk ref its stacks were restacked onto, so
-      # a stack created on it next starts from there. Only a warning when it cannot:
-      # commits on an anchor are the user's to keep.
+      # Fast-forward `anchor` to `ref`, what its stacks were restacked onto, so a stack
+      # created on it next starts from there. Only a warning when it cannot: commits on an
+      # anchor are the user's to keep.
       def follow_anchor(anchor, ref)
         distance = Git::Distance.between(ref, anchor)
         return if distance.behind == 0
 
-        target = Git::Branches.label(ref)
+        target = ref.label
         if distance.ahead > 0
           warning "leaving anchor '#{anchor}' where it is: it has #{distance.ahead} commit(s) of its own, so it cannot fast-forward to '#{target}'"
           return

@@ -30,8 +30,8 @@ module GitStack
         end
       end
 
-      # Open the pull requests that are missing and stack them all. `parent_refs` are the
-      # refs the commits of each branch are counted from.
+      # Open the pull requests that are missing and stack them all. `parent_refs` has,
+      # for each branch, the spec of what its commits are counted from.
       def submit!(parent_refs)
         login = Github.owner
         # All before the first change.
@@ -41,7 +41,7 @@ module GitStack
         @branches.each_with_index do |name, i|
           number = @numbers[i]
           if number.empty?
-            number = Github.create_pr!(name, @parents[i], parent_refs[i])
+            number = Github.create_pr!(name, @parents[i], Git::Rev.new(parent_refs[i] || ""))
           else
             retarget!(i)
           end

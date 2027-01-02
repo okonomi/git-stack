@@ -98,7 +98,7 @@ module GitStack
         # Safe to move only when nothing local would be lost: what git-stack last
         # pushed, or something the remote tip already contains.
         unless local == Stack::Branch.new(branch).pushed ||
-               Git::Commits.ancestor?(local, tip)
+               Git::Commits.ancestor?(Git::Rev.new(local), Git::Rev.new(tip))
           return "it has commits not on '#{@remote}/#{branch}'; " \
                  "run '#{PROG} submit' to push them, or reset it to '#{@remote}/#{branch}'"
         end
@@ -127,7 +127,7 @@ module GitStack
       def record_tip(branch, parent, tip)
         recorded = Stack::Branch.new(branch)
         recorded.set_pushed(tip)
-        recorded.set_base(base_under(tip, @trunk_refs.ref_of(parent), recorded.base))
+        recorded.set_base(base_under(Git::Rev.new(tip), @trunk_refs.ref_of(parent), recorded.base))
         nil
       end
 
@@ -140,10 +140,10 @@ module GitStack
         return Git::Commits.sha_of(ref) if Git::Commits.ancestor?(ref, tip)
 
         fork = Git::Commits.merge_base(ref, tip)
-        return fork if recorded.empty? || !Git::Commits.ancestor?(recorded, tip)
+        return fork if recorded.empty? || !Git::Commits.ancestor?(Git::Rev.new(recorded), tip)
 
         # Below the fork once GitHub merged the trunk into the branch.
-        Git::Commits.ancestor?(recorded, fork) ? fork : recorded
+        Git::Commits.ancestor?(Git::Rev.new(recorded), Git::Rev.new(fork)) ? fork : recorded
       end
     end
   end

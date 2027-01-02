@@ -89,16 +89,16 @@ class GitStack::Git::Head
 end
 
 class GitStack::Git::Commits
-  def self.sha_of: (String) -> String
-  def self.count_beyond: (String, Array[String]) -> Integer
-  def self.subjects: (String, String?) -> Array[String]
-  def self.body: (String) -> String
-  def self.trailers: (String) -> Array[String]
-  def self.ancestor?: (String, String) -> bool
-  def self.merge_base: (String, String) -> String
-  def self.steps_to_line: (String, String) -> Integer
-  def self.merged_tree: (String, String) -> String
-  private def self.first_parents: (String) -> Array[String]
+  def self.sha_of: (GitStack::Git::Rev) -> String
+  def self.count_beyond: (GitStack::Git::Rev, Array[String]) -> Integer
+  def self.subjects: (GitStack::Git::Rev, GitStack::Git::Rev) -> Array[String]
+  def self.body: (GitStack::Git::Rev) -> String
+  def self.trailers: (GitStack::Git::Rev) -> Array[String]
+  def self.ancestor?: (GitStack::Git::Rev, GitStack::Git::Rev) -> bool
+  def self.merge_base: (GitStack::Git::Rev, GitStack::Git::Rev) -> String
+  def self.steps_to_line: (GitStack::Git::Rev, GitStack::Git::Rev) -> Integer
+  def self.merged_tree: (GitStack::Git::Rev, GitStack::Git::Rev) -> String
+  private def self.first_parents: (GitStack::Git::Rev) -> Array[String]
 end
 
 class GitStack::Git::Branches
@@ -114,7 +114,6 @@ class GitStack::Git::Branches
   def self.was_at?: (String, String) -> bool
   def self.tips: (Array[String?]) -> Hash[String, String]
   def self.upstream_gone: () -> Array[String]
-  def self.label: (String) -> String
   private def self.names: () -> Array[String]
 end
 
@@ -172,7 +171,7 @@ class GitStack::Git::Worktree
   def found?: () -> bool
   def suffix: () -> String
   def git_options: () -> String
-  def fast_forward: (String) -> String
+  def fast_forward: (GitStack::Git::Rev) -> String
   def reset: (String) -> String
   def uncommitted?: () -> bool
   def rebasing?: () -> bool
@@ -200,7 +199,7 @@ class GitStack::Git::Distance
   attr_reader behind: Integer
   attr_reader ahead: Integer
   def initialize: (Integer, Integer) -> void
-  def self.between: (String, String) -> GitStack::Git::Distance
+  def self.between: (GitStack::Git::Rev, String) -> GitStack::Git::Distance
 end
 
 class GitStack::Git::Distances
@@ -209,17 +208,25 @@ class GitStack::Git::Distances
   def initialize: (Hash[String, String], Hash[String, String]) -> void
   def measured?: (String) -> bool
   def unmeasured?: () -> bool
-  def between: (String, String) -> GitStack::Git::Distance
+  def between: (GitStack::Git::Rev, String) -> GitStack::Git::Distance
   def self.load: (Array[String], Hash[String, String]) -> GitStack::Git::Distances
   private def self.measure: (Array[String], Hash[String, String]) -> Hash[String, String]
   private def self.rows: (Array[String], Array[String]) -> Array[String]
+end
+
+class GitStack::Git::Rev
+  @spec: String
+  attr_reader spec: String
+  def initialize: (String) -> void
+  def label: () -> String
+  def self.branch: (String?) -> GitStack::Git::Rev
 end
 
 class GitStack::Git::Rebase
   @at: String
   @target: String
   def initialize: (String, GitStack::Git::Worktree) -> void
-  def replay: (String, String, maintain: bool) -> String
+  def replay: (GitStack::Git::Rev, String, maintain: bool) -> String
   def conflicted?: () -> bool
   def abort!: () -> nil
 end
@@ -236,10 +243,10 @@ class GitStack::Git::RebaseCheck
   def initialize: (Integer, Integer, String, in_branch: bool, in_onto: bool) -> void
   def base_in_branch?: () -> bool
   def base_in_onto?: () -> bool
-  def self.load: (String, String, String) -> GitStack::Git::RebaseCheck
-  private def self.ask_at_once: (String, String, String) -> Array[String]
+  def self.load: (String, GitStack::Git::Rev, String) -> GitStack::Git::RebaseCheck
+  private def self.ask_at_once: (String, GitStack::Git::Rev, String) -> Array[String]
   private def self.contains?: (String) -> bool
-  private def self.ask_apart: (String, String, String) -> GitStack::Git::RebaseCheck
+  private def self.ask_apart: (String, GitStack::Git::Rev, String) -> GitStack::Git::RebaseCheck
 end
 
 class GitStack::Git::MergeCheck
@@ -271,15 +278,15 @@ class GitStack::Git::MergeCheck
 end
 
 class GitStack::Git::LandedHistory
-  def self.newest: (String, String) -> String
-  private def self.last_picked: (String, String) -> String
+  def self.newest: (String, GitStack::Git::Rev) -> String
+  private def self.last_picked: (String, GitStack::Git::Rev) -> String
 end
 
 class GitStack::Github
   self.@owner: String
   def self.owner: () -> String
   def self.open_pr: (String, String) -> GitStack::Github::PullRequest
-  def self.create_pr!: (String, String?, String?) -> String
+  def self.create_pr!: (String, String?, GitStack::Git::Rev) -> String
   def self.retarget!: (String?, String?, String?) -> nil
   def self.contents_of: (String) -> GitStack::Github::StackContents
   def self.create_stack!: (Array[String]) -> String
@@ -339,7 +346,7 @@ class GitStack::Github::Intake
   private def follow_remote!: (String, String) -> String
   private def move_ref!: (String, String, String) -> String
   private def record_tip: (String, String?, String) -> nil
-  private def base_under: (String, String, String) -> String
+  private def base_under: (GitStack::Git::Rev, GitStack::Git::Rev, String) -> String
 end
 
 class GitStack::Github::Lineup
@@ -408,7 +415,7 @@ class GitStack::Stack::TrunkRefs
   @upstreams: Hash[String, String]
   def initialize: (Hash[String, String]) -> void
   def upstream_of: (String?) -> String
-  def ref_of: (String?) -> String
+  def ref_of: (String?) -> GitStack::Git::Rev
   def self.load: (GitStack::Stack::Trunks) -> GitStack::Stack::TrunkRefs
   def self.from_upstreams: (GitStack::Git::Upstreams) -> GitStack::Stack::TrunkRefs
   def self.upstreams: (Array[String]) -> GitStack::Git::Upstreams
@@ -478,7 +485,7 @@ class GitStack::Stack::Branch
   def recorded?: (String, String) -> bool
   def untrack!: () -> nil
   def delete_ref: () -> String
-  private def record_tip_base: (String) -> nil
+  private def record_tip_base: (GitStack::Git::Rev) -> nil
   private def clear_parent: () -> nil
   private def clear_base: () -> nil
   private def record_reparent_base: (String?) -> nil
@@ -556,9 +563,9 @@ class GitStack::Stack::Snapshot
   attr_reader topology: GitStack::Stack::Topology
   def initialize: (GitStack::Stack::Topology, GitStack::Stack::TrunkRefs) -> void
   def upstream_of: (String) -> String
-  def ref_of: (String) -> String
+  def ref_of: (String) -> GitStack::Git::Rev
   def distance_of: (String) -> GitStack::Git::Distance
-  private def parent_ref_of: (String) -> String
+  private def parent_ref_of: (String) -> GitStack::Git::Rev
   private def measure: () -> GitStack::Git::Distances
   private def parent_refs: () -> Hash[String, String]
   def self.load: (GitStack::Stack::Trunks) -> GitStack::Stack::Snapshot
@@ -615,13 +622,13 @@ class GitStack::Stack::Restacker
   def refuse_uncommitted!: (Array[String], String?) -> nil
   private def replay_stack: (String) -> Array[String]
   private def parent_refs: (Array[String]) -> Hash[String, String]
-  private def in_place?: (String, String) -> bool
+  private def in_place?: (String, GitStack::Git::Rev) -> bool
   private def behind?: (String, String) -> bool
   private def heal!: (String) -> String?
-  private def catch_up!: (String, String) -> String
-  private def replay_onto!: (String, String, GitStack::Git::Worktree, String, GitStack::Git::RebaseCheck) -> nil
-  private def resolve_stack_base: (String, String, String, GitStack::Git::RebaseCheck) -> String
-  private def fast_forward!: (String, String, GitStack::Git::Worktree) -> nil
+  private def catch_up!: (String, GitStack::Git::Rev) -> String
+  private def replay_onto!: (String, GitStack::Git::Rev, GitStack::Git::Worktree, String, GitStack::Git::RebaseCheck) -> nil
+  private def resolve_stack_base: (String, GitStack::Git::Rev, String, GitStack::Git::RebaseCheck) -> String
+  private def fast_forward!: (String, GitStack::Git::Rev, GitStack::Git::Worktree) -> nil
   def self.refuse_skipped!: (Array[String], String) -> nil
 end
 
@@ -717,8 +724,8 @@ class GitStack::Commands::Create < GitStack::Commands::Command
   private def trunks: () -> GitStack::Stack::Trunks
   private def branch_below: () -> String?
   private def refuse_fork!: (GitStack::Stack::Branch) -> nil
-  private def start_ref: (String?) -> String
-  private def make_branch!: (GitStack::Stack::Branch, String?, String, String) -> nil
+  private def start_ref: (String?) -> GitStack::Git::Rev
+  private def make_branch!: (GitStack::Stack::Branch, String?, GitStack::Git::Rev, String) -> nil
   private def join_anchor: (GitStack::Stack::Branch, String, bool) -> nil
 end
 
@@ -811,7 +818,7 @@ class GitStack::Commands::Sync < GitStack::Commands::Command
   private def surviving_roots: (GitStack::Stack::Topology, Hash[String, String]) -> Array[String]
   private def update_stacks!: (GitStack::Git::Fetches) -> Array[String]
   private def advance_anchor: (GitStack::Stack::Scope) -> nil
-  private def follow_anchor: (String, String) -> nil
+  private def follow_anchor: (String, GitStack::Git::Rev) -> nil
 end
 
 class GitStack::Commands::Drop < GitStack::Commands::Command
@@ -838,7 +845,7 @@ class GitStack::Commands::Submit < GitStack::Commands::Command
   private def tell_old_name: (String, String, String?) -> nil
   private def tell_pushed: (GitStack::Git::Push, String, String?) -> nil
   private def open_pull_requests!: (Array[String], GitStack::Stack::Topology, GitStack::Stack::TrunkRefs) -> nil
-  private def parent_ref: (String, GitStack::Stack::Topology, GitStack::Stack::TrunkRefs) -> String
+  private def parent_ref: (String, GitStack::Stack::Topology, GitStack::Stack::TrunkRefs) -> GitStack::Git::Rev
 end
 
 class GitStack::Commands::Merge < GitStack::Commands::Command

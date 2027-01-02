@@ -8,9 +8,9 @@ module GitStack
       attr_reader :behind, :ahead
 
       class << self
-        # How far `branch` is from `onto`, a full ref. Both have to exist.
+        # How far `branch` is from `onto`. Both have to exist.
         def between(onto, branch)
-          out = Git.out("rev-list --left-right --count #{Git.sh(onto)}...#{Git.sh(Branches.ref(branch))}")
+          out = Git.out("rev-list --left-right --count #{Git.sh(onto.spec)}...#{Git.sh(Branches.ref(branch))}")
           behind, ahead = out.split("\t")
           new(behind.to_i, ahead.to_i)
         end

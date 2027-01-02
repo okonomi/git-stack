@@ -36,7 +36,7 @@ module GitStack
         def old_name_of(branch)
           return "" if Branch.new(branch).pushed.empty?
 
-          upstream = Git::Branches.label(Settings.value_of("branch.#{branch}.merge"))
+          upstream = Git::Rev.new(Settings.value_of("branch.#{branch}.merge")).label
           return "" if upstream.empty? || upstream == branch
 
           Git::Renames.load.new_name_of(upstream) == branch ? upstream : ""

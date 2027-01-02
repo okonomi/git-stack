@@ -59,7 +59,7 @@ module GitStack
 
       # How far `branch` is from `ref`, asking git if that was not what was measured.
       def between(ref, branch)
-        return Distance.between(ref, branch) unless measured?(branch) && @onto[branch] == ref
+        return Distance.between(ref, branch) unless measured?(branch) && @onto[branch] == ref.spec
 
         ahead, behind = (@counts[branch] || "").split
         Distance.new(behind.to_i, ahead.to_i)

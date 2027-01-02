@@ -34,8 +34,8 @@ module GitStack
           while @topology.tracked?(below) && @topology.branch?(below) && !@topology.trunk?(below) && !seen.key?(below)
             seen[below] = true
             # In the trunk already, it is a standby branch, not one that landed.
-            if !merged.key?(below) && Git::Distance.between(ref, below).ahead > 0 && !check.own_base(below, ref).empty? &&
-               Git::Commits.ancestor?(Git::Branches.ref(below), Git::Branches.ref(branch))
+            if !merged.key?(below) && Git::Distance.between(Git::Rev.new(ref), below).ahead > 0 && !check.own_base(below, ref).empty? &&
+               Git::Commits.ancestor?(Git::Rev.branch(below), Git::Rev.branch(branch))
               merged[below] = part
             end
             below = @topology.parent_of(below)
@@ -65,7 +65,7 @@ module GitStack
           dropped.untrack!
           above[branch] = parent
           homes[branch] = anchor.empty? ? parent : anchor
-          Output.info "'#{branch}': already in '#{Git::Branches.label(@trunk_refs.ref_of(trunk))}'; dropped it from the stack"
+          Output.info "'#{branch}': already in '#{@trunk_refs.ref_of(trunk).label}'; dropped it from the stack"
         end
         homes
       end
@@ -100,7 +100,7 @@ module GitStack
         @topology.order_stacks(roots).each do |branch|
           next if @topology.trunk?(branch) || !@topology.branch?(branch)
 
-          refs[branch] = @trunk_refs.ref_of(landing_trunk(branch))
+          refs[branch] = @trunk_refs.ref_of(landing_trunk(branch)).spec
         end
         refs
       end

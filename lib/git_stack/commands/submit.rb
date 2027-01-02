@@ -50,7 +50,7 @@ module GitStack
       def check_github_ready!(branches, topology, trunk_refs)
         Github.require_cli!
         topology.refuse_github_base!(branches.first)
-        empty = branches.find { Git::Commits.count_beyond(Git::Branches.ref(it), [parent_ref(it, topology, trunk_refs)]) == 0 }
+        empty = branches.find { Git::Commits.count_beyond(Git::Rev.branch(it), [parent_ref(it, topology, trunk_refs).spec]) == 0 }
         raise Error, "'#{empty}' has no commits of its own; GitHub cannot open a pull request for it" unless empty.nil?
 
         nil
@@ -96,7 +96,7 @@ module GitStack
 
       def open_pull_requests!(branches, topology, trunk_refs)
         lineup = Github::Lineup.new(branches, branches.map { topology.parent_of(it) })
-        lineup.submit!(branches.map { parent_ref(it, topology, trunk_refs) })
+        lineup.submit!(branches.map { parent_ref(it, topology, trunk_refs).spec })
         nil
       end
 

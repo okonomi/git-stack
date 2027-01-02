@@ -23,7 +23,7 @@ module GitStack
       # The upstream `trunk`'s children restack onto, or "" for the local branch.
       def upstream_of(trunk) = @trunk_refs.upstream_of(trunk)
 
-      # The full ref `trunk`'s children restack onto.
+      # What `trunk`'s children restack onto.
       def ref_of(trunk) = @trunk_refs.ref_of(trunk)
 
       # How far `branch` is from its parent.
@@ -43,7 +43,7 @@ module GitStack
       def parent_refs
         refs = {}
         @topology.tracked_branches.each do |name|
-          refs[name] = parent_ref_of(name) if @topology.branch?(name) && @topology.branch?(@topology.parent_of(name))
+          refs[name] = parent_ref_of(name).spec if @topology.branch?(name) && @topology.branch?(@topology.parent_of(name))
         end
         refs
       end
