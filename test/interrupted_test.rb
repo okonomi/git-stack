@@ -7,17 +7,20 @@
 # taken to be the safe one.
 
 require_relative "support/helper"
+require_relative "support/fake_git"
 require_relative "support/fake_gh"
 
-git = `which git`.strip
-$bin = "#{$tmp}/bin"
-system("mkdir '#{$bin}' && printf '%s\\n' '#!/bin/sh' " \
-       "'case \"$*\" in \"config --show-scope\"*|\"config --get\"*|\"config --type\"*) ;;' " \
-       "'\"config \"*) echo x >> \"$WRITES\"; [ $(wc -l < \"$WRITES\") = \"$FAIL_AT\" ] && { echo \"error: stopped here\" >&2; exit 4; } ;;' " \
-       "'esac' 'exec \"#{git}\" \"$@\"' > '#{$bin}/git' && chmod +x '#{$bin}/git'")
+fake_git(<<~SH)
+  case "$*" in
+    "config --show-scope"*|"config --get"*|"config --type"*) ;;
+    "config "*)
+      echo x >> "$WRITES"
+      [ $(wc -l < "$WRITES") = "$FAIL_AT" ] && { echo "error: stopped here" >&2; exit 4; } ;;
+  esac
+SH
 
 def stop_at(nth, args)
-  setup("WRITES='#{$repo}-writes' FAIL_AT=#{nth} PATH='#{$bin}':\"$PATH\" #{$gs} #{args}")
+  with_fake_git { setup("WRITES='#{$repo}-writes' FAIL_AT=#{nth} #{$gs} #{args}") }
 end
 
 def stop_then_rerun(nth, args)
