@@ -54,8 +54,9 @@ module GitStack
           refs = {}
           upstreams.branches.each do |trunk|
             up = upstreams.ref_of(trunk)
-            if Git::Commits.sha_of(up).empty?
-              Output.warning "trunk '#{trunk}' has no '#{Git::Branches.label(up)}' yet; using the local branch"
+            rev = Git::Rev.new(up)
+            if Git::Commits.sha_of(rev).empty?
+              Output.warning "trunk '#{trunk}' has no '#{rev.label}' yet; using the local branch"
             else
               refs[trunk] = up
             end
@@ -71,10 +72,10 @@ module GitStack
       # The upstream `trunk`'s children restack onto, or "" for the local branch.
       def upstream_of(trunk) = @upstreams[trunk] || ""
 
-      # The full ref a child of `parent` is restacked onto and measured against.
+      # What a child of `parent` is restacked onto and measured against.
       def ref_of(parent)
         up = upstream_of(parent)
-        up.empty? ? Git::Branches.ref(parent) : up
+        up.empty? ? Git::Rev.branch(parent) : Git::Rev.new(up)
       end
     end
   end

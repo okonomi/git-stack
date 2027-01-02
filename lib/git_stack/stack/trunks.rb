@@ -166,7 +166,7 @@ module GitStack
         best_count = -1
         unread = ""
         @names.each do |trunk|
-          count = Git::Commits.count_beyond(Git::Branches.ref(branch), [Git::Branches.ref(trunk)])
+          count = Git::Commits.count_beyond(Git::Rev.branch(branch), [Git::Branches.ref(trunk)])
           if count < 0
             unread = trunk
             next
@@ -187,10 +187,10 @@ module GitStack
       private
 
       def closer?(branch, trunk, other)
-        steps = Git::Commits.steps_to_line(Git::Branches.ref(branch), Git::Branches.ref(trunk))
+        steps = Git::Commits.steps_to_line(Git::Rev.branch(branch), Git::Rev.branch(trunk))
         return false if steps < 0
 
-        others = Git::Commits.steps_to_line(Git::Branches.ref(branch), Git::Branches.ref(other))
+        others = Git::Commits.steps_to_line(Git::Rev.branch(branch), Git::Rev.branch(other))
         others < 0 || steps < others
       end
     end

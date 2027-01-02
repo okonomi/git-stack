@@ -73,7 +73,7 @@ module GitStack
       # "" when there is none to go by. The merge-base with `parent` may lie lower, when
       # `parent` was amended since, and would bring its old commits along.
       def take_over!(start, parent)
-        if start.empty? || !Git::Commits.ancestor?(start, Git::Branches.ref(@name))
+        if start.empty? || !Git::Commits.ancestor?(Git::Rev.new(start), Git::Rev.branch(@name))
           reparent!(parent)
           return
         end
@@ -88,7 +88,7 @@ module GitStack
       # to the merge-base, it would replay the landed commits.
       def reparent_past!(merged, parent)
         set_parent(parent)
-        record_tip_base(Git::Branches.ref(merged)) if base.empty?
+        record_tip_base(Git::Rev.branch(merged)) if base.empty?
         nil
       end
 
@@ -179,7 +179,7 @@ module GitStack
 
       private
 
-      # The base for a branch sitting exactly on the tip of `onto`, a full ref.
+      # The base for a branch sitting exactly on the tip of `onto`.
       def record_tip_base(onto)
         set_base(Git::Commits.sha_of(onto))
         nil
@@ -196,7 +196,7 @@ module GitStack
       # The merge-base, not the parent's tip, since the branch may already have
       # diverged.
       def record_reparent_base(parent)
-        base = Git::Commits.merge_base(Git::Branches.ref(@name), Git::Branches.ref(parent))
+        base = Git::Commits.merge_base(Git::Rev.branch(@name), Git::Rev.branch(parent))
         if base.empty?
           Output.warning "no common ancestor of '#{@name}' and '#{parent}'; stack base not recorded"
           return

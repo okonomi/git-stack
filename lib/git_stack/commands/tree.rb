@@ -45,7 +45,7 @@ module GitStack
 
       def print_trunk_row(trunk, snapshot, cur)
         up = snapshot.upstream_of(trunk)
-        label = up.empty? ? "(trunk)" : "(trunk, restacks onto #{Git::Branches.label(up)})"
+        label = up.empty? ? "(trunk)" : "(trunk, restacks onto #{Git::Rev.new(up).label})"
         puts "#{marker(trunk, cur)} #{styled_name(trunk, "36", cur)} #{dim(label)}"
         nil
       end

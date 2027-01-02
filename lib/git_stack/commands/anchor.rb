@@ -69,8 +69,8 @@ module GitStack
         # often moved to the remote's trunk while the local one lags behind.
         known = [Git::Branches.ref(parent)]
         up = Git::Upstreams.load([parent]).ref_of(parent)
-        known << up unless up.empty? || Git::Commits.sha_of(up).empty?
-        own = Git::Commits.count_beyond(Git::Branches.ref(name), known)
+        known << up unless up.empty? || Git::Commits.sha_of(Git::Rev.new(up)).empty?
+        own = Git::Commits.count_beyond(Git::Rev.branch(name), known)
         return if own == 0
 
         raise Error, "'#{name}' has #{own} commit(s) that '#{parent}' does not, so it cannot be an anchor; " \

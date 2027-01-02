@@ -101,7 +101,7 @@ module GitStack
 
           ref = @trunk_refs.ref_of(parent)
           if in_place?(branch, ref) && !handled.key?(parent)
-            Branch.new(branch).set_base(@tips[ref] || "")
+            Branch.new(branch).set_base(@tips[ref.spec] || "")
             next
           end
 
@@ -123,14 +123,14 @@ module GitStack
         refs = {}
         @topology.order_stacks(roots).each do |branch|
           parent = @topology.parent_of(branch)
-          refs[branch] = @trunk_refs.ref_of(parent) if @topology.branch?(branch) && @topology.branch?(parent)
+          refs[branch] = @trunk_refs.ref_of(parent).spec if @topology.branch?(branch) && @topology.branch?(parent)
         end
         refs
       end
 
       # Whether `branch` was on the tip of `ref`, its parent, when measured.
       def in_place?(branch, ref)
-        @distances.measured?(branch) && @tips.key?(ref) && @distances.between(ref, branch).behind == 0
+        @distances.measured?(branch) && @tips.key?(ref.spec) && @distances.between(ref, branch).behind == 0
       end
 
       # `parent` need not be the recorded one.
@@ -172,10 +172,10 @@ module GitStack
         check.tip
       end
 
-      # `onto` is the parent's full ref, `worktree` what `Git::Worktrees` has for `branch`,
+      # `onto` is the parent, `worktree` what `Git::Worktrees` has for `branch`,
       # and `recorded` its stack base, which `check` was asked about.
       def replay_onto!(branch, onto, worktree, recorded, check)
-        parent = Git::Branches.label(onto)
+        parent = onto.label
         Output.info "restacking #{Color.cyan(branch)} onto #{Color.cyan(parent)}#{worktree.suffix}"
         base = resolve_stack_base(branch, onto, recorded, check)
         rebase = Git::Rebase.new(branch, worktree)
@@ -221,11 +221,11 @@ module GitStack
       # copies of a parent rebased outside git-stack would be re-applied and conflict.
       def resolve_stack_base(branch, onto, base, check)
         if base.empty?
-          Output.info "'#{branch}': no recorded stack base; rebasing onto '#{Git::Branches.label(onto)}'"
+          Output.info "'#{branch}': no recorded stack base; rebasing onto '#{onto.label}'"
           return ""
         end
         unless check.base_in_branch?
-          Output.info "'#{branch}': stack base #{base} is not in its history; rebasing onto '#{Git::Branches.label(onto)}'"
+          Output.info "'#{branch}': stack base #{base} is not in its history; rebasing onto '#{onto.label}'"
           return ""
         end
 
@@ -234,7 +234,7 @@ module GitStack
 
       # Move `branch`, which has no commits of its own, up to `parent`'s tip.
       def fast_forward!(branch, onto, worktree)
-        parent = Git::Branches.label(onto)
+        parent = onto.label
         Output.info "fast-forwarding #{Color.cyan(branch)} to #{Color.cyan(parent)}#{worktree.suffix}"
         err = worktree.found? ? "" : Git::Head.move_to(branch)
         err = worktree.fast_forward(onto) if err.empty?

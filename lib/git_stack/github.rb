@@ -25,9 +25,9 @@ module GitStack
       end
 
       # Open a pull request for `branch` onto `parent`, and return its number.
-      # `parent_ref` is the ref its commits are counted from.
+      # `parent_ref` is what its commits are counted from.
       def create_pr!(branch, parent, parent_ref)
-        subjects = Git::Commits.subjects(Git::Branches.ref(branch), parent_ref)
+        subjects = Git::Commits.subjects(Git::Rev.branch(branch), parent_ref)
         number = api("-X POST #{REPO}/pulls -f #{Git.sh("head=#{branch}")} -f #{Git.sh("base=#{parent}")} " \
                      "-f #{Git.sh("title=#{pr_fill_title(branch, subjects)}")} -f #{Git.sh("body=#{pr_fill_body(branch, subjects)}")} --jq .number")
         Output.info "opened ##{number} for #{Color.cyan(branch)} onto #{Color.cyan(parent)}"
@@ -129,8 +129,8 @@ module GitStack
       def pr_fill_body(branch, subjects)
         return subjects.map { "- #{it}" }.join("\n") if subjects.length != 1
 
-        body = Git::Commits.body(Git::Branches.ref(branch))
-        trailers = Git::Commits.trailers(Git::Branches.ref(branch))
+        body = Git::Commits.body(Git::Rev.branch(branch))
+        trailers = Git::Commits.trailers(Git::Rev.branch(branch))
         return body if trailers.empty?
 
         paragraphs = body.split("\n\n")

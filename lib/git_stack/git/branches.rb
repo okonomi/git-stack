@@ -59,7 +59,7 @@ module GitStack
         end
 
         # The commit the branch `name` is at, or "" when there is no such branch.
-        def tip_of(name) = Commits.sha_of(ref(name))
+        def tip_of(name) = Commits.sha_of(Rev.branch(name))
 
         # Whether the reflog of `name` has it at the commit `sha` at any time.
         def was_at?(name, sha)
@@ -81,13 +81,6 @@ module GitStack
           rows = Rows.unpack(Git.out("for-each-ref --format='%(refname)%09%(upstream:track)' refs/heads/"))
           gone = rows.select { Rows.field(it, 1) == "[gone]" }
           gone.map { Rows.field(it, 0).delete_prefix("refs/heads/") }
-        end
-
-        # A full ref as the user would type it: `main`, `origin/main`.
-        def label(ref)
-          return ref.delete_prefix("refs/heads/") if ref.start_with?("refs/heads/")
-
-          ref.delete_prefix("refs/remotes/")
         end
 
         private

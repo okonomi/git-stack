@@ -9,11 +9,11 @@ module GitStack
       attr_reader :behind, :ahead, :tip
 
       class << self
-        # `onto` is a full ref, and `base` a commit, or "" when none is known.
+        # `base` is a commit, or "" when none is known.
         def load(branch, onto, base)
           rows = ask_at_once(branch, onto, base)
           mine = rows.find { Rows.field(it, 0) == Branches.ref(branch) } || ""
-          theirs = rows.find { Rows.field(it, 0) == onto } || ""
+          theirs = rows.find { Rows.field(it, 0) == onto.spec } || ""
           return ask_apart(branch, onto, base) if mine.empty? || theirs.empty?
 
           # The atom prints "<ahead> <behind>".
@@ -26,9 +26,9 @@ module GitStack
 
         # No rows when git is older than 2.41, or does not know `base`.
         def ask_at_once(branch, onto, base)
-          start = base.empty? ? onto : base
-          format = "%(refname)%09%(objectname)%09%(ahead-behind:#{onto})%09%(ahead-behind:#{start})"
-          Rows.unpack(Git.out_or_empty("for-each-ref --format=#{Git.sh(format)} #{Git.sh(Branches.ref(branch))} #{Git.sh(onto)}"))
+          start = base.empty? ? onto.spec : base
+          format = "%(refname)%09%(objectname)%09%(ahead-behind:#{onto.spec})%09%(ahead-behind:#{start})"
+          Rows.unpack(Git.out_or_empty("for-each-ref --format=#{Git.sh(format)} #{Git.sh(Branches.ref(branch))} #{Git.sh(onto.spec)}"))
         end
 
         # Whether the ref `row` is about has the base in its history: it lacks nothing of
@@ -37,10 +37,10 @@ module GitStack
 
         def ask_apart(branch, onto, base)
           distance = Distance.between(onto, branch)
-          known = !base.empty? && !Commits.sha_of("#{base}^{commit}").empty?
+          known = !base.empty? && !Commits.sha_of(Rev.new("#{base}^{commit}")).empty?
           new(distance.behind, distance.ahead, Commits.sha_of(onto),
-              in_branch: known && Commits.ancestor?(base, Branches.ref(branch)),
-              in_onto: known && Commits.ancestor?(base, onto))
+              in_branch: known && Commits.ancestor?(Rev.new(base), Rev.branch(branch)),
+              in_onto: known && Commits.ancestor?(Rev.new(base), onto))
         end
       end
 

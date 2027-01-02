@@ -25,12 +25,12 @@ module GitStack
       def keep!(branch)
         orphan = Branch.new(branch)
         base = orphan.base_now
-        return if base.empty? || !Git::Commits.ancestor?(base, Git::Branches.ref(branch))
+        return if base.empty? || !Git::Commits.ancestor?(Git::Rev.new(base), Git::Rev.branch(branch))
 
         trunk = @topology.trunks.containing(branch)
         ref = @trunk_refs.ref_of(trunk)
         landed = Git::LandedHistory.newest(base, ref)
-        landed = Git::Commits.merge_base(base, ref) if landed.empty?
+        landed = Git::Commits.merge_base(Git::Rev.new(base), ref) if landed.empty?
         return if landed == base || landed.empty?
 
         Output.info "'#{branch}': its deleted parent '#{@topology.parent_of(branch)}' has commits that '#{trunk}' does not; keeping them"

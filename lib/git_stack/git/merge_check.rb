@@ -36,13 +36,12 @@ module GitStack
         base = own_base(branch, ref)
         return "" if base.empty?
 
-        tip = Branches.ref(branch)
         if distance.ahead == 0
           # A standby branch moved up to its trunk by hand looks the same, its base being
           # older. A merge commit leaves the branch off the trunk's own line; moving up
           # puts it on that line.
           line = Rows.unpack(Git.out("rev-list --first-parent #{Git.sh(base)}..#{Git.sh(ref)}"))
-          return line.include?(Commits.sha_of(tip)) ? "" : "all"
+          return line.include?(Branches.tip_of(branch)) ? "" : "all"
         end
         # Commits that cancel out, or change nothing, would pass both tests below.
         return "" if empty_change?(branch)
@@ -68,7 +67,7 @@ module GitStack
 
       def trunk_of(branch) = @refs[branch] || ""
 
-      def distance_of(branch) = @distances.between(trunk_of(branch), branch)
+      def distance_of(branch) = @distances.between(Rev.new(trunk_of(branch)), branch)
 
       def find_own_bases(branches)
         found = {}
@@ -77,15 +76,15 @@ module GitStack
       end
 
       def find_own_base(branch, ref)
-        tip = Branches.ref(branch)
+        tip = Rev.branch(branch)
         base = @bases[branch] || ""
         measured = @from_bases.measured?(branch)
         if measured
-          distance = @from_bases.between(base, branch)
+          distance = @from_bases.between(Rev.new(base), branch)
           return distance.ahead == 0 ? "" : base if distance.behind == 0
         end
 
-        base = Commits.merge_base(tip, ref) if base.empty? || measured || !Commits.ancestor?(base, tip)
+        base = Commits.merge_base(tip, Rev.new(ref)) if base.empty? || measured || !Commits.ancestor?(Rev.new(base), tip)
         return "" if base.empty? || Commits.count_beyond(tip, [base]) == 0
 
         base
@@ -105,7 +104,7 @@ module GitStack
       end
 
       def tree_of(rev)
-        @trees[rev] || Commits.sha_of("#{rev}^{tree}")
+        @trees[rev] || Commits.sha_of(Rev.new("#{rev}^{tree}"))
       end
 
       # Whether `branch`'s own commits leave every file as it was.
@@ -204,7 +203,7 @@ module GitStack
         known = @remerged[branch] || ""
         return known unless known.empty?
 
-        Commits.merged_tree(trunk_of(branch), Branches.ref(branch))
+        Commits.merged_tree(Rev.new(trunk_of(branch)), Rev.branch(branch))
       end
     end
   end

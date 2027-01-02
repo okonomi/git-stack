@@ -38,7 +38,7 @@ module GitStack
       def git_options = found? ? "-C #{Git.sh(@path)} " : ""
 
       # Move the branch checked out in it up to `ref`. Returns "" or git's reason.
-      def fast_forward(ref) = Git.error("#{git_options}merge --ff-only --quiet #{Git.sh(ref)}")
+      def fast_forward(ref) = Git.error("#{git_options}merge --ff-only --quiet #{Git.sh(ref.spec)}")
 
       # Move it to the commit `sha`, wherever that is. `--keep`, not `--hard`: it refuses
       # rather than discards a local change the move would touch.
