@@ -17,12 +17,13 @@ module GitStack
         anchors = Stack::Anchors.configured
         trunks = check_names!(anchors)
         added = anchors + @names
-        Stack::Anchors.save(added)
         @names.each do |name|
           # Loaded for each: adopting an anchor rewrites parents.
           topology = Stack::Topology.load(trunks)
           parent = standby_parent(name, topology)
           adopt_stacks!(name, parent, topology) unless parent.empty?
+          # Only now: once it is listed, running this again is refused.
+          Stack::Anchors.register([name])
         end
         info "anchored #{green(@names.join(", "))}; anchor(s): #{added.join(", ")}"
         nil
@@ -78,25 +79,28 @@ module GitStack
 
       # Turn `anchor`, a branch stacks were grown on before it was registered, from
       # their parent into their anchor. Config only: the next `sync` moves them.
+      #
+      # A child is moved last, as it is then no longer found here, should this be
+      # interrupted and run again.
       def adopt_stacks!(anchor, parent, topology)
         adopted = Stack::Branch.new(anchor)
         mode = adopted.own_sync_mode
         members = topology.order_branches(anchor).reject { |name| name == anchor }
         children = topology.children_of(anchor)
+        adopted.mark_anchor_used unless members.empty?
+        Stack::Members.new(members).record_anchor(anchor)
         children.each do |name|
           child = Stack::Branch.new(name)
-          child.reparent_past!(anchor, parent)
           # Untracking `anchor` below deletes its mode, so a stack whose root has none
           # takes it first.
-          next if mode.empty? || !child.own_sync_mode.empty?
-
-          Stack::Members.new(topology.order_branches(name)).record_mode(mode)
+          unless mode.empty? || !child.own_sync_mode.empty?
+            Stack::Members.new(topology.order_branches(name)).record_mode(mode)
+          end
+          child.reparent_past!(anchor, parent)
         end
-        Stack::Members.new(members).record_anchor(anchor)
         adopted.untrack!
         return if members.empty?
 
-        adopted.mark_anchor_used
         info "moved #{green(children.join(", "))} from '#{anchor}' onto #{cyan(parent)}"
         nil
       end

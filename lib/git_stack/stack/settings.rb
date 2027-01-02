@@ -35,6 +35,9 @@ module GitStack
 
         # Every write to git config goes through these, or a later read would be stale.
         #
+        # A list is changed one value at a time. Cleared and written anew, it would be lost
+        # when that is interrupted, or lose what another worktree added meanwhile.
+        #
         # `set` leaves alone a key that has the value already. It never loads a snapshot
         # to find out: once one write has dropped it, that costs as much as writing.
         def set(key, value)
@@ -59,8 +62,13 @@ module GitStack
           forget
         end
 
-        def unset_all(key)
-          Git::Config.unset_all(key)
+        def unset_value(key, value)
+          Git::Config.unset_value(key, value)
+          forget
+        end
+
+        def replace_all(key, value)
+          Git::Config.replace_all(key, value)
           forget
         end
 

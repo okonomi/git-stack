@@ -20,8 +20,7 @@ module GitStack
         end
 
         left = anchors.reject { @names.include?(it) }
-        Stack::Anchors.save(left)
-        @names.each { Stack::Anchors.release(it) }
+        Stack::Anchors.unregister(@names)
         gone = green(@names.join(", "))
         info(left.empty? ? "unanchored #{gone}; no anchor left" : "unanchored #{gone}; anchor(s): #{left.join(", ")}")
         nil

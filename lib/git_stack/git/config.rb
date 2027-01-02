@@ -45,8 +45,14 @@ module GitStack
           write("--unset #{Git.sh(key)}")
         end
 
-        def unset_all(key)
-          write("--unset-all #{Git.sh(key)}")
+        # Take `value` from the values of `key`.
+        def unset_value(key, value)
+          write("--fixed-value --unset-all #{Git.sh(key)} #{Git.sh(value)}")
+        end
+
+        # Put `value` where all the values of `key` are, in one write.
+        def replace_all(key, value)
+          write("--replace-all #{Git.sh(key)} #{Git.sh(value)}")
         end
 
         private

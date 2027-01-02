@@ -33,8 +33,10 @@ module GitStack
 
         # Only live names are carried over, or a dead one would look confirmed in the
         # summary. Appended, so the primary trunk stays first.
-        planted = Stack::Trunks.live(trunks) + @names
-        Stack::Trunks.save(planted)
+        live = Stack::Trunks.live(trunks)
+        Stack::Trunks.register(@names)
+        Stack::Trunks.unregister(trunks.reject { live.include?(it) })
+        planted = live + @names
         info "planted #{green(@names.join(", "))}; trunk(s): #{planted.join(", ")}"
         nil
       end

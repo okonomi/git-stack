@@ -58,7 +58,8 @@ class GitStack::Git::Config
   def self.add_value: (String, String) -> nil
   def self.replace_value: (String, String, String) -> nil
   def self.unset: (String) -> nil
-  def self.unset_all: (String) -> nil
+  def self.unset_value: (String, String) -> nil
+  def self.replace_all: (String, String) -> nil
   private def self.write: (String) -> nil
   private def self.locked_out?: (String) -> bool
   private def self.give_up!: () -> void
@@ -336,7 +337,8 @@ class GitStack::Stack::Settings
   def self.add_value: (String, String) -> nil
   def self.replace_value: (String, String, String) -> nil
   def self.unset: (String) -> nil
-  def self.unset_all: (String) -> nil
+  def self.unset_value: (String, String) -> nil
+  def self.replace_all: (String, String) -> nil
   def self.forget: () -> nil
   private def self.snapshot: () -> GitStack::Git::ConfigSnapshot
 end
@@ -349,7 +351,9 @@ class GitStack::Stack::Trunks
   def containing: (String?) -> String?
   def self.load: () -> GitStack::Stack::Trunks
   def self.configured: () -> Array[String]
-  def self.save: (Array[String]?) -> Array[String]
+  def self.register: (Array[String]?) -> nil
+  def self.unregister: (Array[String]) -> nil
+  def self.replace: (Array[String]?) -> nil
   def self.detect_or_empty: () -> String
   def self.live: (Array[String]) -> Array[String]
   def self.summary: () -> String
@@ -373,9 +377,9 @@ end
 class GitStack::Stack::Anchors
   def self.configured: () -> Array[String]
   def self.registered?: (String?) -> bool
-  def self.save: (Array[String]) -> Array[String]
+  def self.register: (Array[String]) -> nil
+  def self.unregister: (Array[String]?) -> nil
   def self.summary: () -> String
-  def self.release: (String) -> nil
   def self.settle_vanished!: () -> nil
   def self.refuse_parent!: (String?) -> nil
   def self.refuse_trunk!: (String) -> nil

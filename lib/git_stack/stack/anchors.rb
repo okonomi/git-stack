@@ -15,24 +15,25 @@ module GitStack
 
         def registered?(branch) = configured.include?(branch)
 
-        def save(anchors)
-          Settings.unset_all("stack.anchor")
-          anchors.each do |anchor|
-            Settings.add_value("stack.anchor", anchor)
+        def register(names)
+          names.each { Settings.add_value("stack.anchor", it) }
+          nil
+        end
+
+        # Their stacks stay, as ordinary stacks on the trunk. They are released first:
+        # once `names` are off the list, nothing would do it after an interruption.
+        def unregister(names)
+          names.each do |name|
+            Members.new(AnchorMemberships.load.branches_on(name)).record_anchor("")
+            Settings.unset_value("stack.anchor", name)
           end
+          nil
         end
 
         # The anchors in words, for a command that lists them.
         def summary
           anchors = configured
           anchors.empty? ? "no anchor registered; run '#{PROG} anchor <branch>'" : "anchor(s): #{anchors.join(", ")}"
-        end
-
-        # For when `anchor` stops being one. Its stacks stay, as ordinary stacks on the
-        # trunk.
-        def release(anchor)
-          Members.new(AnchorMemberships.load.branches_on(anchor)).record_anchor("")
-          nil
         end
 
         # Checked on every command: a worktree tool deletes the anchor without telling
@@ -48,11 +49,8 @@ module GitStack
           deleted = anchors.reject do |anchor|
             live.include?(anchor) || follow!(anchor, renames.new_name_of(anchor))
           end
-          return if deleted.empty?
-
-          save(configured.reject { deleted.include?(it) })
+          unregister(deleted)
           deleted.each do |gone|
-            release(gone)
             Output.info "anchor '#{gone}' no longer exists; unregistered it (its stacks stay on the trunk)"
           end
           nil
@@ -84,7 +82,7 @@ module GitStack
         # Make `now` the anchor that `old` was. False if it cannot be that one.
         #
         # The list comes last: as long as it has the old name, the next command finishes
-        # what an interrupted one left. `save` would empty it first.
+        # what an interrupted one left.
         def follow!(old, now)
           return false unless moved_to?(now)
 
