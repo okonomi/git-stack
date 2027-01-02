@@ -13,7 +13,7 @@ module GitStack
       def initialize(topology, trunk_refs)
         @topology = topology
         @trunk_refs = trunk_refs
-        @ab = scan_ahead_behind
+        @distances = measure
       end
 
       # The upstream `trunk`'s children restack onto, or "" for the local branch.
@@ -22,19 +22,19 @@ module GitStack
       # The full ref `trunk`'s children restack onto.
       def ref_of(trunk) = @trunk_refs.ref_of(trunk)
 
-      # [behind, ahead] of `branch` relative to its parent.
-      def ahead_behind_of(branch) = Git::AheadBehind.within(@ab, parent_ref_of(branch), branch)
+      # How far `branch` is from its parent.
+      def distance_of(branch) = @distances.between(parent_ref_of(branch), branch)
 
       private
 
       def parent_ref_of(branch) = @trunk_refs.ref_of(@topology.parent_of(branch))
 
-      def scan_ahead_behind
+      def measure
         refs = parent_refs
-        Git::AheadBehind.batch(refs.keys, refs)
+        Git::Distances.load(refs.keys, refs)
       end
 
-      # branch -> its parent's ref. Apart from `scan_ahead_behind` because a `{}` filled
+      # branch -> its parent's ref. Apart from `measure` because a `{}` filled
       # and passed on in one body widens to untyped under Spinel.
       def parent_refs
         refs = {}

@@ -128,12 +128,12 @@ module GitStack
       # a stack created on it next starts from there. Only a warning when it cannot:
       # commits on an anchor are the user's to keep.
       def follow_anchor(anchor, ref)
-        behind, ahead = Git::AheadBehind.of(ref, anchor)
-        return if behind == 0
+        distance = Git::Distance.between(ref, anchor)
+        return if distance.behind == 0
 
         target = Git::Branches.label(ref)
-        if ahead > 0
-          info "warning: leaving anchor '#{anchor}' where it is: it has #{ahead} commit(s) of its own, so it cannot fast-forward to '#{target}'"
+        if distance.ahead > 0
+          info "warning: leaving anchor '#{anchor}' where it is: it has #{distance.ahead} commit(s) of its own, so it cannot fast-forward to '#{target}'"
           return
         end
 

@@ -36,9 +36,9 @@ module GitStack
         def contains?(row) = Rows.field(row, 3).end_with?(" 0")
 
         def ask_apart(branch, onto, base)
-          behind, ahead = AheadBehind.of(onto, branch)
+          distance = Distance.between(onto, branch)
           known = !base.empty? && !Commits.sha_of("#{base}^{commit}").empty?
-          new(behind, ahead, Commits.sha_of(onto),
+          new(distance.behind, distance.ahead, Commits.sha_of(onto),
               in_branch: known && Commits.ancestor?(base, Branches.ref(branch)),
               in_onto: known && Commits.ancestor?(base, onto))
         end
