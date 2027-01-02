@@ -31,8 +31,15 @@ module GitStack
         nil
       end
 
+      private
+
       def info(msg)
         Output.info(msg)
+        nil
+      end
+
+      def warning(msg)
+        Output.warning(msg)
         nil
       end
 
@@ -46,8 +53,6 @@ module GitStack
       def cyan(text) = Color.cyan(text)
       def yellow(text) = Color.yellow(text)
       def dim(text) = Color.dim(text)
-
-      private
 
       # As `help` lists it, whichever alias was typed.
       def name = self.class.name.split("::").last.downcase

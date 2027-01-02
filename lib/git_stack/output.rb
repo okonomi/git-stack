@@ -18,6 +18,11 @@ module GitStack
         warn msg
       end
 
+      # Not named `warn`, which is what prints here.
+      def warning(msg)
+        info "warning: #{msg}"
+      end
+
       def die(msg)
         warn "#{Color.red("error:")} #{msg}"
         exit 1

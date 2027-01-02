@@ -60,7 +60,7 @@ module GitStack
           why = Stack::Push.run(name, remotes[i])
           next if why.empty?
 
-          info "warning: not pushing '#{name}': #{why}"
+          warning "not pushing '#{name}': #{why}"
           failed << name
         end
         return if failed.empty?

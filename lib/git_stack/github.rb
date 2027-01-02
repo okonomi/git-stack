@@ -62,8 +62,8 @@ module GitStack
           return
         end
 
-        Output.info "warning: GitHub stack ##{stack} holds #{pr_list(have)}, but this stack is #{pr_list(numbers)}; " \
-                    "leaving it as it is -- fix it on github.com, or run '#{PROG} mode local'"
+        Output.warning "GitHub stack ##{stack} holds #{pr_list(have)}, but this stack is #{pr_list(numbers)}; " \
+                       "leaving it as it is -- fix it on github.com, or run '#{PROG} mode local'"
         nil
       end
 

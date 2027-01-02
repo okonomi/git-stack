@@ -16,6 +16,7 @@ end
 class GitStack::Output
   def self.debug: (String) -> nil
   def self.info: (String?) -> nil
+  def self.warning: (String) -> nil
   def self.die: (String) -> void
 end
 
@@ -557,13 +558,14 @@ class GitStack::Commands::Command
   def accepts?: (String) -> bool
   def needs_repo?: () -> bool
   def check_and_run: () -> nil
-  def info: (String?) -> nil
-  def die: (String) -> nil
-  def bold: (String?) -> String?
-  def green: (String) -> String?
-  def cyan: (String?) -> String?
-  def yellow: (String) -> String?
-  def dim: (String) -> String?
+  private def info: (String?) -> nil
+  private def warning: (String) -> nil
+  private def die: (String) -> nil
+  private def bold: (String?) -> String?
+  private def green: (String) -> String?
+  private def cyan: (String?) -> String?
+  private def yellow: (String) -> String?
+  private def dim: (String) -> String?
   private def name: () -> String
   private def check_args!: () -> nil
 end
