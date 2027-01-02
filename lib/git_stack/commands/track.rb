@@ -13,7 +13,8 @@ module GitStack
       def run
         branch = Git::Head.branch
         trunks = Stack::Trunks.load
-        die("cannot track trunk '#{branch}'") if trunks.member?(branch)
+        raise Error, "cannot track trunk '#{branch}'" if trunks.member?(branch)
+
         Stack::Anchors.refuse_child!(branch, "track")
         # The trunk its history rests on, not just the primary.
         parent = @named_parent.empty? ? trunks.containing(branch) : @named_parent
@@ -36,8 +37,7 @@ module GitStack
         parent = topology.parent_of(branch)
         return if parent == trunk || !topology.branch?(parent)
 
-        die("'#{branch}' is already stacked on '#{parent}'; to move it, run '#{PROG} parent <branch>'")
-        nil
+        raise Error, "'#{branch}' is already stacked on '#{parent}'; to move it, run '#{PROG} parent <branch>'"
       end
     end
   end

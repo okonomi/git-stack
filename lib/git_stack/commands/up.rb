@@ -32,15 +32,16 @@ module GitStack
 
       def step_up_to_named
         children = @anchored ? anchor_roots : named_children
-        die("no branch stacked on top of '#{@branch}'") if children.empty?
-        die("'#{@want}' is not stacked directly on '#{@branch}'") unless children.include?(@want)
+        raise Error, "no branch stacked on top of '#{@branch}'" if children.empty?
+        raise Error, "'#{@want}' is not stacked directly on '#{@branch}'" unless children.include?(@want)
+
         Git::Head.checkout!(@want)
         nil
       end
 
       def step_up
         children = @anchored ? anchor_roots : menu_children
-        die("no branch stacked on top of '#{@branch}'") if children.empty?
+        raise Error, "no branch stacked on top of '#{@branch}'" if children.empty?
 
         if children.length == 1
           Git::Head.checkout!(children.first)

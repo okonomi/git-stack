@@ -37,12 +37,14 @@ module GitStack
         trunks = Stack::Trunks.load
         topology = Stack::Repository.load_topology(trunks)
         @names.each do |name|
-          die("branch '#{name}' does not exist") unless refs.include?(name)
-          die("trunk '#{name}' cannot be an anchor") if trunks.member?(name)
-          die("'#{name}' is already an anchor") if anchors.include?(name)
+          raise Error, "branch '#{name}' does not exist" unless refs.include?(name)
+          raise Error, "trunk '#{name}' cannot be an anchor" if trunks.member?(name)
+          raise Error, "'#{name}' is already an anchor" if anchors.include?(name)
+
           refuse_adoption!(name, standby_parent(name, topology), trunks)
         end
-        die("duplicate anchor in '#{@names.join(" ")}'") if @names.uniq.length != @names.length
+        raise Error, "duplicate anchor in '#{@names.join(" ")}'" if @names.uniq.length != @names.length
+
         trunks
       end
 
@@ -60,7 +62,7 @@ module GitStack
       def refuse_adoption!(name, parent, trunks)
         return if parent.empty?
 
-        die("'#{name}' is stacked on '#{parent}', not on a trunk; run '#{PROG} untrack' on it first") unless trunks.member?(parent)
+        raise Error, "'#{name}' is stacked on '#{parent}', not on a trunk; run '#{PROG} untrack' on it first" unless trunks.member?(parent)
 
         # Against the upstream too, whether or not restacks use it: a standby branch is
         # often moved to the remote's trunk while the local one lags behind.
@@ -70,9 +72,8 @@ module GitStack
         own = Git::Commits.count_beyond(Git::Branches.ref(name), known)
         return if own == 0
 
-        die("'#{name}' has #{own} commit(s) that '#{parent}' does not, so it cannot be an anchor; " \
-            "update '#{parent}' if it is behind, or move them to a branch of their own")
-        nil
+        raise Error, "'#{name}' has #{own} commit(s) that '#{parent}' does not, so it cannot be an anchor; " \
+                     "update '#{parent}' if it is behind, or move them to a branch of their own"
       end
 
       # Turn `anchor`, a branch stacks were grown on before it was registered, from

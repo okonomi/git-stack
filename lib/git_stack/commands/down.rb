@@ -12,9 +12,10 @@ module GitStack
         # another worktree.
         parent = anchor_or(parent, branch) if parent != branch && on_trunk
         # Every trunk, and a branch hand-configured as its own parent.
-        die("already at the bottom of the stack") if parent == branch
+        raise Error, "already at the bottom of the stack" if parent == branch
         # A trunk or an anchor was seen to exist when the command started.
-        die("parent branch '#{parent}' no longer exists") unless on_trunk || Git::Branches.exist?(parent)
+        raise Error, "parent branch '#{parent}' no longer exists" unless on_trunk || Git::Branches.exist?(parent)
+
         # An untracked parent has no row in `tree`; say so before moving HEAD there
         # (#85).
         note = Stack::ParentNote.look_up(branch, trunks)

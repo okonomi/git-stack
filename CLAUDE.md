@@ -26,7 +26,7 @@ spinel --emit-rbs bin/git-stack.rb --output=/tmp/emitted.rbs && diff -u test/git
 - What git or gh answers leaves `git/` and `Github` as a name, a number, or an object that holds what was read and asks nothing more, such as `Git::Distance`. For many at once, a class like `Git::Distances` reads them together and hands out one at a time. Do not add a method that asks git to such an object: it would cost a process per branch, and hide when the value is from. Whatever reads or writes a stack's settings goes in `stack/`.
 - `Stack::Settings` reads git config once and remembers it, for the classes in `stack/` that answer for the settings. Write config through it, and add a new key to `KEYS`, or it reads as unset.
 - A stack's anchor and mode are recorded on each of its branches, which have to agree. Write them to a whole stack through `Stack::Members`, which is also the place for a new setting of that kind, and put a branch on a parent the user named through `Stack::Placement`, which has to carry it over.
-- To stop with an error, `raise Error` with the message, or call `die` in a command. Only `Cli` prints it and exits.
+- To stop with an error, `raise Error` with the message. Only `Cli` prints it and exits.
 - A command prints what came of it, and what it was asked for. Outside `commands/`, print only progress and warnings that have to appear as they happen.
 - A command declares its own arguments: `max_operands`, `accepts?`, `needs_repo?`.
 - Class methods go in one `class << self`.

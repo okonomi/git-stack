@@ -14,13 +14,13 @@ module GitStack
       def run
         branch = Git::Head.branch
         topology = Stack::Repository.load_topology(Stack::Trunks.load)
-        die("'#{branch}' is not in a stack; check out a branch of a stack to see or set its mode") unless topology.tracked?(branch)
+        raise Error, "'#{branch}' is not in a stack; check out a branch of a stack to see or set its mode" unless topology.tracked?(branch)
 
         if @want.empty?
           puts Stack::Branch.new(branch).sync_mode
           return
         end
-        die("mode must be local or github, not '#{@want}'") unless Stack::Branch::SYNC_MODES.include?(@want)
+        raise Error, "mode must be local or github, not '#{@want}'" unless Stack::Branch::SYNC_MODES.include?(@want)
 
         change!(branch, topology)
         nil
@@ -56,10 +56,12 @@ module GitStack
       def refuse_github!(root, members, topology)
         fork = members.find { |name| topology.children_of(name).length > 1 }
         unless fork.nil?
-          die("'#{fork}' has #{topology.children_of(fork).join(", ")} on it; a github stack must be linear")
+          raise Error, "'#{fork}' has #{topology.children_of(fork).join(", ")} on it; a github stack must be linear"
         end
+
         topology.refuse_github_base!(root)
-        die("no remote to push '#{root}' to; add one with 'git remote add <name> <url>'") if Stack::Push.remote_for(root).empty?
+        raise Error, "no remote to push '#{root}' to; add one with 'git remote add <name> <url>'" if Stack::Push.remote_for(root).empty?
+
         Github.require_cli!
         nil
       end

@@ -23,13 +23,13 @@ module GitStack
         @original = Git::Head.branch_or_empty
         @branch = @operand.empty? ? Git::Head.require_branch(@original) : @operand
         trunks = Stack::Trunks.load
-        die("cannot drop trunk '#{@branch}'") if trunks.member?(@branch)
+        raise Error, "cannot drop trunk '#{@branch}'" if trunks.member?(@branch)
         if Stack::Anchors.configured.include?(@branch)
-          die("cannot drop anchor '#{@branch}'; '#{PROG} unanchor #{@branch}' unregisters it")
+          raise Error, "cannot drop anchor '#{@branch}'; '#{PROG} unanchor #{@branch}' unregisters it"
         end
 
         topology = Stack::Repository.load_topology(trunks)
-        die("branch '#{@branch}' does not exist") unless topology.branch?(@branch)
+        raise Error, "branch '#{@branch}' does not exist" unless topology.branch?(@branch)
 
         moved = topology.children_of(@branch)
         parent = new_parent(topology, moved)
@@ -96,7 +96,8 @@ module GitStack
         # The checked-out branch cannot be deleted.
         Git::Head.move_to(parent) if Git::Head.branch_or_empty == @branch
         err = Stack::Branch.new(@branch).delete_ref
-        die("dropped '#{@branch}' but failed to delete its ref. #{Git.says(err)}") unless err.empty?
+        raise Error, "dropped '#{@branch}' but failed to delete its ref. #{Git.says(err)}" unless err.empty?
+
         info "deleted branch #{green(@branch)}"
         nil
       end

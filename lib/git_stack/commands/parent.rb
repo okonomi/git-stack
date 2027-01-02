@@ -32,7 +32,8 @@ module GitStack
       end
 
       def change!(branch, trunks)
-        die("cannot set parent of trunk '#{branch}'") if trunks.member?(branch)
+        raise Error, "cannot set parent of trunk '#{branch}'" if trunks.member?(branch)
+
         Stack::Anchors.refuse_child!(branch, "set parent of")
         Stack::Anchors.refuse_parent!(@new_parent)
         placement = Stack::Placement.new(branch, @new_parent, Stack::Repository.load_topology(trunks))

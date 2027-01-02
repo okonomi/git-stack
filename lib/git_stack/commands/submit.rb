@@ -13,10 +13,11 @@ module GitStack
         branch = Git::Head.branch
         trunks = Stack::Trunks.load
         if trunks.member?(branch) || Stack::Anchors.configured.include?(branch)
-          die("'#{branch}' is not in a stack; check out a branch of the stack to submit")
+          raise Error, "'#{branch}' is not in a stack; check out a branch of the stack to submit"
         end
+
         @topology = Stack::Repository.load_topology(trunks)
-        die("'#{branch}' is not in a stack; check out a branch of the stack to submit") unless @topology.tracked?(branch)
+        raise Error, "'#{branch}' is not in a stack; check out a branch of the stack to submit" unless @topology.tracked?(branch)
 
         root = @topology.stack_root(branch)
         branches = @topology.order_branches(root).select { @topology.branch?(it) }
@@ -39,7 +40,7 @@ module GitStack
       def remotes_of(branches)
         remotes = Stack::Push.remotes_for(branches)
         branches.each_with_index do |name, i|
-          die("no remote to push '#{name}' to; add one with 'git remote add <name> <url>'") if remotes[i].empty?
+          raise Error, "no remote to push '#{name}' to; add one with 'git remote add <name> <url>'" if remotes[i].empty?
         end
         remotes
       end
@@ -50,7 +51,8 @@ module GitStack
         Github.require_cli!
         @topology.refuse_github_base!(branches.first)
         empty = branches.find { |name| Git::Commits.count_beyond(Git::Branches.ref(name), [parent_ref(name)]) == 0 }
-        die("'#{empty}' has no commits of its own; GitHub cannot open a pull request for it") unless empty.nil?
+        raise Error, "'#{empty}' has no commits of its own; GitHub cannot open a pull request for it" unless empty.nil?
+
         nil
       end
 
@@ -63,9 +65,8 @@ module GitStack
         end
         return if failed.empty?
 
-        die("submit failed for #{failed.length} branch(es): #{failed.join(", ")}\n" \
-            "Deal with the branches warned about above, then re-run '#{PROG} submit'.")
-        nil
+        raise Error, "submit failed for #{failed.length} branch(es): #{failed.join(", ")}\n" \
+                     "Deal with the branches warned about above, then re-run '#{PROG} submit'."
       end
 
       def tell_pushed(push, branch, remote)
