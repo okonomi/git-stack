@@ -17,8 +17,7 @@ module GitStack
           # `--porcelain`, not `--quiet`, which also drops the status line that tells an
           # up-to-date ref ("=") from a pushed one.
           args = "--porcelain#{upstream} #{lease} #{Git.sh(remote)} #{Git.sh("#{dst}:#{dst}")}"
-          Output.debug("git push #{args}")
-          out = `LC_ALL=C git push #{args} 2>&1`
+          out = `LC_ALL=C #{Git.command("push #{args}")} 2>&1`
           pushed = $? == 0
           new(pushed, Rows.unpack(out), dst)
         end
