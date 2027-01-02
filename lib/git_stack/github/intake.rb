@@ -110,17 +110,17 @@ module GitStack
 
       # Returns "" or why it could not.
       def move_ref!(branch, sha, old)
-        wt = @workspace.path_of(branch)
-        if wt.empty?
+        worktree = @workspace.worktree_of(branch)
+        unless worktree.found?
           return "" if Git::Branches.move(branch, sha, old).empty?
 
           return "its ref moved while this ran"
         end
-        busy = Git::Worktrees.busy_reason(wt)
-        return "its worktree '#{wt}' #{busy}" unless busy.empty?
+        busy = worktree.busy_reason
+        return "its worktree '#{worktree.path}' #{busy}" unless busy.empty?
 
-        err = Git::Worktrees.reset(wt, sha)
-        err.empty? ? "" : "resetting it in '#{wt}' failed. #{Git.says(err)}"
+        err = worktree.reset(sha)
+        err.empty? ? "" : "resetting it in '#{worktree.path}' failed. #{Git.says(err)}"
       end
 
       # Re-record the base and the pushed SHA on the remote tip, or the next restack

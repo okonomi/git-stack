@@ -83,7 +83,7 @@ module GitStack
       #
       # `new_parent` is the parent `drop` is about to give the roots, or "".
       def refuse_uncommitted!(roots, new_parent)
-        return unless Git::Worktrees.uncommitted?
+        return unless Git::Worktree.new("").uncommitted?
 
         roots.each do |root|
           # A Hash, not a Set, as in `restack`.
@@ -96,7 +96,7 @@ module GitStack
             next unless moving.key?(parent) || behind?(branch, parent)
 
             moving[branch] = true
-            next unless @worktrees.holder_of(branch).empty?
+            next if @worktrees.holder_of(branch).found?
 
             Output.die("this worktree has uncommitted changes, and '#{@verb}' would rebase '#{branch}' in it.\n" \
                        "Commit or stash them, then re-run '#{PROG} #{@verb}'. No branch has been rebased.")
@@ -147,37 +147,37 @@ module GitStack
         check = Git::RebaseCheck.load(branch, ref, base)
         return check.tip if check.behind == 0
 
-        wt = @worktrees.holder_of(branch)
-        busy = wt.empty? ? "" : Git::Worktrees.busy_reason(wt)
+        worktree = @worktrees.holder_of(branch)
+        busy = worktree.found? ? worktree.busy_reason : ""
         unless busy.empty?
-          Output.info "warning: skipping '#{branch}': its worktree '#{wt}' #{busy}"
+          Output.info "warning: skipping '#{branch}': its worktree '#{worktree.path}' #{busy}"
           return ""
         end
 
         if check.ahead == 0
           # No commits of its own: fast-forward, since `--onto` would re-apply the
           # parent's work and conflict.
-          fast_forward!(branch, ref, wt)
+          fast_forward!(branch, ref, worktree)
         else
-          replay_onto!(branch, ref, wt, base, check)
+          replay_onto!(branch, ref, worktree, base, check)
         end
         check.tip
       end
 
-      # `onto` is the parent's full ref, `wt` the other worktree holding `branch`, or "",
+      # `onto` is the parent's full ref, `worktree` what `Git::Worktrees` has for `branch`,
       # and `recorded` its stack base, which `check` was asked about.
-      def replay_onto!(branch, onto, wt, recorded, check)
+      def replay_onto!(branch, onto, worktree, recorded, check)
         parent = Git::Branches.label(onto)
-        Output.info "restacking #{Color.cyan(branch)} onto #{Color.cyan(parent)}#{Git::Worktrees.suffix(wt)}"
+        Output.info "restacking #{Color.cyan(branch)} onto #{Color.cyan(parent)}#{worktree.suffix}"
         base = resolve_stack_base(branch, onto, recorded, check)
-        rebase = Git::Rebase.new(branch, wt)
+        rebase = Git::Rebase.new(branch, worktree)
         # Maintenance once is enough for a whole stack.
         err = rebase.replay(onto, base, maintain: !@maintained)
         @maintained = true
         return if err.empty?
 
         conflicted = rebase.conflicted?
-        if conflicted && wt.empty?
+        if conflicted && !worktree.found?
           # Left stopped: the graph is worked out afresh on every run, so once the user
           # continues the rebase, the same command picks up from there.
           back = @home.empty? || @home == branch ? "" : "git checkout #{@home} && "
@@ -192,14 +192,14 @@ module GitStack
         # The walk, and the abort, leave HEAD on a branch the user did not ask for.
         Git::Head.move_to(@home) unless @home.empty?
         unless conflicted
-          Output.die("could not rebase '#{branch}' onto '#{parent}'#{Git::Worktrees.suffix(wt)}; it is where it was. #{Git.says(err)}\n" \
+          Output.die("could not rebase '#{branch}' onto '#{parent}'#{worktree.suffix}; it is where it was. #{Git.says(err)}\n" \
                      "Deal with that, then re-run '#{PROG} #{@verb}'.")
         end
         # Not left stopped in another worktree: whoever works there did not ask for it.
         recover = base.empty? ? "git rebase #{parent}" : "git rebase --onto #{parent} #{base}"
-        Output.die("conflict while rebasing '#{branch}' onto '#{parent}'#{Git::Worktrees.suffix(wt)}.\n" \
+        Output.die("conflict while rebasing '#{branch}' onto '#{parent}'#{worktree.suffix}.\n" \
                    "Resolve it manually with:\n" \
-                   "    cd #{Git.sh(wt)} && #{recover}\n" \
+                   "    cd #{Git.sh(worktree.path)} && #{recover}\n" \
                    "then re-run '#{PROG} #{@verb}'.")
         nil
       end
@@ -227,12 +227,12 @@ module GitStack
       end
 
       # Move `branch`, which has no commits of its own, up to `parent`'s tip.
-      def fast_forward!(branch, onto, wt)
+      def fast_forward!(branch, onto, worktree)
         parent = Git::Branches.label(onto)
-        Output.info "fast-forwarding #{Color.cyan(branch)} to #{Color.cyan(parent)}#{Git::Worktrees.suffix(wt)}"
-        err = wt.empty? ? Git::Head.move_to(branch) : ""
-        err = Git::Worktrees.fast_forward(wt, onto) if err.empty?
-        Output.die("failed to fast-forward '#{branch}' to '#{parent}'#{Git::Worktrees.suffix(wt)}. #{Git.says(err)}") unless err.empty?
+        Output.info "fast-forwarding #{Color.cyan(branch)} to #{Color.cyan(parent)}#{worktree.suffix}"
+        err = worktree.found? ? "" : Git::Head.move_to(branch)
+        err = worktree.fast_forward(onto) if err.empty?
+        Output.die("failed to fast-forward '#{branch}' to '#{parent}'#{worktree.suffix}. #{Git.says(err)}") unless err.empty?
         nil
       end
     end

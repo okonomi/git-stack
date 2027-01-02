@@ -69,9 +69,9 @@ module GitStack
 
       def prune!(homes)
         homes.each_key do |branch|
-          wt = @workspace.worktrees.holder_of(branch)
-          unless wt.empty?
-            info "warning: kept '#{branch}': worktree '#{wt}' has it checked out"
+          worktree = @workspace.worktrees.holder_of(branch)
+          if worktree.found?
+            info "warning: kept '#{branch}': worktree '#{worktree.path}' has it checked out"
             next
           end
           err = Git::Head.branch_or_empty == branch ? Git::Head.move_to(homes[branch] || "") : ""
@@ -137,20 +137,20 @@ module GitStack
           return
         end
 
-        wt = @workspace.path_of(anchor)
-        if wt.empty?
+        worktree = @workspace.worktree_of(anchor)
+        if worktree.found?
+          busy = worktree.busy_reason
+          unless busy.empty?
+            info "warning: leaving anchor '#{anchor}' where it is: its worktree '#{worktree.path}' #{busy}"
+            return
+          end
+          shown = anchor == @workspace.home ? "" : worktree.suffix
+          info "fast-forwarding anchor #{cyan(anchor)} to #{cyan(target)}#{shown}"
+          err = worktree.fast_forward(ref)
+        else
           info "fast-forwarding anchor #{cyan(anchor)} to #{cyan(target)}"
           old = Git::Commits.sha_of(Git::Branches.ref(anchor))
           err = Git::Branches.move(anchor, Git::Commits.sha_of(ref), old)
-        else
-          busy = Git::Worktrees.busy_reason(wt)
-          unless busy.empty?
-            info "warning: leaving anchor '#{anchor}' where it is: its worktree '#{wt}' #{busy}"
-            return
-          end
-          shown = anchor == @workspace.home ? "" : Git::Worktrees.suffix(wt)
-          info "fast-forwarding anchor #{cyan(anchor)} to #{cyan(target)}#{shown}"
-          err = Git::Worktrees.fast_forward(wt, ref)
         end
         info "warning: failed to fast-forward anchor '#{anchor}' to '#{target}'. #{Git.says(err)}" unless err.empty?
         nil
