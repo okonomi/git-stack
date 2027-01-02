@@ -211,6 +211,43 @@ done.
 [exit 0]
 feat-a base == merge-base: yes
 
+### sync keeps a base that GitHub's rewrite of the parent left behind
+$ git stack sync
+fetching origin
+syncing stack rooted at feat-a
+'feat-a': took in origin/feat-a as GitHub left it
+done.
+[exit 0]
+$ git stack restack
+restacking stack rooted at feat-a
+restacking feat-b onto feat-a
+done.
+[exit 0]
+feat-b's own commits: b1
+
+### sync between GitHub's merge and its rebase keeps the merged commits out
+$ git stack sync
+fetching origin
+syncing stack rooted at feat-a
+'feat-a': #1 merged; dropped it from the stack (the branch is kept; 'git branch -D feat-a' removes it)
+done.
+[exit 0]
+$ git stack restack
+restacking stack rooted at feat-b
+restacking feat-b onto origin/main
+done.
+[exit 0]
+feat-b's own commits: b1
+
+### sync records the trunk commit GitHub merged into a branch as its base
+$ git stack sync
+fetching origin
+syncing stack rooted at feat-a
+'feat-a': took in origin/feat-a as GitHub left it
+done.
+[exit 0]
+feat-a base: m2
+
 ### sync gives a github stack whose parent is gone to the trunk
 $ git stack sync
 fetching origin

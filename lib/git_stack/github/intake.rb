@@ -128,10 +128,23 @@ module GitStack
       def record_tip(branch, parent, tip)
         recorded = Stack::Branch.new(branch)
         recorded.set_pushed(tip)
-        ref = @trunk_refs.ref_of(parent)
-        base = Git::Commits.ancestor?(ref, tip) ? Git::Commits.sha_of(ref) : Git::Commits.merge_base(ref, tip)
-        recorded.set_base(base)
+        recorded.set_base(base_under(tip, @trunk_refs.ref_of(parent), recorded.base))
         nil
+      end
+
+      # Where the commits of the branch at `tip` begin, `recorded` being its base so far.
+      #
+      # Not always the merge-base when `ref`, the parent's, is not below `tip`: a parent
+      # that GitHub rewrote or squashed left its old commits there, and the recorded base
+      # is above them.
+      def base_under(tip, ref, recorded)
+        return Git::Commits.sha_of(ref) if Git::Commits.ancestor?(ref, tip)
+
+        fork = Git::Commits.merge_base(ref, tip)
+        return fork if recorded.empty? || !Git::Commits.ancestor?(recorded, tip)
+
+        # Below the fork once GitHub merged the trunk into the branch.
+        Git::Commits.ancestor?(recorded, fork) ? fork : recorded
       end
     end
   end
