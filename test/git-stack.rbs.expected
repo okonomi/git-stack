@@ -21,7 +21,7 @@ end
 
 class GitStack::Rows
   def self.head: (String) -> String?
-  def self.tail: (String?) -> String?
+  def self.tail: (String) -> String?
   def self.unpack: (String?) -> Array[String]
   def self.field: (String, Integer) -> String
 end
@@ -100,7 +100,6 @@ class GitStack::Git::Branches
   def self.force_delete: (String?) -> String
   def self.move: (String, String, String) -> String
   def self.tips: (Array[String?]) -> Hash[String, String]
-  def self.upstream_rows: (Array[String]) -> Array[String]
   def self.upstream_gone: () -> Array[String]
   def self.label: (String) -> String
   private def self.names: () -> Array[String]
@@ -109,6 +108,15 @@ end
 class GitStack::Git::Remotes
   def self.names: () -> Array[String]
   def self.default_branch: () -> String
+end
+
+class GitStack::Git::Upstreams
+  @rows: Array[String]
+  def initialize: (Array[String]) -> void
+  def branches: () -> Array[String]
+  def ref_of: (String) -> String
+  def remotes: () -> Array[String]
+  def self.load: (Array[String]) -> GitStack::Git::Upstreams
 end
 
 class GitStack::Git::Fetches
@@ -232,18 +240,28 @@ end
 class GitStack::Github
   def self.api: (String) -> String
   def self.owner: () -> String
-  def self.open_pr: (String, String) -> String
-  def self.pr!: (String, String, String, String) -> String?
+  def self.open_pr: (String, String) -> GitStack::Github::PullRequest
+  def self.pr!: (String, String, String, String) -> String
   def self.stack!: (Array[String]) -> nil
-  def self.last_pr: (String, String) -> String
+  def self.merged_pr: (String, String) -> String
   def self.register!: (GitStack::Stack::Topology, Array[String]) -> nil
+  def self.merge!: (String, String) -> String
   def self.require_cli!: () -> nil
-  private def self.retarget!: (String?, String?, String) -> nil
+  private def self.retarget!: (String, String?, String) -> nil
   private def self.pr_fill_title: (String, Array[String]) -> String?
   private def self.pr_fill_body: (String, Array[String]) -> String
   private def self.pr_list: (Array[String]) -> String
   private def self.command: () -> String
   private def self.available?: () -> bool
+end
+
+class GitStack::Github::PullRequest
+  @number: String
+  @base: String
+  attr_reader number: String
+  attr_reader base: String
+  def initialize: (String, String) -> void
+  def missing?: () -> bool
 end
 
 class GitStack::Github::Intake
@@ -262,7 +280,7 @@ class GitStack::Github::Intake
   private def take_in_branch!: (String) -> nil
   private def parent_now: (String) -> String?
   private def skip!: (String, String) -> nil
-  private def leave_stack!: (String, String?, String?) -> nil
+  private def leave_stack!: (String, String?, String) -> nil
   private def follow_remote!: (String, String) -> String
   private def move_ref!: (String, String, String) -> String
   private def record_tip: (String, String?, String) -> nil
@@ -309,12 +327,11 @@ class GitStack::Stack::TrunkRefs
   def upstream_of: (String?) -> String
   def ref_of: (String?) -> String
   def self.load: (GitStack::Stack::Trunks) -> GitStack::Stack::TrunkRefs
-  def self.from_rows: (Array[String]) -> GitStack::Stack::TrunkRefs
+  def self.from_upstreams: (GitStack::Git::Upstreams) -> GitStack::Stack::TrunkRefs
   def self.upstream_enabled?: () -> bool
-  def self.rows: (Array[String]) -> Array[String]
+  def self.upstreams: (Array[String]) -> GitStack::Git::Upstreams
   def self.follow_upstream: () -> nil
-  def self.remotes: (Array[String]) -> Array[String]
-  private def self.present_upstreams: (Array[String]) -> Hash[String, String]
+  private def self.fetched_refs: (GitStack::Git::Upstreams) -> Hash[String, String]
 end
 
 class GitStack::Stack::Anchors
@@ -723,7 +740,6 @@ class GitStack::Commands::Merge < GitStack::Commands::Command
   def run: () -> nil
   private def github_path_to: (String) -> Array[String]?
   private def refuse_unpushed!: (Array[String]?) -> nil
-  private def ask_to_merge!: (String?, String) -> String
 end
 
 class GitStack::Commands::Version < GitStack::Commands::Command
