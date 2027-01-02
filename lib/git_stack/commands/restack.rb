@@ -31,7 +31,7 @@ module GitStack
       private
 
       def roots_for(branch, topology)
-        if Stack::Anchors.configured.include?(branch)
+        if Stack::Anchors.registered?(branch)
           roots = Stack::AnchorMemberships.load.stacks_on(branch, topology)
           raise Error, "no stack on anchor '#{branch}' to restack" if roots.empty?
 

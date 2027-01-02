@@ -12,7 +12,7 @@ module GitStack
       def run
         branch = Git::Head.branch
         trunks = Stack::Trunks.load
-        if trunks.member?(branch) || Stack::Anchors.configured.include?(branch)
+        if trunks.member?(branch) || Stack::Anchors.registered?(branch)
           raise Error, "'#{branch}' is not in a stack; check out a branch of the stack to submit"
         end
 

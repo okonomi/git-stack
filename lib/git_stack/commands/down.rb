@@ -28,7 +28,7 @@ module GitStack
 
       def anchor_or(parent, branch)
         anchor = Stack::Branch.new(branch).anchor
-        Stack::Anchors.configured.include?(anchor) ? anchor : parent
+        Stack::Anchors.registered?(anchor) ? anchor : parent
       end
     end
   end

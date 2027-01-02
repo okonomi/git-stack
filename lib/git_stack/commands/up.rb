@@ -18,7 +18,7 @@ module GitStack
         @branch = Git::Head.branch
         @trunks = Stack::Trunks.load
         # An anchor has no children in the graph; its stacks stand in for them.
-        @anchored = Stack::Anchors.configured.include?(@branch)
+        @anchored = Stack::Anchors.registered?(@branch)
 
         if @want.empty?
           step_up
