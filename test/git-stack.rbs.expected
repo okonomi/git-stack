@@ -491,7 +491,7 @@ class GitStack::Stack::Placement
 end
 
 class GitStack::Stack::RenamedParents
-  def self.follow!: (GitStack::Stack::Topology) -> GitStack::Stack::Topology
+  def self.follow!: (GitStack::Stack::Topology, Array[String]) -> bool
   private def self.parent?: (String, String, GitStack::Stack::Topology) -> bool
 end
 

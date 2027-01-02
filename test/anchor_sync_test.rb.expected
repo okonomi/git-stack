@@ -83,6 +83,22 @@ done.
 [exit 0]
 top-q parent: main
 
+### sync in an anchor follows only its own renamed parents, and --all the rest
+$ git stack sync
+'in-b': parent 'in-a' was renamed to 'in-x'
+syncing stack rooted at in-x
+note: left 1 orphaned stack(s) outside anchor 'dev' alone; run 'git stack sync --all' to heal them too
+done.
+[exit 0]
+in-b parent: in-x
+out-b parent: out-a
+$ git stack sync --all
+'out-b': parent 'out-a' was renamed to 'out-x'
+syncing stack rooted at in-x
+done.
+[exit 0]
+out-b parent: out-x
+
 ### restack on an anchored stack takes that stack alone, and leaves the anchor
 $ git stack restack
 restacking stack rooted at feat-a

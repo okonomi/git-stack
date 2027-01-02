@@ -6,10 +6,11 @@ module GitStack
     # with it, but not the name its children have for it, so they look like orphans.
     class RenamedParents
       class << self
-        # Record the new name on them. Returns the topology to go on with.
-        def follow!(topology)
-          orphans = topology.orphan_roots
-          return topology if orphans.empty?
+        # Record the new name on those of `roots`. True if there were any, which makes
+        # `topology` stale.
+        def follow!(topology, roots)
+          orphans = topology.orphan_roots.select { roots.include?(it) }
+          return false if orphans.empty?
 
           renames = Git::Renames.load
           followed = false
@@ -22,7 +23,7 @@ module GitStack
             Branch.new(branch).set_parent(now)
             followed = true
           end
-          followed ? Topology.load(topology.trunks) : topology
+          followed
         end
 
         private
