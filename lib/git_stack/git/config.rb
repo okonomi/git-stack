@@ -68,17 +68,15 @@ module GitStack
           # naming one would send the user after a file that is not there.
           return true if err.include?("could not lock config file") && err.include?("File exists")
 
-          Output.die("cannot write git config. #{Git.says(err)}")
-          false
+          raise Error, "cannot write git config. #{Git.says(err)}"
         end
 
         # A lock still held after every try is a leftover from a killed git. It is left
         # for the user to remove, as it may yet belong to a live write.
         def give_up!
           lock = "#{Git.out("rev-parse --path-format=absolute --git-common-dir")}/config.lock"
-          Output.die("git config is locked by '#{lock}'.\n" \
-                     "If no git command is running, a killed one left it behind; remove it and re-run.")
-          nil
+          raise Error, "git config is locked by '#{lock}'.\n" \
+                       "If no git command is running, a killed one left it behind; remove it and re-run."
         end
       end
     end

@@ -109,15 +109,15 @@ module GitStack
         out = api("-X PUT #{REPO}/pulls/#{number}/merge-async -f #{Git.sh("sha=#{sha}")} " \
                   "--jq #{Git.sh(".status + \"\\t\" + (.details.message // \"\")")}")
         status = Rows.field(out, 0)
-        Output.die("GitHub refused to merge ##{number}: #{Rows.field(out, 1)}") if status == "failed"
+        raise Error, "GitHub refused to merge ##{number}: #{Rows.field(out, 1)}" if status == "failed"
+
         status
       end
 
       def require_cli!
         return if available?
 
-        Output.die("github mode needs the GitHub CLI; install gh (https://cli.github.com) and run 'gh auth login'")
-        nil
+        raise Error, "github mode needs the GitHub CLI; install gh (https://cli.github.com) and run 'gh auth login'"
       end
 
       private
@@ -133,8 +133,7 @@ module GitStack
         lines = Rows.unpack(out)
         reasons = lines.select { it.start_with?("gh: ") }
         reasons = lines if reasons.empty?
-        Output.die("gh api failed: #{reasons.empty? ? args : reasons.last.strip}")
-        ""
+        raise Error, "gh api failed: #{reasons.empty? ? args : reasons.last.strip}"
       end
 
       def retarget!(number, branch, parent)

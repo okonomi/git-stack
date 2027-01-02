@@ -149,9 +149,10 @@ module GitStack
 
       # `verb` words the cycle error for the calling command.
       def validate_new_parent!(branch, candidate, verb)
-        Output.die("branch '#{candidate}' does not exist") unless branch?(candidate)
-        Output.die("a branch cannot be its own parent") if candidate == branch
-        Output.die("'#{candidate}' is downstream of '#{branch}'; #{verb} would create a cycle") if would_cycle?(branch, candidate)
+        raise Error, "branch '#{candidate}' does not exist" unless branch?(candidate)
+        raise Error, "a branch cannot be its own parent" if candidate == branch
+        raise Error, "'#{candidate}' is downstream of '#{branch}'; #{verb} would create a cycle" if would_cycle?(branch, candidate)
+
         nil
       end
 
@@ -165,8 +166,7 @@ module GitStack
         return if others.empty?
         return unless Branch.new(parent).github?
 
-        Output.die("'#{parent}' is in a github stack and already has '#{others.first}' on it; a github stack must stay linear")
-        nil
+        raise Error, "'#{parent}' is in a github stack and already has '#{others.first}' on it; a github stack must stay linear"
       end
 
       # Dies unless the stack at `root` rests on a trunk. GitHub has no other branch to
@@ -175,9 +175,9 @@ module GitStack
         parent = parent_of(root)
         return if trunk?(parent)
 
-        Output.die("'#{root}': parent '#{parent}' no longer exists; run '#{PROG} sync' first") unless branch?(parent)
-        Output.die("'#{root}' is stacked on '#{parent}', which is in no stack; run '#{PROG} track' on '#{parent}' first")
-        nil
+        raise Error, "'#{root}': parent '#{parent}' no longer exists; run '#{PROG} sync' first" unless branch?(parent)
+
+        raise Error, "'#{root}' is stacked on '#{parent}', which is in no stack; run '#{PROG} track' on '#{parent}' first"
       end
 
       private

@@ -14,14 +14,13 @@ module GitStack
           err = move_to(home)
           return if err.empty?
 
-          Output.die("#{verb} completed, but returning to '#{home}' failed;\n" \
-                     "you are now on '#{branch_or_empty}'. Check out '#{home}' manually. #{Git.says(err)}")
-          nil
+          raise Error, "#{verb} completed, but returning to '#{home}' failed;\n" \
+                       "you are now on '#{branch_or_empty}'. Check out '#{home}' manually. #{Git.says(err)}"
         end
 
         # `move_to`, with git's own "Switched to branch" shown to the user.
         def checkout!(branch)
-          Output.die("failed to check out '#{branch}'") unless Git.run("checkout #{Git.sh(branch)}")
+          raise Error, "failed to check out '#{branch}'" unless Git.run("checkout #{Git.sh(branch)}")
         end
 
         # The current branch, or "" when detached.
@@ -51,10 +50,10 @@ module GitStack
           # A rebase detaches HEAD, so a re-run before the conflict is dealt with lands
           # here.
           if Worktree.new("").rebasing?
-            Output.die("a rebase is in progress; finish it with 'git rebase --continue' or drop it with 'git rebase --abort' first")
+            raise Error, "a rebase is in progress; finish it with 'git rebase --continue' or drop it with 'git rebase --abort' first"
           end
-          Output.die("you are in 'detached HEAD' state; check out a branch first")
-          head
+
+          raise Error, "you are in 'detached HEAD' state; check out a branch first"
         end
       end
     end

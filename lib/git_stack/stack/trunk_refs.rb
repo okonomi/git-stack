@@ -47,7 +47,8 @@ module GitStack
           return Settings.value_of("stack.defaultSync") == "github" if raw.empty?
 
           value = Settings.boolean_of("stack.trunkUpstream")
-          Output.die("stack.trunkUpstream must be true or false, not '#{raw}'") if value.empty?
+          raise Error, "stack.trunkUpstream must be true or false, not '#{raw}'" if value.empty?
+
           value == "true"
         end
 

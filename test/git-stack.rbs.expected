@@ -20,6 +20,9 @@ class GitStack::Output
   def self.die: (String) -> void
 end
 
+class GitStack::Error < StandardError
+end
+
 class GitStack::Rows
   def self.head: (String) -> String?
   def self.tail: (String) -> String?
@@ -56,7 +59,7 @@ class GitStack::Git::Config
   def self.unset_all: (String) -> nil
   private def self.write: (String) -> nil
   private def self.locked_out?: (String) -> bool
-  private def self.give_up!: () -> nil
+  private def self.give_up!: () -> void
 end
 
 class GitStack::Git::ConfigSnapshot
@@ -560,7 +563,7 @@ class GitStack::Commands::Command
   def check_and_run: () -> nil
   private def info: (String?) -> nil
   private def warning: (String) -> nil
-  private def die: (String) -> nil
+  private def die: (String) -> void
   private def bold: (String?) -> String?
   private def green: (String) -> String?
   private def cyan: (String?) -> String?
