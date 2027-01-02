@@ -6,10 +6,11 @@ module GitStack
     # and nothing else, so that what a command relies on shows at the call.
     #
     # A subclass reads its arguments in `initialize` and does everything else from
-    # `run`.
+    # `run`. Call `check_and_run` from outside: `run` alone skips the checks.
     class Command
-      # For the commands that take no arguments.
-      def initialize(_args); end
+      def initialize(args)
+        @args = args
+      end
 
       # How many operands the command takes; -1 for any number.
       def max_operands = 0
@@ -19,9 +20,9 @@ module GitStack
 
       def needs_repo? = true
 
-      def start(name, args)
+      def check_and_run
         # Before `Git.require_repo`: a bad command line is wrong in any directory.
-        check_args!(name, args)
+        check_args!
         if needs_repo?
           Git.require_repo
           Stack::Anchors.prune_vanished
@@ -48,14 +49,17 @@ module GitStack
 
       private
 
+      # As `help` lists it, whichever alias was typed.
+      def name = self.class.name.split("::").last.downcase
+
       # An extra operand, or another command's flag, would otherwise be ignored in
       # silence.
-      def check_args!(name, args)
-        foreign = args.find { it.start_with?("-") && !accepts?(it) }
+      def check_args!
+        foreign = @args.find { it.start_with?("-") && !accepts?(it) }
         die("invalid option: #{foreign}") unless foreign.nil?
 
         max = max_operands
-        return if max < 0 || args.count { Operands.operand?(it) } <= max
+        return if max < 0 || @args.count { Operands.operand?(it) } <= max
 
         die("'#{name}' takes no arguments") if max == 0
         die("'#{name}' takes at most #{max == 1 ? "one argument" : "#{max} arguments"}")

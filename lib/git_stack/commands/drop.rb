@@ -7,6 +7,7 @@ module GitStack
     # grandparent; delete-then-`sync` could only heal them onto trunk.
     class Drop < Command
       def initialize(args)
+        super
         @delete = Operands.flag?(args, "--delete")
         @operand = Operands.first_operand(args)
         # The branch to drop and where the command started; `run` fills these in.

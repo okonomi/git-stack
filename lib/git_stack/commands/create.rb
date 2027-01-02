@@ -4,6 +4,7 @@ module GitStack
   module Commands
     class Create < Command
       def initialize(args)
+        super
         @name = Operands.arg0(args)
         @named_parent = args.length > 1 ? args[1] : ""
         # What the branch is cut from; `run` fills these in.

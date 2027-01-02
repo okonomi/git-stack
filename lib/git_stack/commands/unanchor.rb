@@ -5,15 +5,16 @@ module GitStack
     # Unregister anchors. Their stacks stay, as ordinary stacks on the trunk.
     class Unanchor < Command
       def initialize(args)
+        super
         @names = args
       end
 
       def max_operands = -1
 
       def run
-        anchors = Stack::Anchors.configured
-        return Anchor.new(@names).run if @names.empty?
+        return Stack::Anchors.report if @names.empty?
 
+        anchors = Stack::Anchors.configured
         @names.each do |name|
           die("'#{name}' is not an anchor") unless anchors.include?(name)
         end

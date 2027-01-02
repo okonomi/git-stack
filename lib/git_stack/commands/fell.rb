@@ -11,6 +11,7 @@ module GitStack
     # it.
     class Fell < Command
       def initialize(args)
+        super
         @names = args
       end
 

@@ -12,6 +12,7 @@ module GitStack
     # an exact undo.
     class Plant < Command
       def initialize(args)
+        super
         @names = args
       end
 

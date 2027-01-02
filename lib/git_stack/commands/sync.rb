@@ -7,6 +7,7 @@ module GitStack
     # under up to its trunk.
     class Sync < Command
       def initialize(args)
+        super
         @all = Operands.flag?(args, "--all")
         @prune = Operands.flag?(args, "--prune")
         # The stacks to update and those of them replayed here. `run` fills these in, with

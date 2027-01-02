@@ -77,6 +77,9 @@ error: 'create' takes at most 2 arguments
 $ git stack tree bogus
 error: 'tree' takes no arguments
 [exit 1]
+$ git stack ls bogus
+error: 'tree' takes no arguments
+[exit 1]
 $ git stack parent main unexpected
 error: 'parent' takes at most one argument
 [exit 1]
