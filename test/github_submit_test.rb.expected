@@ -21,13 +21,12 @@ GET repos/{owner}/{repo}/pulls head=octo:feat-a state=open
 GET repos/{owner}/{repo}/pulls head=octo:feat-b state=open
 GET repos/{owner}/{repo}
 GET repos/{owner}/{repo}/pulls head=octo:feat-a state=open
-GET repos/{owner}/{repo}/pulls head=octo:feat-a state=all
-POST repos/{owner}/{repo}/pulls head=feat-a base=main title=a1 body=
 GET repos/{owner}/{repo}/pulls head=octo:feat-b state=open
+GET repos/{owner}/{repo}/pulls head=octo:feat-a state=all
 GET repos/{owner}/{repo}/pulls head=octo:feat-b state=all
+POST repos/{owner}/{repo}/pulls head=feat-a base=main title=a1 body=
 POST repos/{owner}/{repo}/pulls head=feat-b base=feat-a title=feat-b body=- b1
 - b2
-GET repos/{owner}/{repo}/pulls/1
 POST repos/{owner}/{repo}/stacks pull_requests[]=1 pull_requests[]=2
 $ git stack submit
 submitting stack rooted at feat-a
@@ -38,7 +37,6 @@ done.
 GET repos/{owner}/{repo}
 GET repos/{owner}/{repo}/pulls head=octo:feat-a state=open
 GET repos/{owner}/{repo}/pulls head=octo:feat-b state=open
-GET repos/{owner}/{repo}/pulls/1
 GET repos/{owner}/{repo}/stacks/3
 PR #1 feat-a -> main (open) a1
 PR #2 feat-b -> feat-a (open) feat-b
@@ -165,6 +163,190 @@ PR #2 feat-b -> feat-a (open) feat-b
 PR #3 feat-x -> feat-a (open) feat-x
 stack #4: #1 #3
 
+### submit builds the GitHub stack anew when a branch left the middle
+$ git stack submit
+submitting stack rooted at feat-a
+feat-a is up to date on origin
+feat-c is up to date on origin
+taking GitHub stack #4 apart, as it no longer matches this one
+retargeted #3 (feat-c) onto feat-a
+created GitHub stack #5: #1, #3
+done.
+[exit 0]
+PR #1 feat-a -> main (open) feat-a
+PR #2 feat-b -> feat-a (open) feat-b
+PR #3 feat-c -> feat-a (open) feat-c
+stack #5: #1 #3
+$ git stack submit
+submitting stack rooted at feat-a
+feat-a is up to date on origin
+feat-c is up to date on origin
+done.
+[exit 0]
+
+### or left with its ref
+$ git stack submit
+submitting stack rooted at feat-a
+feat-a is up to date on origin
+feat-c is up to date on origin
+taking GitHub stack #4 apart, as it no longer matches this one
+retargeted #3 (feat-c) onto feat-a
+created GitHub stack #5: #1, #3
+done.
+[exit 0]
+PR #1 feat-a -> main (open) feat-a
+PR #2 feat-b -> feat-a (open) feat-b
+PR #3 feat-c -> feat-a (open) feat-c
+stack #5: #1 #3
+
+### or left the top
+$ git stack submit
+submitting stack rooted at feat-a
+feat-a is up to date on origin
+feat-b is up to date on origin
+taking GitHub stack #4 apart, as it no longer matches this one
+created GitHub stack #5: #1, #2
+done.
+[exit 0]
+PR #1 feat-a -> main (open) feat-a
+PR #2 feat-b -> feat-a (open) feat-b
+PR #3 feat-c -> feat-b (open) feat-c
+stack #5: #1 #2
+
+### submit builds the GitHub stack anew when #1 was closed
+$ git stack submit
+submitting stack rooted at feat-a
+feat-a is up to date on origin
+feat-b is up to date on origin
+feat-c is up to date on origin
+taking GitHub stack #4 apart, as it no longer matches this one
+opened #5 for feat-a onto main
+created GitHub stack #6: #5, #2, #3
+done.
+[exit 0]
+PR #1 feat-a -> main (closed) feat-a
+PR #2 feat-b -> feat-a (open) feat-b
+PR #3 feat-c -> feat-b (open) feat-c
+PR #5 feat-a -> main (open) feat-a
+stack #6: #5 #2 #3
+
+### submit builds the GitHub stack anew when #2 was closed
+$ git stack submit
+submitting stack rooted at feat-a
+feat-a is up to date on origin
+feat-b is up to date on origin
+feat-c is up to date on origin
+taking GitHub stack #4 apart, as it no longer matches this one
+opened #5 for feat-b onto feat-a
+created GitHub stack #6: #1, #5, #3
+done.
+[exit 0]
+PR #1 feat-a -> main (open) feat-a
+PR #2 feat-b -> feat-a (closed) feat-b
+PR #3 feat-c -> feat-b (open) feat-c
+PR #5 feat-b -> feat-a (open) feat-b
+stack #6: #1 #5 #3
+
+### submit builds the GitHub stack anew when #3 was closed
+$ git stack submit
+submitting stack rooted at feat-a
+feat-a is up to date on origin
+feat-b is up to date on origin
+feat-c is up to date on origin
+taking GitHub stack #4 apart, as it no longer matches this one
+opened #5 for feat-c onto feat-b
+created GitHub stack #6: #1, #2, #5
+done.
+[exit 0]
+PR #1 feat-a -> main (open) feat-a
+PR #2 feat-b -> feat-a (open) feat-b
+PR #3 feat-c -> feat-b (closed) feat-c
+PR #5 feat-c -> feat-b (open) feat-c
+stack #6: #1 #2 #5
+
+### a closed pull request on top is left there while nothing is to change
+$ git stack submit
+submitting stack rooted at feat-a
+feat-a is up to date on origin
+feat-b is up to date on origin
+done.
+[exit 0]
+PR #1 feat-a -> main (open) feat-a
+PR #2 feat-b -> feat-a (open) feat-b
+PR #3 feat-c -> feat-b (closed) feat-c
+stack #4: #1 #2 #3
+
+### a merged pull request stays in the GitHub stack it was merged in
+$ git stack submit
+submitting stack rooted at feat-c
+feat-c is up to date on origin
+feat-d is up to date on origin
+taking GitHub stack #4 apart, as it no longer matches this one
+retargeted #3 (feat-c) onto main
+created GitHub stack #6: #3, #5
+done.
+[exit 0]
+PR #1 feat-a -> main (merged) feat-a
+PR #2 feat-b -> main (open) feat-b
+PR #3 feat-c -> main (open) feat-c
+PR #5 feat-d -> feat-c (open) d1
+stack #4: #1
+stack #6: #3 #5
+
+### submit does not take a GitHub stack apart that holds someone else's pull request
+$ git stack submit
+submitting stack rooted at feat-a
+feat-a is up to date on origin
+feat-c is up to date on origin
+warning: GitHub stack #4 holds #1, #2, #3, #5, but this stack is #1, #3; leaving it as it is -- fix it on github.com, or run 'git stack mode local'
+done.
+[exit 0]
+PR #1 feat-a -> main (open) feat-a
+PR #2 feat-b -> feat-a (open) feat-b
+PR #3 feat-c -> feat-b (open) feat-c
+PR #5 feat-x -> feat-c (open) feat-x
+stack #4: #1 #2 #3 #5
+
+### nor one with a branch pushed from here that was never in a stack
+$ git stack submit
+submitting stack rooted at feat-a
+feat-a is up to date on origin
+feat-c is up to date on origin
+warning: GitHub stack #4 holds #1, #2, #3, #5, but this stack is #1, #3; leaving it as it is -- fix it on github.com, or run 'git stack mode local'
+done.
+[exit 0]
+PR #1 feat-a -> main (open) feat-a
+PR #2 feat-b -> feat-a (open) feat-b
+PR #3 feat-c -> feat-b (open) feat-c
+PR #5 plain -> feat-c (open) plain
+stack #4: #1 #2 #3 #5
+
+### submit says when GitHub does not let go of a pull request
+$ git stack submit
+submitting stack rooted at feat-a
+feat-a is up to date on origin
+feat-c is up to date on origin
+taking GitHub stack #4 apart, as it no longer matches this one
+error: GitHub keeps #1 in stack #4; if it is about to be merged, run 'git stack sync' after that
+[exit 1]
+PR #1 feat-a -> main (open) feat-a
+PR #2 feat-b -> feat-a (open) feat-b
+PR #3 feat-c -> feat-b (open) feat-c
+stack #4: #1
+
+### a merged branch stops submit before the GitHub stack is taken apart
+$ git stack submit
+submitting stack rooted at feat-a
+feat-a is up to date on origin
+feat-b is up to date on origin
+feat-c is up to date on origin
+error: 'feat-a': #1 is merged already; run 'git stack sync' to take that in
+[exit 1]
+PR #1 feat-a -> main (merged) feat-a
+PR #2 feat-b -> feat-a (closed) feat-b
+PR #3 feat-c -> feat-b (open) feat-c
+stack #4: #1 #2 #3
+
 ### a branch with no commits cannot become a pull request
 $ git stack submit
 error: 'feat-a' has no commits of its own; GitHub cannot open a pull request for it
@@ -224,6 +406,18 @@ created GitHub stack #3: #1, #2
 PR #1 feat-a -> main (open) feat-a
 PR #2 feat-b -> feat-a (open) feat-b
 stack #3: #1 #2
+
+### mode github builds the GitHub stack anew when the branches changed in local mode
+$ git stack mode github
+stack rooted at feat-a is now github
+taking GitHub stack #4 apart, as it no longer matches this one
+retargeted #3 (feat-c) onto feat-a
+created GitHub stack #5: #1, #3
+[exit 0]
+PR #1 feat-a -> main (open) feat-a
+PR #2 feat-b -> feat-a (open) feat-b
+PR #3 feat-c -> feat-a (open) feat-c
+stack #5: #1 #3
 
 ### commits the remote's trunk already has are not the branch's own
 $ git stack submit

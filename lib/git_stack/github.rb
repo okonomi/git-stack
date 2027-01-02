@@ -18,59 +18,51 @@ module GitStack
       # The open pull request whose head is `branch`.
       def open_pr(owner, branch)
         out = api("-X GET #{REPO}/pulls -f #{Git.sh("head=#{owner}:#{branch}")} -f state=open " \
-                  "--jq #{Git.sh(".[] | \"\\(.number)\\t\\(.base.ref)\"")}")
+                  "--jq #{Git.sh(".[] | \"\\(.number)\\t\\(.base.ref)\\t\\(.stack.number // \"\")\"")}")
         rows = Rows.unpack(out)
         row = rows.first || ""
-        PullRequest.new(Rows.field(row, 0), Rows.field(row, 1))
+        PullRequest.new(Rows.field(row, 0), Rows.field(row, 1), Rows.field(row, 2))
       end
 
-      # The number of `branch`'s open pull request, opened or retargeted onto `parent`
-      # if need be: a GitHub stack needs each one based on the head of the one below.
+      # Open a pull request for `branch` onto `parent`, and return its number.
       # `parent_ref` is the ref its commits are counted from.
-      def pr!(owner, branch, parent, parent_ref)
-        found = open_pr(owner, branch)
-        if found.missing?
-          refuse_merged!(owner, branch)
-          subjects = Git::Commits.subjects(Git::Branches.ref(branch), parent_ref)
-          number = api("-X POST #{REPO}/pulls -f #{Git.sh("head=#{branch}")} -f #{Git.sh("base=#{parent}")} " \
-                       "-f #{Git.sh("title=#{pr_fill_title(branch, subjects)}")} -f #{Git.sh("body=#{pr_fill_body(branch, subjects)}")} --jq .number")
-          Output.info "opened ##{number} for #{Color.cyan(branch)} onto #{Color.cyan(parent)}"
-          return number
-        end
-
-        retarget!(found.number, branch, parent) if found.base != parent
-        found.number
+      def create_pr!(branch, parent, parent_ref)
+        subjects = Git::Commits.subjects(Git::Branches.ref(branch), parent_ref)
+        number = api("-X POST #{REPO}/pulls -f #{Git.sh("head=#{branch}")} -f #{Git.sh("base=#{parent}")} " \
+                     "-f #{Git.sh("title=#{pr_fill_title(branch, subjects)}")} -f #{Git.sh("body=#{pr_fill_body(branch, subjects)}")} --jq .number")
+        Output.info "opened ##{number} for #{Color.cyan(branch)} onto #{Color.cyan(parent)}"
+        number
       end
 
-      # Make `numbers`, this stack's pull requests bottom first, one GitHub stack. If
-      # GitHub already has one that is not a prefix of it, someone changed that on
-      # github.com: it is only warned about, as rewriting it would undo their change.
-      def stack!(numbers)
-        stack = api("#{REPO}/pulls/#{numbers.first} --jq #{Git.sh(".stack.number // empty")}")
-        if stack.empty?
-          return if numbers.length < 2
-
-          fields = numbers.map { " -F #{Git.sh("pull_requests[]=#{it}")}" }.join
-          stack = api("-X POST #{REPO}/stacks#{fields} --jq .number")
-          Output.info "created GitHub stack ##{stack}: #{pr_list(numbers)}"
-          return
-        end
-
-        have = Rows.unpack(api("#{REPO}/stacks/#{stack} " \
-                               "--jq #{Git.sh(".pull_requests[] | select(.state == \"open\") | .number")}"))
-        return if have == numbers
-
-        if have.length < numbers.length && numbers.first(have.length) == have
-          rest = numbers[have.length..]
-          fields = rest.map { " -F #{Git.sh("pull_requests[]=#{it}")}" }.join
-          api("-X POST #{REPO}/stacks/#{stack}/add#{fields} --jq .number")
-          Output.info "added #{pr_list(rest)} to GitHub stack ##{stack}"
-          return
-        end
-
-        Output.warning "GitHub stack ##{stack} holds #{pr_list(have)}, but this stack is #{pr_list(numbers)}; " \
-                       "leaving it as it is -- fix it on github.com, or run '#{PROG} mode local'"
+      # GitHub refuses for one that is in a stack.
+      def retarget!(number, branch, parent)
+        api("-X PATCH #{REPO}/pulls/#{number} -f #{Git.sh("base=#{parent}")} --jq .number")
+        Output.info "retargeted ##{number} (#{Color.cyan(branch)}) onto #{Color.cyan(parent)}"
         nil
+      end
+
+      def contents_of(stack)
+        rows = Rows.unpack(api("#{REPO}/stacks/#{stack} " \
+                               "--jq #{Git.sh(".pull_requests[] | select(.merged_at == null) | \"\\(.number)\\t\\(.state)\\t\\(.head.ref)\"")}"))
+        open = rows.select { Rows.field(it, 1) == "open" }
+        StackContents.new(rows.map { Rows.field(it, 0) }, open.map { Rows.field(it, 0) }, open.map { Rows.field(it, 2) })
+      end
+
+      # Make one stack of the pull requests `numbers`, bottom first, and return its number.
+      def create_stack!(numbers) = api("-X POST #{REPO}/stacks#{stack_fields(numbers)} --jq .number")
+
+      def extend_stack!(stack, numbers)
+        api("-X POST #{REPO}/stacks/#{stack}/add#{stack_fields(numbers)} --jq .number")
+      end
+
+      # Take the unmerged pull requests out of `stack`. They stay open. Raises when GitHub
+      # keeps any, as it does one that is queued to be merged.
+      def take_apart!(stack)
+        left = Rows.unpack(api("-X POST #{REPO}/stacks/#{stack}/unstack " \
+                               "--jq #{Git.sh(".pull_requests[]? | select(.merged_at == null) | .number")}"))
+        return if left.empty?
+
+        raise Error, "GitHub keeps ##{left.join(", #")} in stack ##{stack}; if it is about to be merged, run '#{PROG} sync' after that"
       end
 
       # The number of `branch`'s newest pull request, if that one was merged, or "".
@@ -79,31 +71,12 @@ module GitStack
         Rows.field(row, 2).empty? ? "" : Rows.field(row, 0)
       end
 
-      # Gather the pull requests a stack already has into one GitHub stack. Only the run
-      # from the bottom that has them counts: a GitHub stack cannot skip a layer.
-      def register!(topology, members)
-        login = owner
-        # Two arrays of text, as one of `PullRequest` widens to untyped under Spinel.
-        found = []
-        bases = []
-        members.each do |name|
-          pr = open_pr(login, name)
-          found << pr.number
-          bases << pr.base
-        end
-        count = found.index(&:empty?)
-        count = found.length if count.nil?
-        numbers = found.first(count)
-        numbers.each_with_index do |number, i|
-          parent = topology.parent_of(members[i])
-          next if bases[i] == parent
+      # A branch with commits since the merge may get another pull request.
+      def refuse_merged!(owner, branch)
+        row = newest_pr(owner, branch)
+        return if Rows.field(row, 2).empty? || Rows.field(row, 3) != Git::Branches.tip_of(branch)
 
-          retarget!(number, members[i], parent)
-        end
-        stack!(numbers) unless numbers.empty?
-        left = members.length - count
-        Output.info "#{left} branch(es) have no pull request yet; '#{PROG} submit' opens them" if left > 0
-        nil
+        raise Error, "'#{branch}': ##{Rows.field(row, 0)} is merged already; run '#{PROG} sync' to take that in"
       end
 
       # Ask for the pull request to be merged while its head is still `sha`, and return
@@ -147,20 +120,6 @@ module GitStack
         rows.first || ""
       end
 
-      # A branch with commits since the merge may get another pull request.
-      def refuse_merged!(owner, branch)
-        row = newest_pr(owner, branch)
-        return if Rows.field(row, 2).empty? || Rows.field(row, 3) != Git::Branches.tip_of(branch)
-
-        raise Error, "'#{branch}': ##{Rows.field(row, 0)} is merged already; run '#{PROG} sync' to take that in"
-      end
-
-      def retarget!(number, branch, parent)
-        api("-X PATCH #{REPO}/pulls/#{number} -f #{Git.sh("base=#{parent}")} --jq .number")
-        Output.info "retargeted ##{number} (#{Color.cyan(branch)}) onto #{Color.cyan(parent)}"
-        nil
-      end
-
       # By `gh pr create --fill`'s rule: one commit gives its subject and body, several
       # give the branch name and their subjects.
       def pr_fill_title(branch, subjects) = subjects.length == 1 ? subjects.first : branch
@@ -181,7 +140,7 @@ module GitStack
         paragraphs[0...-1].join("\n\n").strip
       end
 
-      def pr_list(numbers) = numbers.map { "##{it}" }.join(", ")
+      def stack_fields(numbers) = numbers.map { " -F #{Git.sh("pull_requests[]=#{it}")}" }.join
 
       # The command run as `gh`: GIT_STACK_GH when set, for the tests' stand-in.
       def command

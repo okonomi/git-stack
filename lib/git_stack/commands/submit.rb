@@ -95,9 +95,8 @@ module GitStack
       end
 
       def open_pull_requests!(branches, topology, trunk_refs)
-        owner = Github.owner
-        numbers = branches.map { Github.pr!(owner, it, topology.parent_of(it), parent_ref(it, topology, trunk_refs)) }
-        Github.stack!(numbers)
+        lineup = Github::Lineup.new(branches, branches.map { topology.parent_of(it) })
+        lineup.submit!(branches.map { parent_ref(it, topology, trunk_refs) })
         nil
       end
 

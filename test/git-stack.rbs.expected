@@ -91,7 +91,7 @@ end
 class GitStack::Git::Commits
   def self.sha_of: (String) -> String
   def self.count_beyond: (String, Array[String]) -> Integer
-  def self.subjects: (String, String) -> Array[String]
+  def self.subjects: (String, String?) -> Array[String]
   def self.body: (String) -> String
   def self.trailers: (String) -> Array[String]
   def self.ancestor?: (String, String) -> bool
@@ -131,6 +131,7 @@ class GitStack::Git::Remotes
   def self.tip_of: (String?, String) -> String
   def self.lacks?: (String?, String) -> bool
   def self.default_branch: () -> String
+  def self.pushed_from_here?: (String?, String) -> bool
 end
 
 class GitStack::Git::Upstreams
@@ -278,19 +279,21 @@ class GitStack::Github
   self.@owner: String
   def self.owner: () -> String
   def self.open_pr: (String, String) -> GitStack::Github::PullRequest
-  def self.pr!: (String, String, String, String) -> String
-  def self.stack!: (Array[String]) -> nil
+  def self.create_pr!: (String, String?, String?) -> String
+  def self.retarget!: (String?, String?, String?) -> nil
+  def self.contents_of: (String) -> GitStack::Github::StackContents
+  def self.create_stack!: (Array[String]) -> String
+  def self.extend_stack!: (String, Array[String]) -> String
+  def self.take_apart!: (String) -> nil
   def self.merged_pr: (String, String) -> String
-  def self.register!: (GitStack::Stack::Topology, Array[String]) -> nil
+  def self.refuse_merged!: (String, String) -> nil
   def self.merge!: (String, String) -> String
   def self.require_cli!: () -> nil
   private def self.api: (String) -> String
   private def self.newest_pr: (String, String) -> String
-  private def self.refuse_merged!: (String, String) -> nil
-  private def self.retarget!: (String, String?, String) -> nil
   private def self.pr_fill_title: (String, Array[String]) -> String?
   private def self.pr_fill_body: (String, Array[String]) -> String
-  private def self.pr_list: (Array[String]) -> String
+  private def self.stack_fields: (Array[String]) -> String
   private def self.command: () -> String
   private def self.gh: (String) -> String
   private def self.available?: () -> bool
@@ -299,10 +302,22 @@ end
 class GitStack::Github::PullRequest
   @number: String
   @base: String
+  @stack: String
   attr_reader number: String
   attr_reader base: String
-  def initialize: (String, String) -> void
+  attr_reader stack: String
+  def initialize: (String, String, String) -> void
   def missing?: () -> bool
+end
+
+class GitStack::Github::StackContents
+  @numbers: Array[String]
+  @open_numbers: Array[String]
+  @open_heads: Array[String]
+  attr_reader numbers: Array[String]
+  attr_reader open_numbers: Array[String]
+  attr_reader open_heads: Array[String]
+  def initialize: (Array[String], Array[String], Array[String]) -> void
 end
 
 class GitStack::Github::Intake
@@ -325,6 +340,26 @@ class GitStack::Github::Intake
   private def move_ref!: (String, String, String) -> String
   private def record_tip: (String, String?, String) -> nil
   private def base_under: (String, String, String) -> String
+end
+
+class GitStack::Github::Lineup
+  @branches: Array[String]
+  @parents: Array[String]
+  @numbers: Array[String]
+  @bases: Array[String]
+  @stacks: Array[String]
+  @stack: String
+  @stacked: Integer
+  @foreign: Array[String]
+  def initialize: (Array[String], Array[String]) -> void
+  def submit!: (Array[String]) -> nil
+  def register!: () -> nil
+  private def make_room!: () -> nil
+  private def fits?: (GitStack::Github::StackContents) -> bool
+  private def holds_others?: (String) -> bool
+  private def retarget!: (Integer) -> nil
+  private def stack!: () -> nil
+  private def list: (Array[String]) -> String
 end
 
 module GitStack::Stack
@@ -406,7 +441,8 @@ class GitStack::Stack::AnchorMemberships
 end
 
 class GitStack::Stack::Push
-  def self.remote_for: (String) -> String?
+  def self.stacked_here?: (String, String?) -> bool
+  def self.remote_for: (String?) -> String?
   def self.remotes_for: (Array[String]) -> Array[String]
   def self.old_name_of: (String) -> String
   def self.run: (String, String?, String) -> GitStack::Git::Push
