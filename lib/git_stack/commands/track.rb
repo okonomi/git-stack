@@ -21,7 +21,7 @@ module GitStack
         Stack::Anchors.refuse_parent!(parent)
         topology = Stack::Topology.load(trunks)
         refuse_move!(branch, parent, topology) if @named_parent.empty?
-        placement = Stack::Placement.new(branch, parent, topology)
+        placement = Stack::Placement.new(Stack::Branch.new(branch), Stack::Branch.new(parent), topology)
         placement.check!("tracking it")
         joined = placement.make!
         info "'#{branch}' is now in #{joined} mode, like the stack it joined" unless joined.empty?

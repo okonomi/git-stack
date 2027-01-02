@@ -14,13 +14,14 @@ module GitStack
 
           renames = Git::Renames.load
           followed = false
-          orphans.each do |branch|
-            old = topology.parent_of(branch)
+          orphans.each do |name|
+            orphan = Branch.new(name)
+            old = topology.parent_of(name)
             now = renames.new_name_of(old)
-            next unless parent?(now, branch, topology)
+            next unless parent?(now, orphan, topology)
 
-            Output.info "'#{branch}': parent '#{old}' was renamed to '#{now}'"
-            Branch.new(branch).set_parent(now)
+            Output.info "'#{name}': parent '#{old}' was renamed to '#{now}'"
+            orphan.set_parent(now)
             followed = true
           end
           followed
@@ -33,9 +34,9 @@ module GitStack
         # another branch since, which was the parent.
         def parent?(name, orphan, topology)
           return false if !topology.branch?(name) || Anchors.registered?(name)
-          return false if topology.order_branches(orphan).include?(name)
+          return false if topology.order_branches(orphan.name).include?(name)
 
-          Git::Branches.was_at?(name, Branch.new(orphan).base)
+          Git::Branches.was_at?(name, orphan.base)
         end
       end
     end

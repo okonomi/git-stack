@@ -36,12 +36,13 @@ module GitStack
         # Merged, its commits are the trunk's now; unmerged, they pass to the children.
         merged = !moved.empty? && Stack::MergedBranches.new(workspace).landed([branch]).key?(branch)
 
+        dropped = Stack::Branch.new(branch)
         # Under a deleted parent the base is that one's tip, and its commits would go.
-        start = topology.parent_missing?(branch) ? "" : Stack::Branch.new(branch).base
-        splice_out!(branch, moved, parent, start, merged)
+        start = topology.parent_missing?(branch) ? "" : dropped.base
+        splice_out!(dropped, moved, parent, start, merged)
         # Reloaded: the splice made the topology stale.
         skipped = restack(moved, workspace.reload(original))
-        delete_ref!(branch, parent) if @delete
+        delete_ref!(dropped, parent) if @delete
         return_to(original)
         # Last, so the splice, the delete and the return to `original` still happen.
         Stack::Restacker.refuse_skipped!(skipped, "restack")
@@ -62,23 +63,22 @@ module GitStack
       end
 
       # `start` is where the commits of an unmerged branch begin.
-      def splice_out!(branch, moved, parent, start, merged)
+      def splice_out!(dropped, moved, parent, start, merged)
         moved.each do |child|
           if merged
-            Stack::Branch.new(child).reparent_past!(branch, parent)
+            Stack::Branch.new(child).reparent_past!(dropped.name, parent)
           else
             Stack::Branch.new(child).take_over!(start, parent)
           end
         end
 
-        dropped = Stack::Branch.new(branch)
         in_stack = !moved.empty? || !dropped.parent.empty?
         dropped.untrack!
         unless in_stack
-          info "'#{branch}' is not in a stack"
+          info "'#{dropped.name}' is not in a stack"
           return
         end
-        info "dropped #{green(branch)}#{"; reparented children onto #{cyan(parent)}" unless moved.empty?}"
+        info "dropped #{green(dropped.name)}#{"; reparented children onto #{cyan(parent)}" unless moved.empty?}"
         nil
       end
 
@@ -93,13 +93,13 @@ module GitStack
         skipped
       end
 
-      def delete_ref!(branch, parent)
+      def delete_ref!(dropped, parent)
         # The checked-out branch cannot be deleted.
-        Git::Head.move_to(parent) if Git::Head.branch_or_empty == branch
-        err = Stack::Branch.new(branch).delete_ref
-        raise Error, "dropped '#{branch}' but failed to delete its ref. #{Git.says(err)}" unless err.empty?
+        Git::Head.move_to(parent) if Git::Head.branch_or_empty == dropped.name
+        err = dropped.delete_ref
+        raise Error, "dropped '#{dropped.name}' but failed to delete its ref. #{Git.says(err)}" unless err.empty?
 
-        info "deleted branch #{green(branch)}"
+        info "deleted branch #{green(dropped.name)}"
         nil
       end
 

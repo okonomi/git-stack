@@ -17,9 +17,9 @@ module GitStack
         # The same, for a caller with no topology. Looks for a recorded parent first, as
         # most calls have none and the topology costs two repo-wide scans.
         def look_up(branch, trunks)
-          return "" if Branch.new(branch).parent.empty?
+          return "" if branch.parent.empty?
 
-          of(branch, Topology.load(trunks))
+          of(branch.name, Topology.load(trunks))
         end
       end
     end

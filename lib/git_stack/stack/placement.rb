@@ -15,35 +15,33 @@ module GitStack
 
       # Raises unless the branch can go there. `verb` words the cycle error.
       def check!(verb)
-        @topology.refuse_github_fork!(@parent, @branch)
-        @topology.validate_new_parent!(@branch, @parent, verb)
-        return unless @topology.tracked?(@parent) && Branch.new(@parent).github?
+        @topology.refuse_github_fork!(@parent.name, @branch.name)
+        @topology.validate_new_parent!(@branch.name, @parent.name, verb)
+        return unless @topology.tracked?(@parent.name) && @parent.github?
 
         fork = members.find { @topology.children_of(it).length > 1 }
         return if fork.nil?
 
-        raise Error, "'#{fork}' has #{@topology.children_of(fork).join(", ")} on it, and '#{@parent}' is in a github stack, which must be linear"
+        raise Error, "'#{fork}' has #{@topology.children_of(fork).join(", ")} on it, and '#{@parent.name}' is in a github stack, which must be linear"
       end
 
       # Returns the mode the branch took from the stack it joined, or "" if it had that
       # already.
       def make!
-        branch = Branch.new(@branch)
-        was = branch.sync_mode
-        branch.reparent!(@parent)
-        return "" if @topology.trunk?(@parent)
+        was = @branch.sync_mode
+        @branch.reparent!(@parent.name)
+        return "" if @topology.trunk?(@parent.name)
 
-        parent = Branch.new(@parent)
         joining = Members.new(members)
-        joining.record_anchor(parent.anchor)
-        joining.record_mode(parent.own_sync_mode)
-        now = branch.sync_mode
+        joining.record_anchor(@parent.anchor)
+        joining.record_mode(@parent.own_sync_mode)
+        now = @branch.sync_mode
         now == was ? "" : now
       end
 
       private
 
-      def members = @topology.order_branches(@branch)
+      def members = @topology.order_branches(@branch.name)
     end
   end
 end

@@ -27,8 +27,8 @@ module GitStack
         return skip_all("fetching its remote failed") unless fetches.fetch_once(@remote)
 
         owner = Github.owner
-        @topology.order_branches(@root).each do |branch|
-          take_in_branch!(branch, owner) if @topology.branch?(branch)
+        @topology.order_branches(@root).each do |name|
+          take_in_branch!(Stack::Branch.new(name), owner) if @topology.branch?(name)
         end
         @skipped
       end
@@ -42,21 +42,22 @@ module GitStack
 
       # Drop `branch` if its pull request merged, else move it to its remote tip.
       def take_in_branch!(branch, owner)
-        parent = parent_now(branch)
-        return skip!(branch, "its parent '#{parent}' was skipped") if @blocked.key?(parent)
+        name = branch.name
+        parent = parent_now(name)
+        return skip!(name, "its parent '#{parent}' was skipped") if @blocked.key?(parent)
 
-        Stack::Branch.new(branch).set_parent(parent) if parent != @topology.parent_of(branch)
+        branch.set_parent(parent) if parent != @topology.parent_of(name)
 
-        merged = Github.merged_pr(owner, branch)
+        merged = Github.merged_pr(owner, name)
         return leave_stack!(branch, parent, merged) unless merged.empty?
 
-        tip = Git::Remotes.tip_of(@remote, branch)
+        tip = Git::Remotes.tip_of(@remote, name)
         if tip.empty?
-          Output.warning "'#{@remote}/#{branch}' does not exist; leaving '#{branch}' as it is"
+          Output.warning "'#{@remote}/#{name}' does not exist; leaving '#{name}' as it is"
           return
         end
         why = follow_remote!(branch, tip)
-        return skip!(branch, why) unless why.empty?
+        return skip!(name, why) unless why.empty?
 
         record_tip(branch, parent, tip)
       end
@@ -83,27 +84,28 @@ module GitStack
       # Children first: cut off after `untrack!`, no later sync would reach them, as
       # they would be on a branch in no stack.
       def leave_stack!(branch, parent, number)
-        @topology.children_of(branch).each { Stack::Branch.new(it).set_parent(parent) }
-        Stack::Branch.new(branch).untrack!
-        @moved_to[branch] = parent.to_s
-        Output.info "'#{branch}': ##{number} merged; dropped it from the stack (the branch is kept; 'git branch -D #{branch}' removes it)"
+        @topology.children_of(branch.name).each { Stack::Branch.new(it).set_parent(parent) }
+        branch.untrack!
+        @moved_to[branch.name] = parent.to_s
+        Output.info "'#{branch.name}': ##{number} merged; dropped it from the stack (the branch is kept; 'git branch -D #{branch.name}' removes it)"
         nil
       end
 
       # Move `branch` to `tip`, its remote tip, and return "" or why it could not.
       def follow_remote!(branch, tip)
-        local = Git::Branches.tip_of(branch)
+        name = branch.name
+        local = Git::Branches.tip_of(name)
         return "" if local == tip
 
         # Safe to move only when nothing local would be lost: what git-stack last
         # pushed, or something the remote tip already contains.
-        unless local == Stack::Branch.new(branch).pushed ||
+        unless local == branch.pushed ||
                Git::Commits.ancestor?(Git::Rev.new(local), Git::Rev.new(tip))
-          return "it has commits not on '#{@remote}/#{branch}'; " \
-                 "run '#{PROG} submit' to push them, or reset it to '#{@remote}/#{branch}'"
+          return "it has commits not on '#{@remote}/#{name}'; " \
+                 "run '#{PROG} submit' to push them, or reset it to '#{@remote}/#{name}'"
         end
-        why = move_ref!(branch, tip, local)
-        Output.info "'#{branch}': took in #{Color.cyan("#{@remote}/#{branch}")} as GitHub left it" if why.empty?
+        why = move_ref!(name, tip, local)
+        Output.info "'#{name}': took in #{Color.cyan("#{@remote}/#{name}")} as GitHub left it" if why.empty?
         why
       end
 
@@ -125,9 +127,8 @@ module GitStack
       # Re-record the base and the pushed SHA on the remote tip, or the next restack
       # would replay from a base GitHub's rebase left behind.
       def record_tip(branch, parent, tip)
-        recorded = Stack::Branch.new(branch)
-        recorded.set_pushed(tip)
-        recorded.set_base(base_under(Git::Rev.new(tip), @trunk_refs.ref_of(parent), recorded.base))
+        branch.set_pushed(tip)
+        branch.set_base(base_under(Git::Rev.new(tip), @trunk_refs.ref_of(parent), branch.base))
         nil
       end
 

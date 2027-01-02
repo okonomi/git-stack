@@ -34,12 +34,12 @@ module GitStack
         # which moves the upstream, and an upstream of another name may be the user's
         # choice.
         def old_name_of(branch)
-          return "" if Branch.new(branch).pushed.empty?
+          return "" if branch.pushed.empty?
 
-          upstream = Git::Rev.new(Settings.value_of("branch.#{branch}.merge")).label
-          return "" if upstream.empty? || upstream == branch
+          upstream = Git::Rev.new(Settings.value_of("branch.#{branch.name}.merge")).label
+          return "" if upstream.empty? || upstream == branch.name
 
-          Git::Renames.load.new_name_of(upstream) == branch ? upstream : ""
+          Git::Renames.load.new_name_of(upstream) == branch.name ? upstream : ""
         end
 
         # Push `branch` to the same name on `remote`, and return the `Git::Push`.
@@ -48,15 +48,14 @@ module GitStack
         # The lease expects the SHA git-stack last pushed, if it ever pushed it. git moved
         # that along with a rename, but it is where the old name is.
         def run(branch, remote, old_name)
-          recorded = Branch.new(branch)
           renamed = !old_name.empty?
           # Only when there is none: an upstream the user chose stays theirs.
-          upstream = renamed || Settings.value_of("branch.#{branch}.merge").empty?
-          push = Git::Push.run(branch, remote, recorded.pushed, create: renamed, set_upstream: upstream)
+          upstream = renamed || Settings.value_of("branch.#{branch.name}.merge").empty?
+          push = Git::Push.run(branch.name, remote, branch.pushed, create: renamed, set_upstream: upstream)
           if push.pushed?
             # `--set-upstream` wrote settings.
             Settings.forget
-            recorded.set_pushed(Git::Branches.tip_of(branch))
+            branch.set_pushed(Git::Branches.tip_of(branch.name))
           end
           push
         end

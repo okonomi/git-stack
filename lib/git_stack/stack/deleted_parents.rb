@@ -15,25 +15,24 @@ module GitStack
       # stack, and its parent's with it.
       def keep_commits!(roots)
         @topology.order_stacks(roots).each do |branch|
-          keep!(branch) if @topology.branch?(branch) && @topology.parent_missing?(branch)
+          keep!(Branch.new(branch)) if @topology.branch?(branch) && @topology.parent_missing?(branch)
         end
         nil
       end
 
       private
 
-      def keep!(branch)
-        orphan = Branch.new(branch)
+      def keep!(orphan)
         base = orphan.base_now
-        return if base.empty? || !Git::Commits.ancestor?(Git::Rev.new(base), Git::Rev.branch(branch))
+        return if base.empty? || !Git::Commits.ancestor?(Git::Rev.new(base), Git::Rev.branch(orphan.name))
 
-        trunk = @topology.trunks.containing(branch)
+        trunk = @topology.trunks.containing(orphan.name)
         ref = @trunk_refs.ref_of(trunk)
         landed = Git::LandedHistory.newest(base, ref)
         landed = Git::Commits.merge_base(Git::Rev.new(base), ref) if landed.empty?
         return if landed == base || landed.empty?
 
-        Output.info "'#{branch}': its deleted parent '#{@topology.parent_of(branch)}' has commits that '#{trunk}' does not; keeping them"
+        Output.info "'#{orphan.name}': its deleted parent '#{@topology.parent_of(orphan.name)}' has commits that '#{trunk}' does not; keeping them"
         orphan.set_base(landed)
         nil
       end
