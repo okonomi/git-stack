@@ -264,3 +264,14 @@ the branches are kept; delete them with: git branch -D 'solo'
 syncing stack rooted at feat-b
 done.
 [exit 0]
+
+### sync asks GitHub for the owner once, however many github stacks it updates
+$ git stack sync
+fetching origin
+syncing stack rooted at x
+syncing stack rooted at y
+done.
+[exit 0]
+GET repos/{owner}/{repo}
+GET repos/{owner}/{repo}/pulls head=octo:x state=all
+GET repos/{owner}/{repo}/pulls head=octo:y state=all
