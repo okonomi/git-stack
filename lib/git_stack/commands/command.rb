@@ -25,7 +25,7 @@ module GitStack
         check_args!
         if needs_repo?
           Git.require_repo
-          Stack::Anchors.prune_vanished
+          Stack::Anchors.settle_vanished!
         end
         run
         nil

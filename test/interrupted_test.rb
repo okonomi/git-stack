@@ -95,3 +95,17 @@ section "sync: the children of a branch GitHub merged leave it, and can be submi
   left = gval("git config --get-regexp '^branch\\.feat-a\\.stack(parent|base|sync)'")
   puts "#{at}: parent #{parent}, submit #{submitted}, feat-a #{left.empty? ? "out of the stack" : left}"
 end
+
+# A stack left on the old name would belong to no anchor.
+section "a renamed anchor: every branch ends up on the new name"
+(1..4).each do |nth|
+  new_repo
+  setup("git branch wt-x && git checkout -q main")
+  gsq("anchor wt-x")
+  setup("git checkout -q wt-x")
+  gsq("create feat-a"); commit("a.txt", "a1")
+  gsq("create feat-b"); commit("b.txt", "b1")
+  setup("git branch -m wt-x wt-z")
+  stopped = stop_then_rerun(nth, "tree")
+  puts "#{stopped}: #{gval("git config --get-regexp 'stack\\.?anchor$' | tr '\\n' ' '")}"
+end

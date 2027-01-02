@@ -49,6 +49,11 @@ module GitStack
           forget
         end
 
+        def replace_value(key, old, value)
+          Git::Config.replace_value(key, old, value)
+          forget
+        end
+
         def unset(key)
           Git::Config.unset(key)
           forget

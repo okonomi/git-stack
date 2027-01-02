@@ -20,3 +20,9 @@ stopped at write 1: parent main, submit ok, feat-a out of the stack
 stopped at write 2: parent main, submit ok, feat-a out of the stack
 stopped at write 3: parent main, submit ok, feat-a out of the stack
 stopped at write 4: parent main, submit ok, feat-a out of the stack
+
+### a renamed anchor: every branch ends up on the new name
+stopped at write 1: stack.anchor wt-z branch.feat-a.stackanchor wt-z branch.feat-b.stackanchor wt-z
+stopped at write 2: stack.anchor wt-z branch.feat-a.stackanchor wt-z branch.feat-b.stackanchor wt-z
+stopped at write 3: stack.anchor wt-z branch.feat-a.stackanchor wt-z branch.feat-b.stackanchor wt-z
+ran through at write 4: stack.anchor wt-z branch.feat-a.stackanchor wt-z branch.feat-b.stackanchor wt-z
