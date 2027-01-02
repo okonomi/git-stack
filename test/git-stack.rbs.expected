@@ -107,10 +107,19 @@ class GitStack::Git::Branches
   def self.force_delete: (String?) -> String
   def self.move: (String, String, String) -> String
   def self.tip_of: (String) -> String
+  def self.was_at?: (String, String) -> bool
   def self.tips: (Array[String?]) -> Hash[String, String]
   def self.upstream_gone: () -> Array[String]
   def self.label: (String) -> String
   private def self.names: () -> Array[String]
+end
+
+class GitStack::Git::Renames
+  @names: Hash[String, String]
+  def initialize: (Hash[String, String]) -> void
+  def new_name_of: (String) -> String
+  def self.load: () -> GitStack::Git::Renames
+  private def self.read: () -> Hash[String, String]
 end
 
 class GitStack::Git::Remotes
@@ -479,6 +488,11 @@ class GitStack::Stack::Placement
   def check!: (String) -> nil
   def make!: () -> String
   private def members: () -> Array[String]
+end
+
+class GitStack::Stack::RenamedParents
+  def self.follow!: (GitStack::Stack::Topology) -> GitStack::Stack::Topology
+  private def self.parent?: (String, String, GitStack::Stack::Topology) -> bool
 end
 
 class GitStack::Stack::Snapshot

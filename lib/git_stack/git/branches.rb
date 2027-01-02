@@ -61,6 +61,11 @@ module GitStack
         # The commit the branch `name` is at, or "" when there is no such branch.
         def tip_of(name) = Commits.sha_of(ref(name))
 
+        # Whether the reflog of `name` has it at the commit `sha` at any time.
+        def was_at?(name, sha)
+          Rows.unpack(Git.out("log --walk-reflogs --format=%H #{Git.sh(ref(name))} --")).include?(sha)
+        end
+
         # full ref -> the commit it is at, for those of `refs` that exist.
         def tips(refs)
           tips = {}

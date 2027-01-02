@@ -235,3 +235,37 @@ setup("git cherry-pick feat-b")
 setup("git checkout -q feat-c && git branch -D feat-a")
 run("sync --prune")
 show("feat-c", "git log --reverse --format=%s main..feat-c | tr '\\n' ' '")
+
+# main moves on, or there would be nothing to replay onto the wrong parent.
+def parent_renamed
+  new_repo
+  gsq("create feat-a"); commit("a.txt", "a1")
+  gsq("create feat-b"); commit("b.txt", "b1")
+  setup("git checkout -q main"); commit("m.txt", "m1")
+  setup("git checkout -q feat-b")
+  yield
+  run("sync")
+  show("feat-b parent", "git config --get branch.feat-b.stackParent")
+  show("feat-b", "git log --reverse --format=%s main..feat-b | tr '\\n' ' '")
+end
+
+section "sync follows a parent that was renamed, twice and amended since"
+parent_renamed do
+  setup("git branch -m feat-a feat-x && git branch -m feat-x feat-y")
+  setup("git checkout -q feat-y && echo a2 > a.txt && git commit -qa --amend -m a2")
+  setup("git checkout -q feat-b")
+end
+
+# feat-old was called feat-a before the feat-a that feat-b is on was made.
+section "sync does not follow the name to a branch that had it before"
+new_repo
+gsq("create feat-a"); commit("old.txt", "old")
+setup("git branch -m feat-a feat-old && git checkout -q main")
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+setup("git branch -D feat-a")
+run("sync")
+show("feat-b parent", "git config --get branch.feat-b.stackParent")
+
+section "sync heals the children of a renamed parent when there is no reflog"
+parent_renamed { setup("rm -rf .git/logs && git branch -m feat-a feat-x && rm -rf .git/logs") }
