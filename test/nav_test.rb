@@ -220,3 +220,15 @@ setup("git config --unset branch.other.stackParent")
 setup("git checkout -q feat-a")
 run("tree")
 run("up other-top")
+
+section "up and down say why git refused the checkout, and stay"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+setup("git checkout -q feat-a")
+setup("echo mine > b.txt")
+run("up")
+show("HEAD", "git branch --show-current")
+setup("rm b.txt && echo mine > a.txt")
+run("down")
+show("HEAD", "git branch --show-current")

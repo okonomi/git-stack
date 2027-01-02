@@ -134,12 +134,12 @@ setup("git checkout -q --detach")
 run("drop")
 
 # git's reason names the worktree in words that differ between versions, so only
-# the outcome shows.
+# the outcome and our own line show.
 section "drop --delete fails when git keeps the branch, which is spliced all the same"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
 setup("git checkout -q main && git worktree add -q #{wt} feat-a")
-show("exit", "#{$gs} drop feat-a --delete >/dev/null 2>&1; echo $?")
+show("exit", "out=$(#{$gs} drop feat-a --delete 2>&1); echo $?; echo \"$out\" | grep ^error:")
 show("feat-a stackParent (untracked)", "git config --get branch.feat-a.stackParent")
 
 # With the branch on a remote, `git checkout feat-a` would create it again.

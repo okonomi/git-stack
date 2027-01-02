@@ -329,3 +329,10 @@ gsq("init main develop")
 setup("git branch -D develop")
 run("plant")
 run("fell")
+
+section "with no trunk to detect, plant and fell say so and tree stops"
+new_repo
+setup("git branch -m topic")
+run("plant")
+run("fell")
+run("tree")
