@@ -5,6 +5,7 @@ module GitStack
     # Set the whole trunk list; `plant`/`fell` edit it one name at a time.
     class Init < Command
       def initialize(args)
+        super
         @names = args
       end
 

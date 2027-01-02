@@ -5,6 +5,7 @@ module GitStack
     # Register anchors alongside the existing ones; with no arguments, list them.
     class Anchor < Command
       def initialize(args)
+        super
         @names = args
       end
 

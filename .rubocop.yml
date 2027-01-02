@@ -26,10 +26,6 @@ Layout/ClassStructure:
 Layout/LineContinuationLeadingSpace:
   Enabled: false
 
-# The parent is `Command`, whose `initialize` is empty.
-Lint/MissingSuper:
-  Enabled: false
-
 Style/MethodCalledOnDoEndBlock:
   Enabled: true
 

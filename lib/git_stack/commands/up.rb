@@ -4,6 +4,7 @@ module GitStack
   module Commands
     class Up < Command
       def initialize(args)
+        super
         @want = Operands.arg0(args)
         # Where the command starts; `run` fills these in.
         @branch = ""

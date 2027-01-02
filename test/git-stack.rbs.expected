@@ -551,11 +551,12 @@ module GitStack::Commands
 end
 
 class GitStack::Commands::Command
+  @args: Array[String]
   def initialize: (Array[String]?) -> void
   def max_operands: () -> Integer
   def accepts?: (String) -> bool
   def needs_repo?: () -> bool
-  def check_and_run: (String?, Array[String]?) -> nil
+  def check_and_run: (String?) -> nil
   def info: (String?) -> nil
   def die: (String) -> nil
   def bold: (String?) -> String?
@@ -563,10 +564,11 @@ class GitStack::Commands::Command
   def cyan: (String?) -> String?
   def yellow: (String) -> String?
   def dim: (String) -> String?
-  private def check_args!: (String?, Array[String]?) -> nil
+  private def check_args!: (String?) -> nil
 end
 
 class GitStack::Commands::Init < GitStack::Commands::Command
+  @args: Array[String]
   @names: Array[String]
   def initialize: (Array[String]?) -> void
   def max_operands: () -> Integer
@@ -576,6 +578,7 @@ class GitStack::Commands::Init < GitStack::Commands::Command
 end
 
 class GitStack::Commands::Plant < GitStack::Commands::Command
+  @args: Array[String]
   @names: Array[String]
   def initialize: (Array[String]?) -> void
   def max_operands: () -> Integer
@@ -583,6 +586,7 @@ class GitStack::Commands::Plant < GitStack::Commands::Command
 end
 
 class GitStack::Commands::Fell < GitStack::Commands::Command
+  @args: Array[String]
   @names: Array[String]
   def initialize: (Array[String]?) -> void
   def max_operands: () -> Integer
@@ -592,6 +596,7 @@ class GitStack::Commands::Fell < GitStack::Commands::Command
 end
 
 class GitStack::Commands::Anchor < GitStack::Commands::Command
+  @args: Array[String]
   @names: Array[String]
   def initialize: (Array[String]?) -> void
   def max_operands: () -> Integer
@@ -603,6 +608,7 @@ class GitStack::Commands::Anchor < GitStack::Commands::Command
 end
 
 class GitStack::Commands::Unanchor < GitStack::Commands::Command
+  @args: Array[String]
   @names: Array[String]
   def initialize: (Array[String]?) -> void
   def max_operands: () -> Integer
@@ -610,6 +616,7 @@ class GitStack::Commands::Unanchor < GitStack::Commands::Command
 end
 
 class GitStack::Commands::Create < GitStack::Commands::Command
+  @args: Array[String]
   @name: String
   @named_parent: String
   @below: String
@@ -627,6 +634,7 @@ class GitStack::Commands::Create < GitStack::Commands::Command
 end
 
 class GitStack::Commands::Mode < GitStack::Commands::Command
+  @args: Array[String]
   @want: String
   def initialize: (Array[String]?) -> void
   def max_operands: () -> Integer
@@ -636,6 +644,7 @@ class GitStack::Commands::Mode < GitStack::Commands::Command
 end
 
 class GitStack::Commands::Up < GitStack::Commands::Command
+  @args: Array[String]
   @want: String
   @branch: String
   @trunks: GitStack::Stack::Trunks
@@ -651,11 +660,13 @@ class GitStack::Commands::Up < GitStack::Commands::Command
 end
 
 class GitStack::Commands::Down < GitStack::Commands::Command
+  @args: Array[String]
   def run: () -> nil
   private def anchor_or: (String?, String) -> String?
 end
 
 class GitStack::Commands::Parent < GitStack::Commands::Command
+  @args: Array[String]
   @new_parent: String
   def initialize: (Array[String]?) -> void
   def max_operands: () -> Integer
@@ -665,6 +676,7 @@ class GitStack::Commands::Parent < GitStack::Commands::Command
 end
 
 class GitStack::Commands::Tree < GitStack::Commands::Command
+  @args: Array[String]
   @cur: String
   @snapshot: GitStack::Stack::Snapshot
   @roots: Array[String]
@@ -688,6 +700,7 @@ class GitStack::Commands::Tree < GitStack::Commands::Command
 end
 
 class GitStack::Commands::Track < GitStack::Commands::Command
+  @args: Array[String]
   @named_parent: String
   def initialize: (Array[String]?) -> void
   def max_operands: () -> Integer
@@ -696,15 +709,18 @@ class GitStack::Commands::Track < GitStack::Commands::Command
 end
 
 class GitStack::Commands::Untrack < GitStack::Commands::Command
+  @args: Array[String]
   def run: () -> nil
 end
 
 class GitStack::Commands::Restack < GitStack::Commands::Command
+  @args: Array[String]
   def run: () -> nil
   private def roots_for: (String, GitStack::Stack::Topology) -> Array[String]
 end
 
 class GitStack::Commands::Sync < GitStack::Commands::Command
+  @args: Array[String]
   @all: bool
   @prune: bool
   @roots: Array[String]
@@ -723,6 +739,7 @@ class GitStack::Commands::Sync < GitStack::Commands::Command
 end
 
 class GitStack::Commands::Drop < GitStack::Commands::Command
+  @args: Array[String]
   @delete: bool
   @operand: String
   @branch: String
@@ -739,6 +756,7 @@ class GitStack::Commands::Drop < GitStack::Commands::Command
 end
 
 class GitStack::Commands::Submit < GitStack::Commands::Command
+  @args: Array[String]
   @topology: GitStack::Stack::Topology
   @trunk_refs: GitStack::Stack::TrunkRefs
   def run: () -> nil
@@ -750,17 +768,20 @@ class GitStack::Commands::Submit < GitStack::Commands::Command
 end
 
 class GitStack::Commands::Merge < GitStack::Commands::Command
+  @args: Array[String]
   def run: () -> nil
   private def github_path_to: (String) -> Array[String]?
   private def refuse_unpushed!: (Array[String]?) -> nil
 end
 
 class GitStack::Commands::Version < GitStack::Commands::Command
+  @args: Array[String]
   def needs_repo?: () -> bool
   def run: () -> nil
 end
 
 class GitStack::Commands::Help < GitStack::Commands::Command
+  @args: Array[String]
   def needs_repo?: () -> bool
   def run: () -> nil
 end

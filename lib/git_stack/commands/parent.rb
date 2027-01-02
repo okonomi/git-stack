@@ -4,6 +4,7 @@ module GitStack
   module Commands
     class Parent < Command
       def initialize(args)
+        super
         @new_parent = Operands.arg0(args)
       end
 

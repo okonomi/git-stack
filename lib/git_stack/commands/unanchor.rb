@@ -5,6 +5,7 @@ module GitStack
     # Unregister anchors. Their stacks stay, as ordinary stacks on the trunk.
     class Unanchor < Command
       def initialize(args)
+        super
         @names = args
       end
 

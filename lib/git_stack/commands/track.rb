@@ -4,6 +4,7 @@ module GitStack
   module Commands
     class Track < Command
       def initialize(args)
+        super
         @named_parent = Operands.arg0(args)
       end
 
