@@ -38,10 +38,14 @@ print `cd '#{$root}' && grep -rnE '(Stack::|Github|Commands::|Cli)' lib/git_stac
 # `Git.sh` and `Git.says` are for messages and for gh, and run nothing. The last
 # pattern is for a backtick or a `system`, and leaves out plain strings.
 section "git is run only in git/"
-print `cd '#{$root}' && grep -rnE '(Git\\.(out!?|fed|records!|ok[?]|error|run)\\(|[.]git_options|(= *[^\" ]|system\\(.)([A-Z_]+=[^ ]* )*git )' lib bin | grep -vE '^lib/git_stack/git(/[a-z_]+)?[.]rb:'`
+print `cd '#{$root}' && grep -rnE '(Git\\.(out!?|fed|records!|ok[?]|error|run|command)\\(|[.]git_options|(= *[^\" ]|system\\(.)([A-Z_]+=[^ ]* )*git )' lib bin | grep -vE '^lib/git_stack/git(/[a-z_]+)?[.]rb:'`
 
 section "an error is raised as GitStack::Error, and only Cli prints it"
 print `cd '#{$root}' && grep -rn 'Output[.]error' lib bin | grep -v '^lib/git_stack/cli[.]rb:'`
+
+# One spelled out would be missing from GIT_STACK_DEBUG.
+section "a git command to run is spelled only by Git.command"
+print `cd '#{$root}' && grep -rnE '((^|=) *[^\" a-z#]|system\\(.)([A-Z_]+=[^ ]* )*git ' lib bin`
 
 section "a full ref is put together only in git/"
 print `cd '#{$root}' && grep -rnE 'refs/(heads|remotes)' lib bin | grep -vE '^lib/git_stack/git(/[a-z_]+)?[.]rb:'`

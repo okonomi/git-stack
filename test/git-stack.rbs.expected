@@ -39,6 +39,7 @@ end
 
 class GitStack::Git
   def self.sh: (String?) -> String
+  def self.command: (String) -> String
   def self.ok?: (String) -> bool
   def self.out: (String) -> String
   def self.fed: (String, Array[String]) -> String
@@ -268,6 +269,7 @@ class GitStack::Github
   private def self.pr_fill_body: (String, Array[String]) -> String
   private def self.pr_list: (Array[String]) -> String
   private def self.command: () -> String
+  private def self.gh: (String) -> String
   private def self.available?: () -> bool
 end
 

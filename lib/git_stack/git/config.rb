@@ -60,8 +60,7 @@ module GitStack
         #
         # `LC_ALL=C` because the failure is told apart by git's message.
         def locked_out?(args)
-          Output.debug("git config #{args}")
-          err = `LC_ALL=C git config #{args} 2>&1 >/dev/null`
+          err = `LC_ALL=C #{Git.command("config #{args}")} 2>&1 >/dev/null`
           # git fails without a word only when the key to unset is absent.
           return false if $? == 0 || err.empty?
           # A read-only `.git` cannot be locked either, but has no lock to wait for:

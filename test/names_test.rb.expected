@@ -10,6 +10,8 @@ nested classes found: yes
 
 ### an error is raised as GitStack::Error, and only Cli prints it
 
+### a git command to run is spelled only by Git.command
+
 ### a full ref is put together only in git/
 
 ### what git and gh print is taken apart only in git/ and Github

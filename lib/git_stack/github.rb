@@ -124,10 +124,9 @@ module GitStack
 
       # `gh api <args>`'s trimmed stdout. Dies with gh's own reason when it fails.
       def api(args)
-        Output.debug("#{command} api #{args}")
         # stderr kept apart: gh prints hints there on success too, and the answer goes
         # into the next command line.
-        out = `err=$(mktemp) || exit 1; #{Git.sh(command)} api #{args} 2>"$err"; rc=$?; [ $rc = 0 ] || cat "$err"; rm -f "$err"; exit $rc`
+        out = `err=$(mktemp) || exit 1; #{gh("api #{args}")} 2>"$err"; rc=$?; [ $rc = 0 ] || cat "$err"; rm -f "$err"; exit $rc`
         return out.strip if $? == 0
 
         lines = Rows.unpack(out)
@@ -170,9 +169,14 @@ module GitStack
         gh.empty? ? "gh" : gh
       end
 
+      # `gh <args>` to put in a shell line, as `Git.command` does for git.
+      def gh(args)
+        Output.debug("#{command} #{args}")
+        "#{Git.sh(command)} #{args}"
+      end
+
       def available?
-        Output.debug("#{command} --version")
-        system("#{Git.sh(command)} --version >/dev/null 2>&1")
+        system("#{gh("--version")} >/dev/null 2>&1")
         $? == 0
       end
     end

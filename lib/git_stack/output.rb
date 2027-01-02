@@ -8,8 +8,7 @@ module GitStack
     private_constant :DEBUG
 
     class << self
-      # `command` is one about to run, without the redirections around it. Every place
-      # that runs git or gh calls this.
+      # `command` is one about to run, without the redirections around it.
       def debug(command)
         warn "#{Color.dim("debug:")} #{command}" if DEBUG
       end
