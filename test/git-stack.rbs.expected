@@ -349,6 +349,7 @@ end
 class GitStack::Stack::Anchors
   def self.configured: () -> Array[String]
   def self.save: (Array[String]) -> Array[String]
+  def self.report: () -> nil
   def self.release: (String) -> nil
   def self.prune_vanished: () -> nil
   def self.refuse_parent!: (String?) -> nil
@@ -554,7 +555,7 @@ class GitStack::Commands::Command
   def max_operands: () -> Integer
   def accepts?: (String) -> bool
   def needs_repo?: () -> bool
-  def start: (String?, Array[String]?) -> nil
+  def check_and_run: (String?, Array[String]?) -> nil
   def info: (String?) -> nil
   def die: (String) -> nil
   def bold: (String?) -> String?

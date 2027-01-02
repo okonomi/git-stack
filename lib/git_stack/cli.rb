@@ -55,7 +55,7 @@ module GitStack
         else
           Output.die("unknown command '#{cmd}' (try '#{PROG} help')")
         end
-      command.start(cmd, rest)
+      command.check_and_run(cmd, rest)
     end
 
     private

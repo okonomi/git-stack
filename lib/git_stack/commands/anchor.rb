@@ -11,12 +11,9 @@ module GitStack
       def max_operands = -1
 
       def run
-        anchors = Stack::Anchors.configured
-        if @names.empty?
-          info(anchors.empty? ? "no anchor registered; run '#{PROG} anchor <branch>'" : "anchor(s): #{anchors.join(", ")}")
-          return
-        end
+        return Stack::Anchors.report if @names.empty?
 
+        anchors = Stack::Anchors.configured
         trunks = check_names!(anchors)
         added = anchors + @names
         Stack::Anchors.save(added)

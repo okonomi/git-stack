@@ -6,7 +6,7 @@ module GitStack
     # and nothing else, so that what a command relies on shows at the call.
     #
     # A subclass reads its arguments in `initialize` and does everything else from
-    # `run`.
+    # `run`. Call `check_and_run` from outside: `run` alone skips the checks.
     class Command
       # For the commands that take no arguments.
       def initialize(_args); end
@@ -19,7 +19,7 @@ module GitStack
 
       def needs_repo? = true
 
-      def start(name, args)
+      def check_and_run(name, args)
         # Before `Git.require_repo`: a bad command line is wrong in any directory.
         check_args!(name, args)
         if needs_repo?
