@@ -21,7 +21,7 @@ module GitStack
         @below = branch_below
         # On an anchor the stack rests on the anchor's trunk; elsewhere the new branch
         # joins whatever anchor its parent belongs to.
-        @on_anchor = Stack::Anchors.configured.include?(@below)
+        @on_anchor = Stack::Anchors.registered?(@below)
         parent = @on_anchor ? trunks.containing(@below) : @below
         below = Stack::Branch.new(@below)
         anchor = @on_anchor ? @below : below.anchor
@@ -52,7 +52,7 @@ module GitStack
         return Git::Head.branch if @named_parent.empty?
 
         # An anchor was seen to exist when the command started.
-        known = Stack::Anchors.configured.include?(@named_parent) || Git::Branches.exist?(@named_parent)
+        known = Stack::Anchors.registered?(@named_parent) || Git::Branches.exist?(@named_parent)
         raise Error, "branch '#{@named_parent}' does not exist" unless known
 
         @named_parent

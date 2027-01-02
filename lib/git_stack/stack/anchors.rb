@@ -13,6 +13,8 @@ module GitStack
         # All of them exist, as `prune_vanished` runs before any command does.
         def configured = Settings.values_of("stack.anchor")
 
+        def registered?(branch) = configured.include?(branch)
+
         def save(anchors)
           Settings.unset_all("stack.anchor")
           anchors.each do |anchor|
@@ -51,14 +53,14 @@ module GitStack
         end
 
         def refuse_parent!(candidate)
-          return unless configured.include?(candidate)
+          return unless registered?(candidate)
 
           raise Error, "'#{candidate}' is an anchor, not a stack branch; check it out and run '#{PROG} create <name>' on it instead"
         end
 
         # As both, it would be drawn twice, and its stacks would rest on either.
         def refuse_trunk!(candidate)
-          return unless configured.include?(candidate)
+          return unless registered?(candidate)
 
           raise Error, "anchor '#{candidate}' cannot be a trunk; run '#{PROG} unanchor #{candidate}' first"
         end
@@ -66,7 +68,7 @@ module GitStack
         # Given a parent, an anchor would be listed twice, as an anchor and as a stack
         # branch.
         def refuse_child!(branch, action)
-          return unless configured.include?(branch)
+          return unless registered?(branch)
 
           raise Error, "cannot #{action} anchor '#{branch}'; to make it a stack branch, run '#{PROG} unanchor #{branch}' first"
         end

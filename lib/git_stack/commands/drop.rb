@@ -24,7 +24,7 @@ module GitStack
         @branch = @operand.empty? ? Git::Head.require_branch(@original) : @operand
         trunks = Stack::Trunks.load
         raise Error, "cannot drop trunk '#{@branch}'" if trunks.member?(@branch)
-        if Stack::Anchors.configured.include?(@branch)
+        if Stack::Anchors.registered?(@branch)
           raise Error, "cannot drop anchor '#{@branch}'; '#{PROG} unanchor #{@branch}' unregisters it"
         end
 
