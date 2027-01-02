@@ -279,9 +279,9 @@ debug: git push --porcelain --force-with-lease='refs/heads/feat-b:<sha>' 'origin
 debug: git push --porcelain --force-with-lease='refs/heads/feat-c:<sha>' 'origin' 'refs/heads/feat-c:refs/heads/feat-c'
 [exit 0]
 $ git stack submit | grep debug: .*gh api.*state=open
-debug: test/support/fake-gh api -X GET repos/{owner}/{repo}/pulls -f 'head=octo:feat-a' -f state=open --jq '.[] | "\(.number)\t\(.base.ref)"'
-debug: test/support/fake-gh api -X GET repos/{owner}/{repo}/pulls -f 'head=octo:feat-b' -f state=open --jq '.[] | "\(.number)\t\(.base.ref)"'
-debug: test/support/fake-gh api -X GET repos/{owner}/{repo}/pulls -f 'head=octo:feat-c' -f state=open --jq '.[] | "\(.number)\t\(.base.ref)"'
+debug: test/support/fake-gh api -X GET repos/{owner}/{repo}/pulls -f 'head=octo:feat-a' -f state=open --jq '.[] | "\(.number)\t\(.base.ref)\t\(.stack.number // "")"'
+debug: test/support/fake-gh api -X GET repos/{owner}/{repo}/pulls -f 'head=octo:feat-b' -f state=open --jq '.[] | "\(.number)\t\(.base.ref)\t\(.stack.number // "")"'
+debug: test/support/fake-gh api -X GET repos/{owner}/{repo}/pulls -f 'head=octo:feat-c' -f state=open --jq '.[] | "\(.number)\t\(.base.ref)\t\(.stack.number // "")"'
 [exit 0]
 
 ### github mode: merge, then sync takes in GitHub's merge and rebase

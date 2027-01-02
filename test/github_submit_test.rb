@@ -106,6 +106,96 @@ setup("#{$fake} api -X POST 'repos/{owner}/{repo}/stacks' -F 'pull_requests[]=1'
 run("submit")
 gh_state
 
+# main -> feat-a -> feat-b -> feat-c in github mode, submitted: pull requests #1 to #3
+# in GitHub stack #4.
+def submitted_three
+  github_repo
+  %w[feat-a feat-b feat-c].each { |name| gsq("create #{name}"); commit("#{name}.txt", name) }
+  gsq("mode github")
+  gsq("submit")
+end
+
+# GitHub changes no base within a stack, and takes a pull request into one only on top.
+section "submit builds the GitHub stack anew when a branch left the middle"
+submitted_three
+gsq("drop feat-b")
+run("submit")
+gh_state
+run("submit")
+
+section "or left with its ref"
+submitted_three
+gsq("drop --delete feat-b")
+run("submit")
+gh_state
+
+section "or left the top"
+submitted_three
+gsq("untrack")
+setup("git checkout -q feat-b")
+run("submit")
+gh_state
+
+%w[1 2 3].each do |number|
+  section "submit builds the GitHub stack anew when ##{number} was closed"
+  submitted_three
+  fake("close #{number}")
+  run("submit")
+  gh_state
+end
+
+section "a closed pull request on top is left there while nothing is to change"
+submitted_three
+fake("close 3")
+gsq("untrack")
+setup("git checkout -q feat-b")
+run("submit")
+gh_state
+
+section "a merged pull request stays in the GitHub stack it was merged in"
+submitted_three
+fake("merge 1")
+setup("git config branch.feat-b.stackParent main && git config --unset branch.feat-a.stackParent")
+setup("git checkout -q feat-c")
+gsq("create feat-d"); commit("d.txt", "d1")
+gsq("submit")
+gsq("drop feat-b")
+run("submit")
+gh_state
+
+# feat-x was neither pushed from here nor is it known here.
+section "submit does not take a GitHub stack apart that holds someone else's pull request"
+submitted_three
+fake("pr feat-x feat-c")
+setup("#{$fake} api -X POST 'repos/{owner}/{repo}/stacks/4/add' -F 'pull_requests[]=5'")
+gsq("drop feat-b")
+run("submit")
+gh_state
+
+section "nor one with a branch pushed from here that was never in a stack"
+submitted_three
+setup("git branch plain && git push -q origin plain")
+fake("pr plain feat-c")
+setup("#{$fake} api -X POST 'repos/{owner}/{repo}/stacks/4/add' -F 'pull_requests[]=5'")
+gsq("drop feat-b")
+run("submit")
+gh_state
+
+section "submit says when GitHub does not let go of a pull request"
+submitted_three
+fake("queue 1")
+gsq("drop feat-b")
+run("submit")
+gh_state
+
+section "a merged branch stops submit before the GitHub stack is taken apart"
+submitted_three
+fake("close 2")
+fake("merge 1")
+setup("git config branch.feat-b.stackParent feat-a")
+run("submit")
+gh_state
+
 section "a branch with no commits cannot become a pull request"
 github_repo
 gsq("create feat-a")
@@ -155,6 +245,13 @@ gsq("create feat-a"); commit("a.txt", "a1")
 gsq("create feat-b"); commit("b.txt", "b1")
 fake("pr feat-a main")
 fake("pr feat-b main")
+run("mode github")
+gh_state
+
+section "mode github builds the GitHub stack anew when the branches changed in local mode"
+submitted_three
+gsq("mode local")
+gsq("drop feat-b")
 run("mode github")
 gh_state
 

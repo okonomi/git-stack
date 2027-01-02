@@ -515,8 +515,11 @@ git stack submit
 
 Switching a stack to github collects the pull requests it already has, from
 the bottom up, into a GitHub stack; `submit` opens the rest. If the GitHub
-stack has been changed on github.com (a pull request added or removed),
-`submit` warns and leaves it alone rather than undoing the change. A branch
+stack no longer fits, because a branch was dropped, moved or renamed here or a
+pull request was closed, both take it apart and build a new one: GitHub does not
+change the base of a pull request in a stack. The pull requests stay open. If it
+holds one for a branch that was never stacked here, someone added that on
+github.com, and `submit` warns and leaves the stack alone. A branch
 with no commits of its own stops `submit` before anything is pushed: GitHub
 cannot open a pull request for it.
 

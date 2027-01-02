@@ -16,6 +16,15 @@ module GitStack
         def default_branch
           Git.out("symbolic-ref --quiet refs/remotes/origin/HEAD").delete_prefix("refs/remotes/origin/")
         end
+
+        # Whether `branch` was pushed to `remote` from this repository, as the reflog of its
+        # remote-tracking ref tells. That outlives the branch here.
+        def pushed_from_here?(remote, branch)
+          return false if tip_of(remote, branch).empty?
+
+          ref = "refs/remotes/#{remote}/#{branch}"
+          !Git.out("log -1 --walk-reflogs --format=%gs --grep-reflog='^update by push' #{Git.sh(ref)} --").empty?
+        end
       end
     end
   end

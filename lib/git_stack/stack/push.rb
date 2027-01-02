@@ -4,6 +4,16 @@ module GitStack
   module Stack
     class Push
       class << self
+        # Whether `branch`, pushed to `remote`, is or was in a stack of this repository.
+        #
+        # A branch keeps its `stackPushed` when it leaves its stack. With the branch gone,
+        # or renamed, that is gone too.
+        def stacked_here?(branch, remote)
+          return !Branch.new(branch).pushed.empty? if Git::Branches.exist?(branch)
+
+          Git::Remotes.pushed_from_here?(remote, branch)
+        end
+
         # The remote git itself picks for a plain `git push`, then `origin`, then a
         # repository's only one; "" when none fits. Resolved here because the lease and
         # the refspec have to name it.

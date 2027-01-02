@@ -38,7 +38,7 @@ module GitStack
         Stack::Members.new(members).record_mode(@want)
         info "stack rooted at #{cyan(root)} is now #{green(@want)}"
         follow_upstream! if @want == "github"
-        Github.register!(topology, members) if @want == "github" && was != "github"
+        Github::Lineup.new(members, members.map { topology.parent_of(it) }).register! if @want == "github" && was != "github"
         nil
       end
 
