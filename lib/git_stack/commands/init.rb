@@ -40,7 +40,7 @@ module GitStack
         end
         Stack::Trunks.check_repeats!(@names)
 
-        Stack::Trunks.replace(@names)
+        Stack::Trunks.register_only(@names)
         info "trunk set to #{@names.join(", ")}"
         nil
       end

@@ -353,7 +353,7 @@ class GitStack::Stack::Trunks
   def self.configured: () -> Array[String]
   def self.register: (Array[String]?) -> nil
   def self.unregister: (Array[String]) -> nil
-  def self.replace: (Array[String]?) -> nil
+  def self.register_only: (Array[String]?) -> nil
   def self.detect_or_empty: () -> String
   def self.live: (Array[String]) -> Array[String]
   def self.summary: () -> String
@@ -835,7 +835,7 @@ end
 
 class GitStack::Cli
   @argv: Array[String]
-  def initialize: (Array[String]?) -> void
+  def initialize: (Array[String]) -> void
   def run: () -> nil
   private def command_flag?: (String) -> bool
   private def parse_global_flags: (Array[String]) -> String
