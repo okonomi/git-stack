@@ -498,6 +498,8 @@ GitHub, through `gh api`:
    trunk for the bottom one. The title and body follow `gh pr create --fill`:
    with one commit, its subject and body; with several, the branch name and
    the list of their subjects. A pull request based elsewhere is retargeted.
+   If the branch has been merged just as it is, `submit` stops and asks for a
+   `sync` instead of opening another.
 3. It creates a GitHub stack of those pull requests, or extends the one the
    bottom pull request is already in.
 

@@ -21,8 +21,10 @@ GET repos/{owner}/{repo}/pulls head=octo:feat-a state=open
 GET repos/{owner}/{repo}/pulls head=octo:feat-b state=open
 GET repos/{owner}/{repo}
 GET repos/{owner}/{repo}/pulls head=octo:feat-a state=open
+GET repos/{owner}/{repo}/pulls head=octo:feat-a state=all
 POST repos/{owner}/{repo}/pulls head=feat-a base=main title=a1 body=
 GET repos/{owner}/{repo}/pulls head=octo:feat-b state=open
+GET repos/{owner}/{repo}/pulls head=octo:feat-b state=all
 POST repos/{owner}/{repo}/pulls head=feat-b base=feat-a title=feat-b body=- b1
 - b2
 GET repos/{owner}/{repo}/pulls/1
@@ -60,6 +62,31 @@ PR #2 feat-b -> feat-a (open) feat-b
     | - b2
 PR #4 feat-c -> feat-b (open) c1
 stack #3: #1 #2 #4
+
+### submit opens no second pull request for a merged branch
+$ git stack submit
+submitting stack rooted at feat-a
+feat-a is up to date on origin
+feat-b is up to date on origin
+error: 'feat-a': #1 is merged already; run 'git stack sync' to take that in
+[exit 1]
+PR #1 feat-a -> main (merged) a1
+PR #2 feat-b -> main (merged) feat-b
+    | - b1
+    | - b2
+stack #3: #1 #2
+
+### a merged branch with commits since then gets a new pull request
+$ git stack submit
+submitting stack rooted at feat-a
+pushed feat-a to origin
+opened #2 for feat-a onto main
+done.
+[exit 0]
+PR #1 feat-a -> main (merged) a1
+PR #2 feat-a -> main (open) feat-a
+    | - a1
+    | - a2
 
 ### submit retargets a pull request whose base is not its parent
 $ git stack submit

@@ -30,6 +30,7 @@ module GitStack
       def pr!(owner, branch, parent, parent_ref)
         found = open_pr(owner, branch)
         if found.missing?
+          refuse_merged!(owner, branch)
           subjects = Git::Commits.subjects(Git::Branches.ref(branch), parent_ref)
           number = api("-X POST #{REPO}/pulls -f #{Git.sh("head=#{branch}")} -f #{Git.sh("base=#{parent}")} " \
                        "-f #{Git.sh("title=#{pr_fill_title(branch, subjects)}")} -f #{Git.sh("body=#{pr_fill_body(branch, subjects)}")} --jq .number")
@@ -74,10 +75,7 @@ module GitStack
 
       # The number of `branch`'s newest pull request, if that one was merged, or "".
       def merged_pr(owner, branch)
-        out = api("-X GET #{REPO}/pulls -f #{Git.sh("head=#{owner}:#{branch}")} -f state=all " \
-                  "--jq #{Git.sh(".[] | \"\\(.number)\\t\\(.state)\\t\\(.merged_at // \"\")\"")}")
-        rows = Rows.unpack(out)
-        row = rows.first || ""
+        row = newest_pr(owner, branch)
         Rows.field(row, 2).empty? ? "" : Rows.field(row, 0)
       end
 
@@ -138,6 +136,23 @@ module GitStack
         reasons = lines.select { it.start_with?("gh: ") }
         reasons = lines if reasons.empty?
         raise Error, "gh api failed: #{reasons.empty? ? args : reasons.last.strip}"
+      end
+
+      # "<number>\t<state>\t<merged at>\t<head SHA>" of `branch`'s newest pull request, or
+      # "".
+      def newest_pr(owner, branch)
+        out = api("-X GET #{REPO}/pulls -f #{Git.sh("head=#{owner}:#{branch}")} -f state=all " \
+                  "--jq #{Git.sh(".[] | \"\\(.number)\\t\\(.state)\\t\\(.merged_at // \"\")\\t\\(.head.sha)\"")}")
+        rows = Rows.unpack(out)
+        rows.first || ""
+      end
+
+      # A branch with commits since the merge may get another pull request.
+      def refuse_merged!(owner, branch)
+        row = newest_pr(owner, branch)
+        return if Rows.field(row, 2).empty? || Rows.field(row, 3) != Git::Branches.tip_of(branch)
+
+        raise Error, "'#{branch}': ##{Rows.field(row, 0)} is merged already; run '#{PROG} sync' to take that in"
       end
 
       def retarget!(number, branch, parent)
