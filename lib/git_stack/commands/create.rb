@@ -25,15 +25,16 @@ module GitStack
         parent = @on_anchor ? trunks.containing(@below) : @below
         below = Stack::Branch.new(@below)
         anchor = @on_anchor ? @below : below.anchor
-        refuse_fork!
+        refuse_fork!(below)
         mode = below.own_sync_mode
         start = start_ref
         base = Git::Commits.sha_of(start)
         raise Error, "'#{Git::Branches.label(start)}' has no commits yet; make the first one before stacking on it" if base.empty?
 
-        make_branch!(parent, start, base)
-        join_anchor(anchor) unless anchor.empty?
-        Stack::Branch.new(@name).set_sync_mode(mode) unless mode.empty?
+        branch = Stack::Branch.new(@name)
+        make_branch!(branch, parent, start, base)
+        join_anchor(branch, anchor) unless anchor.empty?
+        branch.set_sync_mode(mode) unless mode.empty?
         where = @on_anchor ? "#{cyan(parent)} (anchor #{cyan(@below)})" : cyan(Git::Branches.label(start))
         info "created #{green(@name)} on top of #{where}"
         nil
@@ -60,8 +61,8 @@ module GitStack
 
       # Only a tracked branch can be in a github stack, so the topology's two scans
       # are skipped for the common `create` on a trunk.
-      def refuse_fork!
-        return if @on_anchor || Stack::Branch.new(@below).parent.empty?
+      def refuse_fork!(below)
+        return if @on_anchor || below.parent.empty?
 
         Stack::Topology.load(trunks).refuse_github_fork!(@below, "")
         nil
@@ -78,8 +79,7 @@ module GitStack
 
       # Recorded before the branch exists: a config that cannot be written then leaves
       # nothing made, not a branch without a parent.
-      def make_branch!(parent, start, base)
-        branch = Stack::Branch.new(@name)
+      def make_branch!(branch, parent, start, base)
         branch.set_parent(parent)
         branch.set_base(base)
         err = Git::Branches.create(@name, @named_parent.empty? ? "" : start)
@@ -89,8 +89,8 @@ module GitStack
         raise Error, "failed to create branch '#{@name}'. #{Git.says(err)}"
       end
 
-      def join_anchor(anchor)
-        Stack::Branch.new(@name).set_anchor(anchor)
+      def join_anchor(branch, anchor)
+        branch.set_anchor(anchor)
         Stack::Branch.new(anchor).mark_anchor_used if @on_anchor
         nil
       end

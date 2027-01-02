@@ -672,10 +672,10 @@ class GitStack::Commands::Create < GitStack::Commands::Command
   def run: () -> nil
   private def trunks: () -> GitStack::Stack::Trunks
   private def branch_below: () -> String?
-  private def refuse_fork!: () -> nil
+  private def refuse_fork!: (GitStack::Stack::Branch) -> nil
   private def start_ref: () -> String
-  private def make_branch!: (String?, String, String) -> nil
-  private def join_anchor: (String) -> nil
+  private def make_branch!: (GitStack::Stack::Branch, String?, String, String) -> nil
+  private def join_anchor: (GitStack::Stack::Branch, String) -> nil
 end
 
 class GitStack::Commands::Mode < GitStack::Commands::Command
