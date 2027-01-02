@@ -8,6 +8,8 @@ nested classes found: yes
 
 ### git is run only in git/
 
+### a full ref is put together only in git/
+
 ### what git and gh print is taken apart only in git/ and Github
 
 ### git config is written only through Stack::Settings, which drops what it had read

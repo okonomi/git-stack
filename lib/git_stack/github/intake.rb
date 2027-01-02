@@ -51,7 +51,7 @@ module GitStack
         merged = Github.merged_pr(@owner, branch)
         return leave_stack!(branch, parent, merged) unless merged.empty?
 
-        tip = Git::Commits.sha_of("refs/remotes/#{@remote}/#{branch}")
+        tip = Git::Remotes.tip_of(@remote, branch)
         if tip.empty?
           Output.info "warning: '#{@remote}/#{branch}' does not exist; leaving '#{branch}' as it is"
           return
@@ -93,7 +93,7 @@ module GitStack
 
       # Move `branch` to `tip`, its remote tip, and return "" or why it could not.
       def follow_remote!(branch, tip)
-        local = Git::Commits.sha_of(Git::Branches.ref(branch))
+        local = Git::Branches.tip_of(branch)
         return "" if local == tip
 
         # Safe to move only when nothing local would be lost: what git-stack last

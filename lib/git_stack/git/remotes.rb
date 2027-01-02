@@ -6,6 +6,9 @@ module GitStack
       class << self
         def names = Rows.unpack(Git.out("remote"))
 
+        # The commit `branch` is at on `remote` as of the last fetch, or "".
+        def tip_of(remote, branch) = Commits.sha_of("refs/remotes/#{remote}/#{branch}")
+
         # The branch `origin/HEAD` names, as it spells it, or "".
         #
         # Not `--short`, which answers `remotes/origin/<name>` when a local branch is

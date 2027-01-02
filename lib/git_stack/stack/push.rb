@@ -30,7 +30,7 @@ module GitStack
           if push.pushed?
             # `--set-upstream` wrote settings.
             Settings.forget
-            recorded.set_pushed(Git::Commits.sha_of(Git::Branches.ref(branch)))
+            recorded.set_pushed(Git::Branches.tip_of(branch))
             if push.up_to_date?
               Output.info Color.dim("#{branch} is up to date on #{remote}")
             else

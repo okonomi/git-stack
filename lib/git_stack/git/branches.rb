@@ -58,6 +58,9 @@ module GitStack
           Git.error("update-ref #{Git.sh(ref(name))} #{Git.sh(new)} #{Git.sh(old)}")
         end
 
+        # The commit the branch `name` is at, or "" when there is no such branch.
+        def tip_of(name) = Commits.sha_of(ref(name))
+
         # full ref -> the commit it is at, for those of `refs` that exist.
         def tips(refs)
           tips = {}
