@@ -154,7 +154,23 @@ syncing stack rooted at feat-b
 'feat-b': parent 'feat-a' no longer exists; reparenting onto trunk 'main'
 error: scan failed: git config --get 'branch.feat-b.stackBase'
 [exit 1]
+HEAD: feat-b
 feat-b commits once it can: b1
+
+### restack goes back to the branch it was run on when it has to stop
+$ git stack restack
+restacking stack rooted at feat-a
+restacking feat-a onto main
+error: cannot write git config. git says:
+    fatal: made to fail
+[exit 1]
+HEAD: feat-b
+$ git stack restack
+restacking stack rooted at feat-a
+restacking feat-b onto feat-a
+done.
+[exit 0]
+feat-b behind main: 0
 
 ### sync does not guess the trunk of an orphan
 $ git stack sync

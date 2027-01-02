@@ -27,6 +27,7 @@ module GitStack
         @heal_orphans = heal_orphans
         @verb = verb
         @maintained = false
+        @stopped = false
         refs = parent_refs(roots)
         # Where every branch stands, as of now; `restack` itself moves some of them.
         @distances = Git::Distances.load(refs.keys, refs)
@@ -39,7 +40,48 @@ module GitStack
       #
       # With `heal_orphans`, a branch whose parent is gone goes onto the trunk its own
       # history rests on. Another trunk would drop commits it was built on.
+      #
+      # On an error HEAD goes back to where the user was, unless a rebase is left stopped
+      # for them.
       def restack(root)
+        replay_stack(root)
+      rescue Error => e
+        Git::Head.move_to(@home) unless @stopped || @home.empty?
+        raise e
+      end
+
+      # Raises, before anything has moved, if replaying `roots` would rebase a branch in
+      # this worktree while it has uncommitted changes. git would refuse too, but only
+      # once earlier branches had moved; and `rebase.autoStash` pops the changes on
+      # whichever branch is replayed first.
+      #
+      # `new_parent` is the parent `drop` is about to give the roots, or "".
+      def refuse_uncommitted!(roots, new_parent)
+        return unless Git::Worktree.new("").uncommitted?
+
+        roots.each do |root|
+          # A Hash, not a Set, as in `replay_stack`.
+          moving = {}
+          @topology.order_branches(root).each do |branch|
+            parent = @topology.parent_of(branch)
+            parent = new_parent if branch == root && !new_parent.empty?
+            parent = @topology.trunks.containing(branch) if @heal_orphans && @topology.parent_missing?(branch)
+            next if parent.empty? || !@topology.branch?(parent)
+            next unless moving.key?(parent) || behind?(branch, parent)
+
+            moving[branch] = true
+            next if @worktrees.holder_of(branch).found?
+
+            raise Error, "this worktree has uncommitted changes, and '#{@verb}' would rebase '#{branch}' in it.\n" \
+                         "Commit or stash them, then re-run '#{PROG} #{@verb}'. No branch has been rebased."
+          end
+        end
+        nil
+      end
+
+      private
+
+      def replay_stack(root)
         # A Hash, not a Set: Spinel's Set scans an Array on every `include?`.
         skipped = {}
         # The branches this has dealt with: they may have moved since they were measured,
@@ -74,37 +116,6 @@ module GitStack
         end
         skipped.keys
       end
-
-      # Raises, before anything has moved, if replaying `roots` would rebase a branch in
-      # this worktree while it has uncommitted changes. git would refuse too, but only
-      # once earlier branches had moved; and `rebase.autoStash` pops the changes on
-      # whichever branch is replayed first.
-      #
-      # `new_parent` is the parent `drop` is about to give the roots, or "".
-      def refuse_uncommitted!(roots, new_parent)
-        return unless Git::Worktree.new("").uncommitted?
-
-        roots.each do |root|
-          # A Hash, not a Set, as in `restack`.
-          moving = {}
-          @topology.order_branches(root).each do |branch|
-            parent = @topology.parent_of(branch)
-            parent = new_parent if branch == root && !new_parent.empty?
-            parent = @topology.trunks.containing(branch) if @heal_orphans && @topology.parent_missing?(branch)
-            next if parent.empty? || !@topology.branch?(parent)
-            next unless moving.key?(parent) || behind?(branch, parent)
-
-            moving[branch] = true
-            next if @worktrees.holder_of(branch).found?
-
-            raise Error, "this worktree has uncommitted changes, and '#{@verb}' would rebase '#{branch}' in it.\n" \
-                         "Commit or stash them, then re-run '#{PROG} #{@verb}'. No branch has been rebased."
-          end
-        end
-        nil
-      end
-
-      private
 
       # branch -> its parent's ref. Apart from `initialize` because a `{}` filled and passed
       # on in one body widens to untyped under Spinel.
@@ -179,6 +190,7 @@ module GitStack
         if conflicted && !worktree.found?
           # Left stopped: the graph is worked out afresh on every run, so once the user
           # continues the rebase, the same command picks up from there.
+          @stopped = true
           back = @home.empty? || @home == branch ? "" : "git checkout #{@home} && "
           raise Error, "conflict while rebasing '#{branch}' onto '#{parent}'; the rebase is stopped there.\n" \
                        "Resolve the files 'git status' lists and 'git add' them, then:\n" \
@@ -188,8 +200,6 @@ module GitStack
         end
 
         rebase.abort!
-        # The walk, and the abort, leave HEAD on a branch the user did not ask for.
-        Git::Head.move_to(@home) unless @home.empty?
         unless conflicted
           raise Error, "could not rebase '#{branch}' onto '#{parent}'#{worktree.suffix}; it is where it was. #{Git.says(err)}\n" \
                        "Deal with that, then re-run '#{PROG} #{@verb}'."
