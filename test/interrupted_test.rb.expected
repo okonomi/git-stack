@@ -1,0 +1,22 @@
+
+### drop: the commits of the dropped branch stay with its children
+stopped at write 1: a1 b1 c1
+stopped at write 2: a1 b1 c1
+stopped at write 3: a1 b1 c1
+stopped at write 4: a1 b1 c1
+
+### parent: a branch moved down keeps the commits it was on
+write 1: a1 b1
+write 2: a1 b1
+write 3: a1 b1
+
+### parent: so does a branch moved up
+write 1: a1 b1 c1
+write 2: a1 b1 c1
+write 3: a1 b1 c1
+
+### sync: the children of a branch GitHub merged leave it, and can be submitted
+stopped at write 1: parent main, submit ok, feat-a out of the stack
+stopped at write 2: parent main, submit ok, feat-a out of the stack
+stopped at write 3: parent main, submit ok, feat-a out of the stack
+stopped at write 4: parent main, submit ok, feat-a out of the stack

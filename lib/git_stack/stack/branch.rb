@@ -64,10 +64,11 @@ module GitStack
         nil
       end
 
-      # Set the parent and the base together: a base left over from the old parent
-      # replays the wrong range. Parent first, so that a newly tracked branch cut off
-      # between the two lacks only its base, which `Restacker` can do without.
+      # Set the parent and the base together. The old base goes first: cut off partway,
+      # the branch then lacks only a base, which `Restacker` can do without, where the
+      # base of one parent under the other drops commits from the next replay.
       def reparent!(parent)
+        clear_base
         set_parent(parent)
         record_reparent_base(parent)
         nil
@@ -147,11 +148,13 @@ module GitStack
       # Whether `variable`, such as `stackAnchor`, already has this value, "" being none.
       def recorded?(variable, value) = Settings.recorded?("branch.#{@name}.#{variable}", value)
 
+      # The parent last: cut off before that, the branch is still in the stack, and the
+      # same command finishes the job.
       def untrack!
-        clear_parent
         clear_base
         clear_anchor
         clear_sync_mode
+        clear_parent
         nil
       end
 
