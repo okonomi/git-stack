@@ -57,7 +57,8 @@ module GitStack
         end
       command.check_and_run
     rescue Error => e
-      Output.die(e.message)
+      Output.error(e.message)
+      exit 1
     end
 
     private

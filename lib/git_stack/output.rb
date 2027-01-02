@@ -23,9 +23,8 @@ module GitStack
         info "warning: #{msg}"
       end
 
-      def die(msg)
+      def error(msg)
         warn "#{Color.red("error:")} #{msg}"
-        exit 1
       end
     end
   end
