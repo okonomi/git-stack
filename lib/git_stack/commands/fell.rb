@@ -18,7 +18,7 @@ module GitStack
       def max_operands = -1
 
       def run
-        return Stack::Trunks.report if @names.empty?
+        return info(Stack::Trunks.summary) if @names.empty?
 
         trunks = Stack::Trunks.configured
         # The removal works on the live names: a remainder of only dead ones would read

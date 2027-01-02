@@ -25,19 +25,20 @@ module GitStack
         raise Error, "'#{fork}' has #{@topology.children_of(fork).join(", ")} on it, and '#{@parent}' is in a github stack, which must be linear"
       end
 
+      # Returns the mode the branch took from the stack it joined, or "" if it had that
+      # already.
       def make!
         branch = Branch.new(@branch)
         was = branch.sync_mode
         branch.reparent!(@parent)
-        return if @topology.trunk?(@parent)
+        return "" if @topology.trunk?(@parent)
 
         parent = Branch.new(@parent)
         joining = Members.new(members)
         joining.record_anchor(parent.anchor)
         joining.record_mode(parent.own_sync_mode)
         now = branch.sync_mode
-        Output.info "'#{@branch}' is now in #{now} mode, like the stack it joined" if now != was
-        nil
+        now == was ? "" : now
       end
 
       private

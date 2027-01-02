@@ -22,7 +22,7 @@ module GitStack
 
       private
 
-      # Unlike `Stack::Trunks.report`, registers a detection: recording the trunk is
+      # Unlike `Stack::Trunks.summary`, registers a detection: recording the trunk is
       # `init`'s job.
       def list_trunks
         info "trunk(s): #{Stack::Trunks.load.names.join(", ")}"

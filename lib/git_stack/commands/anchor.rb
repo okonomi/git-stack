@@ -12,7 +12,7 @@ module GitStack
       def max_operands = -1
 
       def run
-        return Stack::Anchors.report if @names.empty?
+        return info(Stack::Anchors.summary) if @names.empty?
 
         anchors = Stack::Anchors.configured
         trunks = check_names!(anchors)
