@@ -723,26 +723,15 @@ end
 
 class GitStack::Commands::Tree < GitStack::Commands::Command
   @args: Array[String]
-  @cur: String
-  @snapshot: GitStack::Stack::Snapshot
-  @roots: Array[String]
-  @root_homes: Array[String]
-  @anchors: Array[String]
-  @anchor_homes: Array[String]
-  @memberships: GitStack::Stack::AnchorMemberships
   def run: () -> nil
-  private def place_roots: (GitStack::Stack::Trunks) -> nil
-  private def place_anchors: (GitStack::Stack::Trunks) -> nil
-  private def print_trunk_row: (String) -> nil
-  private def print_anchors: (String, Array[String]) -> nil
-  private def print_stacks: (Array[String]) -> nil
-  private def print_detached: (String) -> nil
-  private def print_anchor_row: (String, String, bool) -> nil
-  private def print_order: (String, Integer) -> nil
-  private def print_branch_row: (String, Integer, String?) -> nil
-  private def progress: (String) -> String?
-  private def marker: (String) -> String
-  private def styled_name: (String, String) -> String?
+  private def at_home: (String, Array[String], Array[String]) -> Array[String]
+  private def print_trunk_row: (String, GitStack::Stack::Snapshot, String) -> nil
+  private def print_anchor_row: (String, String, bool, GitStack::Stack::Snapshot, String) -> nil
+  private def print_order: (String, Integer, GitStack::Stack::Snapshot, String) -> nil
+  private def print_branch_row: (String, Integer, String?, GitStack::Stack::Snapshot, String) -> nil
+  private def progress: (String, GitStack::Stack::Snapshot) -> String?
+  private def marker: (String, String) -> String
+  private def styled_name: (String, String, String) -> String?
 end
 
 class GitStack::Commands::Track < GitStack::Commands::Command
@@ -801,15 +790,13 @@ end
 
 class GitStack::Commands::Submit < GitStack::Commands::Command
   @args: Array[String]
-  @topology: GitStack::Stack::Topology
-  @trunk_refs: GitStack::Stack::TrunkRefs
   def run: () -> nil
   private def remotes_of: (Array[String]) -> Array[String]
-  private def check_github_ready!: (Array[String]) -> nil
+  private def check_github_ready!: (Array[String], GitStack::Stack::Topology, GitStack::Stack::TrunkRefs) -> nil
   private def push_all!: (Array[String], Array[String]) -> nil
   private def tell_pushed: (GitStack::Git::Push, String, String?) -> nil
-  private def open_pull_requests!: (Array[String]) -> nil
-  private def parent_ref: (String) -> String
+  private def open_pull_requests!: (Array[String], GitStack::Stack::Topology, GitStack::Stack::TrunkRefs) -> nil
+  private def parent_ref: (String, GitStack::Stack::Topology, GitStack::Stack::TrunkRefs) -> String
 end
 
 class GitStack::Commands::Merge < GitStack::Commands::Command
