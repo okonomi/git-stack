@@ -201,7 +201,8 @@ git stack sync                  # reparents the orphaned feature-b onto main
 ```
 
 If the trunk does not have all of the deleted branch's commits, because it was
-never merged, the orphan keeps the missing ones.
+never merged, the orphan keeps the missing ones. If the parent was only renamed,
+with `git branch -m`, `sync` keeps the branch on it under the new name.
 
 It heals every orphan in the repository, not just those in the current stack,
 so when `git stack tree` recommends `sync` beside an orphaned branch, you can

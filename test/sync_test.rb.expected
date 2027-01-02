@@ -192,3 +192,34 @@ restacking feat-c onto feat-b
 done.
 [exit 0]
 feat-c: a1 c1
+
+### sync follows a parent that was renamed, twice and amended since
+$ git stack sync
+'feat-b': parent 'feat-a' was renamed to 'feat-y'
+syncing stack rooted at feat-y
+restacking feat-y onto main
+restacking feat-b onto feat-y
+done.
+[exit 0]
+feat-b parent: feat-y
+feat-b: a2 b1
+
+### sync does not follow the name to a branch that had it before
+$ git stack sync
+'feat-b': its deleted parent 'feat-a' has commits that 'main' does not; keeping them
+syncing stack rooted at feat-b
+'feat-b': parent 'feat-a' no longer exists; reparenting onto trunk 'main'
+done.
+[exit 0]
+feat-b parent: main
+
+### sync heals the children of a renamed parent when there is no reflog
+$ git stack sync
+'feat-b': its deleted parent 'feat-a' has commits that 'main' does not; keeping them
+syncing stack rooted at feat-b
+'feat-b': parent 'feat-a' no longer exists; reparenting onto trunk 'main'
+restacking feat-b onto main
+done.
+[exit 0]
+feat-b parent: main
+feat-b: a1 b1
