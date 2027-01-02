@@ -309,3 +309,14 @@ $ git stack fell
 configured trunk 'develop' no longer exists; ignoring it
 trunk(s): main
 [exit 0]
+
+### with no trunk to detect, plant and fell say so and tree stops
+$ git stack plant
+no trunk registered, and none to detect; run 'git stack init <branch>' or 'git stack plant <branch>'
+[exit 0]
+$ git stack fell
+no trunk registered, and none to detect; run 'git stack init <branch>' or 'git stack plant <branch>'
+[exit 0]
+$ git stack tree
+error: cannot determine trunk branch; run 'git stack init <branch>'
+[exit 1]

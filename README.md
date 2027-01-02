@@ -618,8 +618,8 @@ on that anchor only:
    whose worktree has uncommitted changes or an operation in progress, is left
    where it is with a warning.
 
-Run anywhere else, `sync` behaves as it always has and heals every orphan in
-the repository.
+Run anywhere else, `sync` works as usual and heals every orphan in the
+repository.
 
 `git stack restack` on an anchor does the first of these alone, for its stacks
 as they are.

@@ -102,6 +102,7 @@ error: you are in 'detached HEAD' state; check out a branch first
 
 ### drop --delete fails when git keeps the branch, which is spliced all the same
 exit: 1
+error: dropped 'feat-a' but failed to delete its ref. git says:
 feat-a stackParent (untracked): 
 
 ### drop --delete of the current branch does not bring it back from its remote
