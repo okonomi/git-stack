@@ -58,12 +58,6 @@ module GitStack
         Settings.set("branch.#{@name}.stackBase", sha)
       end
 
-      # The base for a branch sitting exactly on the tip of `onto`, a full ref.
-      def record_tip_base(onto)
-        set_base(Git::Commits.sha_of(onto))
-        nil
-      end
-
       # Set the parent and the base together. The old base goes first: cut off partway,
       # the branch then lacks only a base, which `Restacker` can do without, where the
       # base of one parent under the other drops commits from the next replay.
@@ -167,6 +161,12 @@ module GitStack
       end
 
       private
+
+      # The base for a branch sitting exactly on the tip of `onto`, a full ref.
+      def record_tip_base(onto)
+        set_base(Git::Commits.sha_of(onto))
+        nil
+      end
 
       def clear_parent
         Settings.unset("branch.#{@name}.stackParent")

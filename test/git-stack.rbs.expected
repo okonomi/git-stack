@@ -238,7 +238,6 @@ class GitStack::Git::MergeCheck
 end
 
 class GitStack::Github
-  def self.api: (String) -> String
   def self.owner: () -> String
   def self.open_pr: (String, String) -> GitStack::Github::PullRequest
   def self.pr!: (String, String, String, String) -> String
@@ -247,6 +246,7 @@ class GitStack::Github
   def self.register!: (GitStack::Stack::Topology, Array[String]) -> nil
   def self.merge!: (String, String) -> String
   def self.require_cli!: () -> nil
+  private def self.api: (String) -> String
   private def self.retarget!: (String, String?, String) -> nil
   private def self.pr_fill_title: (String, Array[String]) -> String?
   private def self.pr_fill_body: (String, Array[String]) -> String
@@ -328,9 +328,9 @@ class GitStack::Stack::TrunkRefs
   def ref_of: (String?) -> String
   def self.load: (GitStack::Stack::Trunks) -> GitStack::Stack::TrunkRefs
   def self.from_upstreams: (GitStack::Git::Upstreams) -> GitStack::Stack::TrunkRefs
-  def self.upstream_enabled?: () -> bool
   def self.upstreams: (Array[String]) -> GitStack::Git::Upstreams
   def self.follow_upstream: () -> nil
+  private def self.upstream_enabled?: () -> bool
   private def self.fetched_refs: (GitStack::Git::Upstreams) -> Hash[String, String]
 end
 
@@ -371,7 +371,6 @@ class GitStack::Stack::Branch
   def base: () -> String
   def base_now: () -> String
   def set_base: (String) -> nil
-  def record_tip_base: (String) -> nil
   def reparent!: (String?) -> nil
   def reparent_past!: (String, String?) -> nil
   def anchor: () -> String
@@ -389,6 +388,7 @@ class GitStack::Stack::Branch
   def recorded?: (String, String) -> bool
   def untrack!: () -> nil
   def delete_ref: () -> String
+  private def record_tip_base: (String) -> nil
   private def clear_parent: () -> nil
   private def clear_base: () -> nil
   private def record_reparent_base: (String?) -> nil
