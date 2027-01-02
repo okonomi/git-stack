@@ -121,11 +121,9 @@ module GitStack
       # on in one body widens to untyped under Spinel.
       def parent_refs(roots)
         refs = {}
-        roots.each do |root|
-          @topology.order_branches(root).each do |branch|
-            parent = @topology.parent_of(branch)
-            refs[branch] = @trunk_refs.ref_of(parent) if @topology.branch?(branch) && @topology.branch?(parent)
-          end
+        @topology.order_stacks(roots).each do |branch|
+          parent = @topology.parent_of(branch)
+          refs[branch] = @trunk_refs.ref_of(parent) if @topology.branch?(branch) && @topology.branch?(parent)
         end
         refs
       end

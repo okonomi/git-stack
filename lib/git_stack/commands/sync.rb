@@ -96,9 +96,7 @@ module GitStack
       # `gone` are dropped: each branch whose parent now is not in there with it.
       def surviving_roots(before, gone)
         left = {}
-        @replayed.each do |root|
-          before.order_branches(root).each { |branch| left[branch] = true unless gone.key?(branch) }
-        end
+        before.order_stacks(@replayed).each { |branch| left[branch] = true unless gone.key?(branch) }
         left.keys.reject { |branch| left.key?(@workspace.topology.parent_of(branch)) }
       end
 

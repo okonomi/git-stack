@@ -14,10 +14,8 @@ module GitStack
       # Before asking what has merged: an orphan whose own commits have would leave the
       # stack, and its parent's with it.
       def keep_commits!(roots)
-        roots.each do |root|
-          @topology.order_branches(root).each do |branch|
-            keep!(branch) if @topology.branch?(branch) && @topology.parent_missing?(branch)
-          end
+        @topology.order_stacks(roots).each do |branch|
+          keep!(branch) if @topology.branch?(branch) && @topology.parent_missing?(branch)
         end
         nil
       end
