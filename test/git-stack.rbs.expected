@@ -17,7 +17,7 @@ class GitStack::Output
   def self.debug: (String) -> nil
   def self.info: (String?) -> nil
   def self.warning: (String) -> nil
-  def self.die: (String) -> void
+  def self.error: (String) -> nil
 end
 
 class GitStack::Error < StandardError
