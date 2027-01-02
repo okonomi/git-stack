@@ -152,11 +152,25 @@ class GitStack::Git::Worktrees
   private def self.git_path: (String, String) -> String
 end
 
-class GitStack::Git::AheadBehind
-  def self.batch: (Array[String], Hash[String, String]) -> Hash[String, String]
-  def self.within: (Hash[String, String], String, String) -> Array[Integer]
-  def self.of: (String, String) -> Array[Integer]
-  private def self.counts: (Array[String], Array[String]) -> Array[String]
+class GitStack::Git::Distance
+  @behind: Integer
+  @ahead: Integer
+  attr_reader behind: Integer
+  attr_reader ahead: Integer
+  def initialize: (Integer, Integer) -> void
+  def self.between: (String, String) -> GitStack::Git::Distance
+end
+
+class GitStack::Git::Distances
+  @onto: Hash[String, String]
+  @counts: Hash[String, String]
+  def initialize: (Hash[String, String], Hash[String, String]) -> void
+  def measured?: (String) -> bool
+  def unmeasured?: () -> bool
+  def between: (String, String) -> GitStack::Git::Distance
+  def self.load: (Array[String], Hash[String, String]) -> GitStack::Git::Distances
+  private def self.measure: (Array[String], Hash[String, String]) -> Hash[String, String]
+  private def self.rows: (Array[String], Array[String]) -> Array[String]
 end
 
 class GitStack::Git::Rebase
@@ -178,7 +192,7 @@ class GitStack::Git::RebaseCheck
   attr_reader behind: Integer
   attr_reader ahead: Integer
   attr_reader tip: String
-  def initialize: (Integer?, Integer?, String, in_branch: bool, in_onto: bool) -> void
+  def initialize: (Integer, Integer, String, in_branch: bool, in_onto: bool) -> void
   def base_in_branch?: () -> bool
   def base_in_onto?: () -> bool
   def self.load: (String, String, String) -> GitStack::Git::RebaseCheck
@@ -190,8 +204,8 @@ end
 class GitStack::Git::MergeCheck
   @refs: Hash[String, String]
   @bases: Hash[String, String]
-  @counts: Hash[String, String]
-  @base_counts: Hash[String, String]
+  @distances: GitStack::Git::Distances
+  @from_bases: GitStack::Git::Distances
   @own_bases: Hash[String, String]
   @trees: Hash[String, String]
   @remerged: Hash[String, String]
@@ -200,7 +214,7 @@ class GitStack::Git::MergeCheck
   def part_of: (String) -> String
   def own_base: (String, String) -> String
   private def trunk_of: (String) -> String
-  private def behind_ahead: (String) -> Array[Integer]
+  private def distance_of: (String) -> GitStack::Git::Distance
   private def find_own_bases: (Array[String]) -> Hash[String, String]
   private def find_own_base: (String, String) -> String
   private def read_trees: (Array[String]) -> Hash[String, String]
@@ -424,14 +438,14 @@ end
 class GitStack::Stack::Snapshot
   @topology: GitStack::Stack::Topology
   @trunk_refs: GitStack::Stack::TrunkRefs
-  @ab: Hash[String, String]
+  @distances: GitStack::Git::Distances
   attr_reader topology: GitStack::Stack::Topology
   def initialize: (GitStack::Stack::Topology, GitStack::Stack::TrunkRefs) -> void
   def upstream_of: (String) -> String
   def ref_of: (String) -> String
-  def ahead_behind_of: (String) -> Array[Integer]
+  def distance_of: (String) -> GitStack::Git::Distance
   private def parent_ref_of: (String) -> String
-  private def scan_ahead_behind: () -> Hash[String, String]
+  private def measure: () -> GitStack::Git::Distances
   private def parent_refs: () -> Hash[String, String]
 end
 
@@ -475,7 +489,7 @@ class GitStack::Stack::Restacker
   @heal_orphans: bool
   @verb: String
   @maintained: bool
-  @counts: Hash[String, String]
+  @distances: GitStack::Git::Distances
   @tips: Hash[String, String]
   def initialize: (GitStack::Stack::Workspace?, Array[String], heal_orphans: bool, verb: String) -> void
   def restack: (String) -> Array[String]

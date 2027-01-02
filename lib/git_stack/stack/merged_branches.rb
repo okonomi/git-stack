@@ -34,7 +34,7 @@ module GitStack
           while @topology.tracked?(below) && @topology.branch?(below) && !@topology.trunk?(below) && !seen.key?(below)
             seen[below] = true
             # In the trunk already, it is a standby branch, not one that landed.
-            if !merged.key?(below) && Git::AheadBehind.of(ref, below)[1] > 0 && !check.own_base(below, ref).empty? &&
+            if !merged.key?(below) && Git::Distance.between(ref, below).ahead > 0 && !check.own_base(below, ref).empty? &&
                Git::Commits.ancestor?(Git::Branches.ref(below), Git::Branches.ref(branch))
               merged[below] = part
             end
@@ -80,7 +80,7 @@ module GitStack
         roots.each do |root|
           @topology.order_branches(root).each do |branch|
             next if !gone.include?(branch) || @topology.trunk?(branch)
-            next unless Git::AheadBehind.of(@trunk_refs.ref_of(landing_trunk(branch)), branch)[1] == 0
+            next unless Git::Distance.between(@trunk_refs.ref_of(landing_trunk(branch)), branch).ahead == 0
 
             Output.info "note: '#{branch}' has no commits of its own and its upstream is gone; " \
                         "if it is finished, run '#{PROG} drop #{branch} --delete'"

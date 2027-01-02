@@ -6,7 +6,7 @@
 
 require_relative "support/helper"
 
-# "lib/git_stack/git/ahead_behind.rb" -> "GitStack::Git::AheadBehind"
+# "lib/git_stack/git/rebase_check.rb" -> "GitStack::Git::RebaseCheck"
 def class_named_by(path)
   parts = path.delete_prefix("lib/").delete_suffix(".rb").split("/")
   parts.map { |part| part.split("_").map(&:capitalize).join }.join("::")

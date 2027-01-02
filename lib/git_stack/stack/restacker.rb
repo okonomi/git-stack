@@ -30,7 +30,7 @@ module GitStack
         @maintained = false
         refs = parent_refs(roots)
         # Where every branch stands, as of now; `restack` itself moves some of them.
-        @counts = Git::AheadBehind.batch(refs.keys, refs)
+        @distances = Git::Distances.load(refs.keys, refs)
         @tips = Git::Branches.tips(refs.values.uniq)
       end
 
@@ -122,15 +122,11 @@ module GitStack
 
       # Whether `branch` was on the tip of `ref`, its parent, when measured.
       def in_place?(branch, ref)
-        @counts.key?(branch) && @tips.key?(ref) && Git::AheadBehind.within(@counts, ref, branch)[0] == 0
+        @distances.measured?(branch) && @tips.key?(ref) && @distances.between(ref, branch).behind == 0
       end
 
-      # `parent` need not be the recorded one, which `@counts` is measured against.
-      def behind?(branch, parent)
-        ref = @trunk_refs.ref_of(parent)
-        counts = parent == @topology.parent_of(branch) ? Git::AheadBehind.within(@counts, ref, branch) : Git::AheadBehind.of(ref, branch)
-        counts[0] > 0
-      end
+      # `parent` need not be the recorded one.
+      def behind?(branch, parent) = @distances.between(@trunk_refs.ref_of(parent), branch).behind > 0
 
       # Put an orphan on a trunk, and return that trunk.
       def heal!(branch)
@@ -145,7 +141,7 @@ module GitStack
       def catch_up!(branch, ref)
         # git before 2.41 measured nothing, and a check costs it several questions. A
         # branch that is up to date needs none.
-        return Git::Commits.sha_of(ref) if @counts.empty? && Git::AheadBehind.of(ref, branch)[0] == 0
+        return Git::Commits.sha_of(ref) if @distances.unmeasured? && Git::Distance.between(ref, branch).behind == 0
 
         base = Branch.new(branch).base_now
         check = Git::RebaseCheck.load(branch, ref, base)

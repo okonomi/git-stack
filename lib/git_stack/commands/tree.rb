@@ -81,7 +81,7 @@ module GitStack
       # mark: an anchor whose stacks were all deleted looks exactly like one nobody has
       # stacked on yet.
       def print_anchor_row(anchor, trunk, has_stacks)
-        behind, _ahead = Git::AheadBehind.of(@snapshot.ref_of(trunk), anchor)
+        behind = Git::Distance.between(@snapshot.ref_of(trunk), anchor).behind
         label = dim("(anchor)")
         if !has_stacks && Stack::Branch.new(anchor).anchor_used?
           label = green("(anchor, done)")
@@ -121,9 +121,9 @@ module GitStack
         parent = @snapshot.topology.parent_of(branch)
         return "" if parent.empty? || !@snapshot.topology.branch?(parent)
 
-        behind, ahead = @snapshot.ahead_behind_of(branch)
-        return yellow("(needs restack: #{behind} behind)") if behind > 0
-        return dim("(#{ahead} commit(s))") if ahead > 0
+        distance = @snapshot.distance_of(branch)
+        return yellow("(needs restack: #{distance.behind} behind)") if distance.behind > 0
+        return dim("(#{distance.ahead} commit(s))") if distance.ahead > 0
 
         ""
       end

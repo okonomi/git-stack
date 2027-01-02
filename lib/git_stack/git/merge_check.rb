@@ -16,11 +16,11 @@ module GitStack
       def initialize(refs, bases)
         @refs = refs
         @bases = bases
-        @counts = AheadBehind.batch(refs.keys, refs)
-        moved = refs.keys.select { behind_ahead(it)[0] > 0 }
-        @base_counts = AheadBehind.batch(moved.select { bases.key?(it) }, bases)
+        @distances = Distances.load(refs.keys, refs)
+        moved = refs.keys.select { distance_of(it).behind > 0 }
+        @from_bases = Distances.load(moved.select { bases.key?(it) }, bases)
         @own_bases = find_own_bases(moved)
-        ahead = moved.select { behind_ahead(it)[1] > 0 && !own_base(it, trunk_of(it)).empty? }
+        ahead = moved.select { distance_of(it).ahead > 0 && !own_base(it, trunk_of(it)).empty? }
         @trees = read_trees(ahead)
         changed = ahead.reject { empty_change?(it) }
         @remerged = remerge(changed)
@@ -29,15 +29,15 @@ module GitStack
 
       # How much of `branch` its trunk has: "all" up to its tip, its "own" commits, or "".
       def part_of(branch)
-        behind, ahead = behind_ahead(branch)
-        return "" if behind == 0
+        distance = distance_of(branch)
+        return "" if distance.behind == 0
 
         ref = trunk_of(branch)
         base = own_base(branch, ref)
         return "" if base.empty?
 
         tip = Branches.ref(branch)
-        if ahead == 0
+        if distance.ahead == 0
           # A standby branch moved up to its trunk by hand looks the same, its base being
           # older. A merge commit leaves the branch off the trunk's own line; moving up
           # puts it on that line.
@@ -68,7 +68,7 @@ module GitStack
 
       def trunk_of(branch) = @refs[branch] || ""
 
-      def behind_ahead(branch) = AheadBehind.within(@counts, trunk_of(branch), branch)
+      def distance_of(branch) = @distances.between(trunk_of(branch), branch)
 
       def find_own_bases(branches)
         found = {}
@@ -79,10 +79,13 @@ module GitStack
       def find_own_base(branch, ref)
         tip = Branches.ref(branch)
         base = @bases[branch] || ""
-        packed = @base_counts[branch] || ""
-        return packed.end_with?("\t0") ? "" : base if packed.start_with?("0\t")
+        measured = @from_bases.measured?(branch)
+        if measured
+          distance = @from_bases.between(base, branch)
+          return distance.ahead == 0 ? "" : base if distance.behind == 0
+        end
 
-        base = Commits.merge_base(tip, ref) if base.empty? || !packed.empty? || !Commits.ancestor?(base, tip)
+        base = Commits.merge_base(tip, ref) if base.empty? || measured || !Commits.ancestor?(base, tip)
         return "" if base.empty? || Commits.count_beyond(tip, [base]) == 0
 
         base
