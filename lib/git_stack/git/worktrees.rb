@@ -40,6 +40,14 @@ module GitStack
           $? == 0
         end
 
+        # Move the branch checked out in `wt`, or here when it is "", up to `ref`. Returns
+        # "" or git's reason.
+        def fast_forward(wt, ref) = Git.error("#{at(wt)}merge --ff-only --quiet #{Git.sh(ref)}")
+
+        # Move it to the commit `sha`, wherever that is. `--keep`, not `--hard`: it
+        # refuses rather than discards a local change the move would touch.
+        def reset(wt, sha) = Git.error("#{at(wt)}reset --quiet --keep #{Git.sh(sha)}")
+
         # The top directory of this one.
         def here = Git.out("rev-parse --show-toplevel")
 

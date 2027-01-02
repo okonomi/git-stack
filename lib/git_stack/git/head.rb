@@ -4,9 +4,14 @@ module GitStack
   class Git
     class Head
       class << self
+        # Check out `branch`. Returns "" or git's reason.
+        #
+        # A bare name: `Branches.ref` would detach HEAD.
+        def move_to(branch) = Git.error("checkout #{Git.sh(branch)}")
+
         # A restack leaves HEAD on the last branch it replayed.
         def return_to!(home, verb)
-          err = Git.error("checkout #{Git.sh(home)}")
+          err = move_to(home)
           return if err.empty?
 
           Output.die("#{verb} completed, but returning to '#{home}' failed;\n" \
@@ -14,7 +19,7 @@ module GitStack
           nil
         end
 
-        # A bare name: `Branches.ref` would detach HEAD.
+        # `move_to`, with git's own "Switched to branch" shown to the user.
         def checkout!(branch)
           Output.die("failed to check out '#{branch}'") unless Git.run("checkout #{Git.sh(branch)}")
         end

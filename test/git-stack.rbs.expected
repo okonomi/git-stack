@@ -72,6 +72,7 @@ class GitStack::Git::ConfigSnapshot
 end
 
 class GitStack::Git::Head
+  def self.move_to: (String?) -> String
   def self.return_to!: (String, String) -> nil
   def self.checkout!: (String?) -> nil
   def self.branch_or_empty: () -> String
@@ -92,6 +93,9 @@ class GitStack::Git::Branches
   def self.name_taken?: (String) -> bool
   def self.exist?: (String?) -> bool
   def self.all: () -> Set
+  def self.create: (String, String) -> String
+  def self.force_delete: (String?) -> String
+  def self.move: (String, String, String) -> String
   def self.tips: (Array[String?]) -> Hash[String, String]
   def self.upstream_rows: (Array[String]) -> Array[String]
   def self.upstream_gone: () -> Array[String]
@@ -120,6 +124,8 @@ class GitStack::Git::Worktrees
   def self.suffix: (String) -> String
   def self.at: (String) -> String
   def self.path_exists?: (String, String) -> bool
+  def self.fast_forward: (String, String) -> String
+  def self.reset: (String, String) -> String
   def self.here: () -> String
   def self.uncommitted?: () -> bool
   def self.busy_reason: (String) -> String
@@ -134,6 +140,16 @@ class GitStack::Git::AheadBehind
   def self.within: (Hash[String, String], String, String) -> Array[Integer]
   def self.of: (String, String) -> Array[Integer]
   private def self.counts: (Array[String], Array[String]) -> Array[String]
+end
+
+class GitStack::Git::Rebase
+  @branch: String
+  @at: String
+  @target: String
+  def initialize: (String, String) -> void
+  def replay: (String, String, maintain: bool) -> String
+  def conflicted?: () -> bool
+  def abort!: () -> nil
 end
 
 class GitStack::Git::RebaseCheck
@@ -325,6 +341,7 @@ class GitStack::Stack::Branch
   def set_pushed: (String) -> nil
   def recorded?: (String, String) -> bool
   def untrack!: () -> nil
+  def delete_ref: () -> String
   private def clear_parent: () -> nil
   private def clear_base: () -> nil
   private def record_reparent_base: (String?) -> nil
@@ -453,7 +470,6 @@ class GitStack::Stack::Restacker
   private def heal!: (String) -> String?
   private def catch_up!: (String, String) -> String
   private def replay_onto!: (String, String, String, String, GitStack::Git::RebaseCheck) -> nil
-  private def without_maintenance: () -> String
   private def resolve_stack_base: (String, String, String, GitStack::Git::RebaseCheck) -> String
   private def fast_forward!: (String, String, String) -> nil
   def self.report_skipped!: (Array[String], String) -> nil

@@ -40,6 +40,24 @@ module GitStack
 
         def all = Set.new(names)
 
+        # The writing ones return "" or git's reason.
+
+        # Create `name` and check it out, from the ref `start`, or from HEAD when that is
+        # "". `--no-track`: git would make a remote start point its upstream.
+        def create(name, start)
+          from = start.empty? ? "" : " --no-track #{Git.sh(start)}"
+          Git.error("checkout -b #{Git.sh(name)}#{from}")
+        end
+
+        # Bare, as `branch -D` only sees branches. It deletes the branch's settings too.
+        def force_delete(name) = Git.error("branch -D #{Git.sh(name)}")
+
+        # Move `name`, which no worktree has checked out, from the commit `old` to `new`.
+        # It fails rather than clobbers a concurrent move.
+        def move(name, new, old)
+          Git.error("update-ref #{Git.sh(ref(name))} #{Git.sh(new)} #{Git.sh(old)}")
+        end
+
         # full ref -> the commit it is at, for those of `refs` that exist.
         def tips(refs)
           tips = {}

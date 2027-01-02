@@ -74,10 +74,8 @@ module GitStack
             info "warning: kept '#{branch}': worktree '#{wt}' has it checked out"
             next
           end
-          err = Git::Head.branch_or_empty == branch ? Git.error("checkout #{Git.sh(homes[branch])}") : ""
-          err = Git.error("branch -D #{Git.sh(branch)}") if err.empty?
-          # It deletes the branch's settings as well.
-          Stack::Settings.forget
+          err = Git::Head.branch_or_empty == branch ? Git::Head.move_to(homes[branch] || "") : ""
+          err = Stack::Branch.new(branch).delete_ref if err.empty?
           if err.empty?
             info "deleted branch #{green(branch)}"
           else
@@ -129,9 +127,6 @@ module GitStack
       # Fast-forward `anchor` to `ref`, the trunk ref its stacks were restacked onto, so
       # a stack created on it next starts from there. Only a warning when it cannot:
       # commits on an anchor are the user's to keep.
-      #
-      # `update-ref` is given the old value, so it fails rather than clobbers a
-      # concurrent move.
       def follow_anchor(anchor, ref)
         behind, ahead = Git::AheadBehind.of(ref, anchor)
         return if behind == 0
@@ -146,7 +141,7 @@ module GitStack
         if wt.empty?
           info "fast-forwarding anchor #{cyan(anchor)} to #{cyan(target)}"
           old = Git::Commits.sha_of(Git::Branches.ref(anchor))
-          err = Git.error("update-ref #{Git.sh(Git::Branches.ref(anchor))} #{Git.sh(Git::Commits.sha_of(ref))} #{Git.sh(old)}")
+          err = Git::Branches.move(anchor, Git::Commits.sha_of(ref), old)
         else
           busy = Git::Worktrees.busy_reason(wt)
           unless busy.empty?
@@ -155,7 +150,7 @@ module GitStack
           end
           shown = anchor == @workspace.home ? "" : Git::Worktrees.suffix(wt)
           info "fast-forwarding anchor #{cyan(anchor)} to #{cyan(target)}#{shown}"
-          err = Git.error("#{Git::Worktrees.at(wt)}merge --ff-only --quiet #{Git.sh(ref)}")
+          err = Git::Worktrees.fast_forward(wt, ref)
         end
         info "warning: failed to fast-forward anchor '#{anchor}' to '#{target}'. #{Git.says(err)}" unless err.empty?
         nil

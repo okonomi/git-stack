@@ -93,11 +93,8 @@ module GitStack
 
       def delete_ref!(parent)
         # The checked-out branch cannot be deleted.
-        Git.ok?("checkout #{Git.sh(parent)}") if Git::Head.branch_or_empty == @branch
-        # Bare: `branch -D` only sees branches (see `Git::Branches.ref`).
-        err = Git.error("branch -D #{Git.sh(@branch)}")
-        # It deletes the branch's settings as well.
-        Stack::Settings.forget
+        Git::Head.move_to(parent) if Git::Head.branch_or_empty == @branch
+        err = Stack::Branch.new(@branch).delete_ref
         die("dropped '#{@branch}' but failed to delete its ref. #{Git.says(err)}") unless err.empty?
         info "deleted branch #{green(@branch)}"
         nil
@@ -109,7 +106,7 @@ module GitStack
         return if @original.empty? || @original == Git::Head.branch_or_empty
         return unless Git::Branches.exist?(@original)
 
-        Git.ok?("checkout #{Git.sh(@original)}")
+        Git::Head.move_to(@original)
         nil
       end
     end
