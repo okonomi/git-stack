@@ -126,10 +126,11 @@ module GitStack
       # Re-record the base and the pushed SHA on the remote tip, or the next restack
       # would replay from a base GitHub's rebase left behind.
       def record_tip(branch, parent, tip)
-        Stack::Branch.new(branch).set_pushed(tip)
+        recorded = Stack::Branch.new(branch)
+        recorded.set_pushed(tip)
         ref = @trunk_refs.ref_of(parent)
         base = Git::Commits.ancestor?(ref, tip) ? Git::Commits.sha_of(ref) : Git::Commits.merge_base(ref, tip)
-        Stack::Branch.new(branch).set_base(base)
+        recorded.set_base(base)
         nil
       end
     end
