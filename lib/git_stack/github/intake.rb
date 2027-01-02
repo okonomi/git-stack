@@ -12,7 +12,6 @@ module GitStack
         @topology = workspace.topology
         @trunk_refs = workspace.trunk_refs
         @remote = Stack::Push.remote_for(root)
-        @owner = ""
         @skipped = []
         # Skipped branch -> why. A Hash, not a Set: Spinel's Set scans an Array on every
         # `include?`. The reason rather than `true`, which widens a Hash held in a field
@@ -27,9 +26,9 @@ module GitStack
         return skip_all("it has no remote to fetch from") if @remote.empty?
         return skip_all("fetching its remote failed") unless fetches.fetch_once(@remote)
 
-        @owner = Github.owner
+        owner = Github.owner
         @topology.order_branches(@root).each do |branch|
-          take_in_branch!(branch) if @topology.branch?(branch)
+          take_in_branch!(branch, owner) if @topology.branch?(branch)
         end
         @skipped
       end
@@ -42,13 +41,13 @@ module GitStack
       end
 
       # Drop `branch` if its pull request merged, else move it to its remote tip.
-      def take_in_branch!(branch)
+      def take_in_branch!(branch, owner)
         parent = parent_now(branch)
         return skip!(branch, "its parent '#{parent}' was skipped") if @blocked.key?(parent)
 
         Stack::Branch.new(branch).set_parent(parent) if parent != @topology.parent_of(branch)
 
-        merged = Github.merged_pr(@owner, branch)
+        merged = Github.merged_pr(owner, branch)
         return leave_stack!(branch, parent, merged) unless merged.empty?
 
         tip = Git::Remotes.tip_of(@remote, branch)
