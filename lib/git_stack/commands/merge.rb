@@ -43,7 +43,7 @@ module GitStack
 
       def refuse_unpushed!(path)
         path.each do |name|
-          tip = Git.out("rev-parse #{Git::Branches.ref(name)}")
+          tip = Git::Commits.sha_of(Git::Branches.ref(name))
           die("'#{name}' has commits git-stack has not pushed; run '#{PROG} submit' first") unless tip == Stack::Branch.new(name).pushed
         end
         nil

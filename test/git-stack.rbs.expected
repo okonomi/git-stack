@@ -43,11 +43,11 @@ class GitStack::Git
   def self.error: (String) -> String
   def self.says: (String) -> String
   def self.run: (String) -> bool
-  def self.ancestor?: (String, String) -> bool
   def self.require_repo: () -> nil
 end
 
 class GitStack::Git::Config
+  def self.read_now: (String) -> String
   def self.set: (String, String?) -> nil
   def self.add_value: (String, String) -> nil
   def self.unset: (String) -> nil
@@ -79,6 +79,13 @@ class GitStack::Git::Head
   def self.require_branch: (String) -> String
 end
 
+class GitStack::Git::Commits
+  def self.sha_of: (String) -> String
+  def self.count_beyond: (String, Array[String]) -> Integer
+  def self.ancestor?: (String, String) -> bool
+  def self.merge_base: (String, String) -> String
+end
+
 class GitStack::Git::Branches
   def self.ref: (String?) -> String
   def self.stored_name: (String) -> String
@@ -86,8 +93,15 @@ class GitStack::Git::Branches
   def self.exist?: (String?) -> bool
   def self.all: () -> Set
   def self.tips: (Array[String?]) -> Hash[String, String]
+  def self.upstream_rows: (Array[String]) -> Array[String]
+  def self.upstream_gone: () -> Array[String]
   def self.label: (String) -> String
   private def self.names: () -> Array[String]
+end
+
+class GitStack::Git::Remotes
+  def self.names: () -> Array[String]
+  def self.default_branch: () -> String
 end
 
 class GitStack::Git::Fetches
@@ -106,6 +120,8 @@ class GitStack::Git::Worktrees
   def self.suffix: (String) -> String
   def self.at: (String) -> String
   def self.path_exists?: (String, String) -> bool
+  def self.here: () -> String
+  def self.uncommitted?: () -> bool
   def self.busy_reason: (String) -> String
   private def self.other_checkouts: (String) -> Hash[String, String]
   private def self.line_branch: (String, String) -> String
@@ -214,6 +230,7 @@ class GitStack::Stack::Settings
   def self.values_of: (String) -> Array[String]
   def self.boolean_of: (String) -> String
   def self.by_branch: (String) -> Hash[String, String]
+  def self.value_now: (String) -> String
   def self.recorded?: (String, String) -> bool
   def self.set: (String, String?) -> nil
   def self.add_value: (String, String) -> nil
@@ -248,7 +265,6 @@ class GitStack::Stack::TrunkRefs
   def self.from_rows: (Array[String]) -> GitStack::Stack::TrunkRefs
   def self.upstream_enabled?: () -> bool
   def self.rows: (Array[String]) -> Array[String]
-  def self.upstream_rows: (Array[String]) -> Array[String]
   def self.follow_upstream: () -> nil
   def self.remotes: (Array[String]) -> Array[String]
   private def self.present_upstreams: (Array[String]) -> Hash[String, String]

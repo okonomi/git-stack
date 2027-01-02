@@ -40,6 +40,15 @@ module GitStack
           $? == 0
         end
 
+        # The top directory of this one.
+        def here = Git.out("rev-parse --show-toplevel")
+
+        # Whether this one has uncommitted changes that would stop a rebase. Submodules
+        # are ignored, as `git rebase` ignores them.
+        def uncommitted?
+          !Git.out("--no-optional-locks status --porcelain --untracked-files=no --ignore-submodules").empty?
+        end
+
         # Why the worktree at `path` cannot take a rebase now, or "" when it can.
         # Untracked files do not count, as git's own rebase carries them across.
         #

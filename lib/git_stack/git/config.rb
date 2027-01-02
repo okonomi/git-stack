@@ -2,7 +2,7 @@
 
 module GitStack
   class Git
-    # Every write to git config, which may have to wait for a lock. Called by
+    # Reading one setting afresh, and every write to git config, which may have to wait for a lock. Called by
     # `Stack::Settings` alone, which then drops what it had read.
     #
     # One that fails dies here, so that no caller has to check. Unsetting an absent key
@@ -15,6 +15,11 @@ module GitStack
       private_constant :LOCK_TRIES, :LOCK_PAUSE
 
       class << self
+        # The value git has for `key` now, or "".
+        def read_now(key)
+          Git.out("config --get #{Git.sh(key)}")
+        end
+
         def set(key, value)
           write("#{Git.sh(key)} #{Git.sh(value)}")
         end

@@ -35,7 +35,7 @@ module GitStack
             seen[below] = true
             # In the trunk already, it is a standby branch, not one that landed.
             if !merged.key?(below) && Git::AheadBehind.of(ref, below)[1] > 0 && !check.own_base(below, ref).empty? &&
-               Git.ancestor?(Git::Branches.ref(below), Git::Branches.ref(branch))
+               Git::Commits.ancestor?(Git::Branches.ref(below), Git::Branches.ref(branch))
               merged[below] = part
             end
             below = @topology.parent_of(below)
@@ -74,8 +74,7 @@ module GitStack
 
       # Not dropped, since a remote branch can be deleted for other reasons.
       def note_finished(roots)
-        rows = Rows.unpack(Git.out("for-each-ref --format='%(refname)%09%(upstream:track)' refs/heads/"))
-        gone = rows.select { |row| Rows.field(row, 1) == "[gone]" }.map { |row| Rows.field(row, 0).delete_prefix("refs/heads/") }
+        gone = Git::Branches.upstream_gone
         return if gone.empty?
 
         roots.each do |root|

@@ -51,7 +51,7 @@ module GitStack
       # restack may have moved the branch since the settings were read, and the old base
       # would replay the wrong commits.
       def base_now
-        Git.out("config --get branch.#{Git.sh(@name)}.stackBase")
+        Settings.value_now("branch.#{@name}.stackBase")
       end
 
       def set_base(sha)
@@ -60,7 +60,7 @@ module GitStack
 
       # The base for a branch sitting exactly on the tip of `onto`, a full ref.
       def record_tip_base(onto)
-        set_base(Git.out("rev-parse #{Git.sh(onto)}"))
+        set_base(Git::Commits.sha_of(onto))
         nil
       end
 
@@ -77,7 +77,7 @@ module GitStack
       # to the merge-base, it would replay the landed commits.
       def reparent_past!(merged, parent)
         set_parent(parent)
-        record_tip_base("refs/heads/#{merged}") if base.empty?
+        record_tip_base(Git::Branches.ref(merged)) if base.empty?
         nil
       end
 
@@ -168,7 +168,7 @@ module GitStack
       # The merge-base, not the parent's tip, since the branch may already have
       # diverged.
       def record_reparent_base(parent)
-        base = Git.out("merge-base #{Git::Branches.ref(@name)} #{Git::Branches.ref(parent)}")
+        base = Git::Commits.merge_base(Git::Branches.ref(@name), Git::Branches.ref(parent))
         if base.empty?
           Output.info "warning: no common ancestor of '#{@name}' and '#{parent}'; stack base not recorded"
           return

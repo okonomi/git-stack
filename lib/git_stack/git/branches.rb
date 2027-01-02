@@ -5,13 +5,13 @@ module GitStack
     # The local branches as git has them, whatever git-stack records about them.
     class Branches
       class << self
-        # A branch name as an unambiguous rev, shell-quoted. Git reads a bare name as
+        # A branch name as an unambiguous rev. Git reads a bare name as
         # the tag when one shares it, and `restack` would replay a stack onto the tag's
         # commit (#96).
         #
         # Not for naming a branch to check out or update: `git rebase <upstream>
         # refs/heads/<branch>` detaches HEAD and leaves the branch where it was.
-        def ref(name) = "refs/heads/#{Git.sh(name)}"
+        def ref(name) = "refs/heads/#{name}"
 
         # The spelling git stores for `name`, whatever its case, or "". Only for names
         # git handed us (HEAD, `origin/HEAD`): one the user typed must match exactly
@@ -28,14 +28,14 @@ module GitStack
         # True when git would refuse to create `name`: on a case-insensitive filesystem
         # `Main` is taken beside `main`. For a name read from config use `exist?`
         # (#101).
-        def name_taken?(name) = Git.ok?("show-ref --verify --quiet #{ref(name)}")
+        def name_taken?(name) = Git.ok?("show-ref --verify --quiet #{Git.sh(ref(name))}")
 
         # True when git has exactly `name`. Not `show-ref --verify`, which follows the
         # filesystem's case folding (#101). The pattern also matches `feat/sub` for
         # `feat`, hence the exact-line test.
         def exist?(name)
-          rows = Git.out("for-each-ref --format='%(refname)' #{ref(name)}")
-          Rows.unpack(rows).include?("refs/heads/#{name}")
+          rows = Git.out("for-each-ref --format='%(refname)' #{Git.sh(ref(name))}")
+          Rows.unpack(rows).include?(ref(name))
         end
 
         def all = Set.new(names)
@@ -48,6 +48,26 @@ module GitStack
           rows = Git.out("for-each-ref --format='%(refname)%09%(objectname)' #{refs.map { Git.sh(it) }.join(" ")}")
           Rows.unpack(rows).each { |row| tips[Rows.head(row)] = Rows.tail(row) }
           tips
+        end
+
+        # "<branch>\t<upstream ref>\t<remote>" for those of `branches` with an upstream.
+        # Not `<branch>@{upstream}`, which a tag named after the branch makes ambiguous
+        # (#96).
+        def upstream_rows(branches)
+          refs = branches.map { " #{Git.sh(ref(it))}" }.join
+          out = Git.out("for-each-ref --format='%(refname)%09%(upstream)%09%(upstream:remotename)'#{refs}")
+          # The pattern also matches a level down (`main` finds `main/x`), hence the
+          # exact-name test.
+          Rows.unpack(out).map { |row| row.delete_prefix("refs/heads/") }.select do |row|
+            branches.include?(Rows.field(row, 0)) && !Rows.field(row, 1).empty?
+          end
+        end
+
+        # The branches whose upstream was deleted.
+        def upstream_gone
+          rows = Rows.unpack(Git.out("for-each-ref --format='%(refname)%09%(upstream:track)' refs/heads/"))
+          gone = rows.select { |row| Rows.field(row, 1) == "[gone]" }
+          gone.map { |row| Rows.field(row, 0).delete_prefix("refs/heads/") }
         end
 
         # A full ref as the user would type it: `main`, `origin/main`.

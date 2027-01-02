@@ -31,19 +31,7 @@ module GitStack
           value == "true"
         end
 
-        def rows(trunks) = upstream_enabled? ? upstream_rows(trunks) : []
-
-        # "<trunk>\t<upstream ref>\t<remote>" for every trunk with an upstream. Not
-        # `<trunk>@{upstream}`, which a tag named after the trunk makes ambiguous (#96).
-        def upstream_rows(trunks)
-          refs = trunks.map { " #{Git::Branches.ref(it)}" }.join
-          out = Git.out("for-each-ref --format='%(refname)%09%(upstream)%09%(upstream:remotename)'#{refs}")
-          # The pattern also matches a level down (`main` finds `main/x`), hence the
-          # exact-name test.
-          Rows.unpack(out).map { |row| row.delete_prefix("refs/heads/") }.select do |row|
-            trunks.include?(Rows.field(row, 0)) && !Rows.field(row, 1).empty?
-          end
-        end
+        def rows(trunks) = upstream_enabled? ? Git::Branches.upstream_rows(trunks) : []
 
         # Turn `stack.trunkUpstream` on for a stack just made github, so it follows the
         # trunk GitHub merges into. Written, not implied, so it shows in `git config`. An
@@ -75,10 +63,10 @@ module GitStack
           rows.each do |row|
             trunk = Rows.field(row, 0)
             up = Rows.field(row, 1)
-            if Git.ok?("rev-parse --verify --quiet #{Git.sh(up)}")
-              upstreams[trunk] = up
-            else
+            if Git::Commits.sha_of(up).empty?
               Output.info "warning: trunk '#{trunk}' has no '#{Git::Branches.label(up)}' yet; using the local branch"
+            else
+              upstreams[trunk] = up
             end
           end
           upstreams
@@ -95,7 +83,7 @@ module GitStack
       # The full ref a child of `parent` is restacked onto and measured against.
       def ref_of(parent)
         up = upstream_of(parent)
-        up.empty? ? "refs/heads/#{parent}" : up
+        up.empty? ? Git::Branches.ref(parent) : up
       end
     end
   end

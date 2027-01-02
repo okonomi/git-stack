@@ -78,11 +78,6 @@ module GitStack
         $? == 0
       end
 
-      # Whether `commit` is `of` or one of its ancestors. Both are quoted revs.
-      def ancestor?(commit, of)
-        ok?("merge-base --is-ancestor #{commit} #{of}")
-      end
-
       # Also dies on a git before 2.31, with which a worktree in the middle of a rebase
       # would pass for a free one. Such a git prints the option it does not know instead
       # of failing, so the version needs no call of its own.
