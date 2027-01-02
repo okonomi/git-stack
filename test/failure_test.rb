@@ -166,7 +166,7 @@ show("feat-b parent", "git config --get branch.feat-b.stackParent")
 # would otherwise stop the run by itself.
 def run_failing(pattern, nth, args)
   seen = "#{$repo}-seen"
-  fake_git("case \"$*\" in #{pattern}) echo x >> '#{seen}'; [ $(wc -l < '#{seen}') = #{nth} ] && exit 128;; esac")
+  fake_git("case \"$*\" in #{pattern}) echo x >> '#{seen}'; [ $(wc -l < '#{seen}') = #{nth} ] && { echo 'fatal: made to fail' >&2; exit 128; };; esac")
   with_fake_git { run(args) }
 end
 
@@ -200,7 +200,16 @@ stack_behind_main
 setup("git branch -D feat-a")
 run_failing("'config --get branch.feat-b.stackBase'", 1, "sync")
 gsq("sync")
+show("HEAD", "git branch --show-current")
 show("feat-b commits once it can", "git log --reverse --format=%s main..feat-b | tr '\\n' ' '")
+
+# feat-a is checked out to be replayed, and its new base cannot be written.
+section "restack goes back to the branch it was run on when it has to stop"
+stack_behind_main
+run_failing("'config branch.feat-a.stackBase'*", 1, "restack")
+show("HEAD", "git branch --show-current")
+run("restack")
+behind("feat-b")
 
 # The first count is the check for uncommitted changes, the second decides.
 section "sync does not guess the trunk of an orphan"

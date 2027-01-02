@@ -524,11 +524,13 @@ class GitStack::Stack::Restacker
   @heal_orphans: bool
   @verb: String
   @maintained: bool
+  @stopped: bool
   @distances: GitStack::Git::Distances
   @tips: Hash[String, String]
   def initialize: (GitStack::Stack::Workspace?, Array[String], heal_orphans: bool, verb: String) -> void
   def restack: (String) -> Array[String]
   def refuse_uncommitted!: (Array[String], String?) -> nil
+  private def replay_stack: (String) -> Array[String]
   private def parent_refs: (Array[String]) -> Hash[String, String]
   private def in_place?: (String, String) -> bool
   private def behind?: (String, String) -> bool
