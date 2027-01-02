@@ -105,19 +105,18 @@ module GitStack
         why
       end
 
-      # Returns "" or why it could not. `reset --keep`, not `--hard`: it refuses rather
-      # than discards a local change the move would touch.
+      # Returns "" or why it could not.
       def move_ref!(branch, sha, old)
         wt = @workspace.path_of(branch)
         if wt.empty?
-          return "" if Git.ok?("update-ref #{Git.sh(Git::Branches.ref(branch))} #{Git.sh(sha)} #{Git.sh(old)}")
+          return "" if Git::Branches.move(branch, sha, old).empty?
 
           return "its ref moved while this ran"
         end
         busy = Git::Worktrees.busy_reason(wt)
         return "its worktree '#{wt}' #{busy}" unless busy.empty?
 
-        err = Git.error("#{Git::Worktrees.at(wt)}reset --quiet --keep #{Git.sh(sha)}")
+        err = Git::Worktrees.reset(wt, sha)
         err.empty? ? "" : "resetting it in '#{wt}' failed. #{Git.says(err)}"
       end
 

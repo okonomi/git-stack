@@ -155,6 +155,14 @@ module GitStack
         nil
       end
 
+      # Delete the branch itself. Returns "" or git's reason.
+      def delete_ref
+        err = Git::Branches.force_delete(@name)
+        # Its settings went with it.
+        Settings.forget
+        err
+      end
+
       private
 
       def clear_parent

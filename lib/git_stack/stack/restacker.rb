@@ -174,22 +174,13 @@ module GitStack
         parent = Git::Branches.label(onto)
         Output.info "restacking #{Color.cyan(branch)} onto #{Color.cyan(parent)}#{Git::Worktrees.suffix(wt)}"
         base = resolve_stack_base(branch, onto, recorded, check)
-        at = Git::Worktrees.at(wt)
-        # The rev is qualified; the trailing branch stays bare because git checks it out
-        # (see `Git::Branches.ref`). In another worktree it is already checked out, and
-        # naming it is what git refuses.
-        target = wt.empty? ? " #{Git.sh(branch)}" : ""
-        rebase = "#{at}#{without_maintenance}rebase --quiet"
-        err = if base.empty?
-                Git.error("#{rebase} #{Git.sh(onto)}#{target}")
-              else
-                Git.error("#{rebase} --onto #{Git.sh(onto)} #{Git.sh(base)}#{target}")
-              end
+        rebase = Git::Rebase.new(branch, wt)
+        # Maintenance once is enough for a whole stack.
+        err = rebase.replay(onto, base, maintain: !@maintained)
+        @maintained = true
         return if err.empty?
 
-        # Read from the index, not from git's message, which is translated. Before any
-        # abort, which clears it.
-        conflicted = !Git.out("#{at}diff --name-only --diff-filter=U").empty?
+        conflicted = rebase.conflicted?
         if conflicted && wt.empty?
           # Left stopped: the graph is worked out afresh on every run, so once the user
           # continues the rebase, the same command picks up from there.
@@ -201,9 +192,9 @@ module GitStack
                      "Or put '#{branch}' back with 'git rebase --abort'.")
         end
 
-        Git.ok?("#{at}rebase --abort")
+        rebase.abort!
         # The walk, and the abort, leave HEAD on a branch the user did not ask for.
-        Git.ok?("checkout #{Git.sh(@home)}") unless @home.empty?
+        Git::Head.move_to(@home) unless @home.empty?
         unless conflicted
           Output.die("could not rebase '#{branch}' onto '#{parent}'#{Git::Worktrees.suffix(wt)}; it is where it was. #{Git.says(err)}\n" \
                      "Deal with that, then re-run '#{PROG} #{@verb}'.")
@@ -215,18 +206,6 @@ module GitStack
                    "    cd #{Git.sh(wt)} && #{recover}\n" \
                    "then re-run '#{PROG} #{@verb}'.")
         nil
-      end
-
-      # The option that keeps a rebase from starting git's automatic maintenance, or ""
-      # for the first one: once is enough for a whole stack.
-      #
-      # Not a `git maintenance run --auto` of our own at the end, which would run even
-      # where the user has turned `maintenance.auto` off.
-      def without_maintenance
-        return "-c maintenance.auto=false " if @maintained
-
-        @maintained = true
-        ""
       end
 
       # The base for `git rebase --onto`, or "" for a plain rebase.
@@ -255,10 +234,8 @@ module GitStack
       def fast_forward!(branch, onto, wt)
         parent = Git::Branches.label(onto)
         Output.info "fast-forwarding #{Color.cyan(branch)} to #{Color.cyan(parent)}#{Git::Worktrees.suffix(wt)}"
-        # `checkout` names a branch, `merge` takes a rev (see `Git::Branches.ref`).
-        merge = "merge --ff-only #{Git.sh(onto)}"
-        err = wt.empty? ? Git.error("checkout #{Git.sh(branch)}") : ""
-        err = Git.error("#{Git::Worktrees.at(wt)}#{merge}") if err.empty?
+        err = wt.empty? ? Git::Head.move_to(branch) : ""
+        err = Git::Worktrees.fast_forward(wt, onto) if err.empty?
         Output.die("failed to fast-forward '#{branch}' to '#{parent}'#{Git::Worktrees.suffix(wt)}. #{Git.says(err)}") unless err.empty?
         nil
       end

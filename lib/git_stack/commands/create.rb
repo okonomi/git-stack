@@ -80,9 +80,7 @@ module GitStack
         branch = Stack::Branch.new(@name)
         branch.set_parent(parent)
         branch.set_base(base)
-        # `--no-track`: git would make a remote start point the new branch's upstream.
-        from = @named_parent.empty? ? "" : " --no-track #{Git.sh(start)}"
-        err = Git.error("checkout -b #{Git.sh(@name)}#{from}")
+        err = Git::Branches.create(@name, @named_parent.empty? ? "" : start)
         return if err.empty?
 
         branch.untrack!
