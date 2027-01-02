@@ -332,6 +332,7 @@ class GitStack::Stack::Trunks
   def self.save: (Array[String]?) -> Array[String]
   def self.detect_or_empty: () -> String
   def self.live: (Array[String]) -> Array[String]
+  def self.summary: () -> String
   def self.check_repeats!: (Array[String]?) -> nil
   private def self.detect: () -> String
 end
@@ -352,6 +353,7 @@ end
 class GitStack::Stack::Anchors
   def self.configured: () -> Array[String]
   def self.save: (Array[String]) -> Array[String]
+  def self.summary: () -> String
   def self.release: (String) -> nil
   def self.prune_vanished: () -> nil
   def self.refuse_parent!: (String?) -> nil
@@ -569,11 +571,6 @@ class GitStack::Commands::Command
   private def dim: (String) -> String?
   private def name: () -> String
   private def check_args!: () -> nil
-end
-
-class GitStack::Commands::Lists
-  def self.trunks: () -> nil
-  def self.anchors: () -> nil
 end
 
 class GitStack::Commands::Init < GitStack::Commands::Command

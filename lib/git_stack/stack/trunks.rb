@@ -62,6 +62,21 @@ module GitStack
           end
         end
 
+        # The trunks in words, for a command that lists them. Registers none: merely
+        # looking would turn the next `plant my-base` into "main and my-base".
+        #
+        # Live configured trunks, else detection: `load` and `Commands::Fell` follow the
+        # same rule and nothing couples the three, so change them together.
+        def summary
+          live = Trunks.live(configured)
+          return "trunk(s): #{live.join(", ")}" unless live.empty?
+
+          detected = detect_or_empty
+          return "trunk(s): #{detected} (auto-detected, not registered)" unless detected.empty?
+
+          "no trunk registered, and none to detect; run '#{PROG} init <branch>' or '#{PROG} plant <branch>'"
+        end
+
         # Rejected rather than deduped: a repeat is a typo (#83). Called after the
         # per-name checks, so `init nope nope` still says "does not exist".
         def check_repeats!(names)

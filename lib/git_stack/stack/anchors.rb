@@ -20,6 +20,12 @@ module GitStack
           end
         end
 
+        # The anchors in words, for a command that lists them.
+        def summary
+          anchors = configured
+          anchors.empty? ? "no anchor registered; run '#{PROG} anchor <branch>'" : "anchor(s): #{anchors.join(", ")}"
+        end
+
         # For when `anchor` stops being one. Its stacks stay, as ordinary stacks on the
         # trunk.
         def release(anchor)
