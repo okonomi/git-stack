@@ -73,7 +73,11 @@ module GitStack
       parser.on("-h", "--help") { |_| cmd = "help" }
       parser.on("-v", "--version") { |_| cmd = "version" }
       begin
-        parser.parse!(argv)
+        # On a copy: `parse!` widens the array it is given. Written back, as it takes a
+        # `--` out.
+        left = argv.dup
+        parser.parse!(left)
+        argv.replace(left)
       rescue OptionParser::ParseError => e
         raise Error, e.message
       end

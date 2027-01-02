@@ -20,7 +20,7 @@ module GitStack
           end
 
           trunk = detect
-          replace([trunk])
+          register_only([trunk])
           # A re-detect replaced a configured trunk, so say which one took over.
           Output.info "trunk set to #{trunk}" unless recorded.empty?
           new([trunk])
@@ -39,8 +39,9 @@ module GitStack
         end
 
         # Make `names` all the trunks there are. The first goes in place of the old ones,
-        # as without any the next command would detect one.
-        def replace(names)
+        # as without any the next command would detect one. Not named `replace`: Spinel
+        # then types it by `Array#replace`, and it widens to untyped.
+        def register_only(names)
           Settings.replace_all("stack.trunk", names.first || "")
           register(names.drop(1))
           nil
