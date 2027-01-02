@@ -20,7 +20,7 @@ module GitStack
 
           memberships = AnchorMemberships.load
           orphans = topology.orphan_roots
-          mine = orphans.select { |name| all || memberships.anchor_of(name) == anchor }
+          mine = orphans.select { all || memberships.anchor_of(it) == anchor }
           roots = topology.with_roots(memberships.stacks_on(anchor, topology), mine)
           new(roots, anchor, orphans.length - mine.length)
         end

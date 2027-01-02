@@ -72,7 +72,7 @@ module GitStack
 
       def find_own_bases(branches)
         found = {}
-        branches.each { |branch| found[branch] = find_own_base(branch, trunk_of(branch)) }
+        branches.each { found[it] = find_own_base(it, trunk_of(it)) }
         found
       end
 

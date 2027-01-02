@@ -54,7 +54,7 @@ module GitStack
       end
 
       def refuse_github!(root, members, topology)
-        fork = members.find { |name| topology.children_of(name).length > 1 }
+        fork = members.find { topology.children_of(it).length > 1 }
         unless fork.nil?
           raise Error, "'#{fork}' has #{topology.children_of(fork).join(", ")} on it; a github stack must be linear"
         end

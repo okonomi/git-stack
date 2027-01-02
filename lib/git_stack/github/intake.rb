@@ -84,7 +84,7 @@ module GitStack
       # Children first: cut off after `untrack!`, no later sync would reach them, as
       # they would be on a branch in no stack.
       def leave_stack!(branch, parent, number)
-        @topology.children_of(branch).each { |child| Stack::Branch.new(child).set_parent(parent) }
+        @topology.children_of(branch).each { Stack::Branch.new(it).set_parent(parent) }
         Stack::Branch.new(branch).untrack!
         @moved_to[branch] = parent.to_s
         Output.info "'#{branch}': ##{number} merged; dropped it from the stack (the branch is kept; 'git branch -D #{branch}' removes it)"

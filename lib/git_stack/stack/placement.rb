@@ -19,7 +19,7 @@ module GitStack
         @topology.validate_new_parent!(@branch, @parent, verb)
         return unless @topology.tracked?(@parent) && Branch.new(@parent).github?
 
-        fork = members.find { |name| @topology.children_of(name).length > 1 }
+        fork = members.find { @topology.children_of(it).length > 1 }
         return if fork.nil?
 
         raise Error, "'#{fork}' has #{@topology.children_of(fork).join(", ")} on it, and '#{@parent}' is in a github stack, which must be linear"

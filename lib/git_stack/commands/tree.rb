@@ -52,7 +52,7 @@ module GitStack
         @anchors.each_with_index do |anchor, i|
           next unless @anchor_homes[i] == trunk
 
-          mine = stacks.select { |root| @memberships.anchor_of(root) == anchor }
+          mine = stacks.select { @memberships.anchor_of(it) == anchor }
           print_anchor_row(anchor, trunk, mine.any?)
           mine.each { print_order(it, 2) }
         end

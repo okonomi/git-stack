@@ -60,7 +60,7 @@ module GitStack
             parent = @topology.parent_missing?(branch) ? trunk : @topology.parent_of(branch)
             parent = trunk if parent.empty?
             parent = above[parent] if above.key?(parent)
-            @topology.children_of(branch).each { |child| Branch.new(child).reparent_past!(branch, parent) }
+            @topology.children_of(branch).each { Branch.new(it).reparent_past!(branch, parent) }
             dropped = Branch.new(branch)
             anchor = dropped.anchor
             dropped.untrack!
