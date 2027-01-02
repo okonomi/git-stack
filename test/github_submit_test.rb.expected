@@ -93,6 +93,38 @@ PR #2 feat-b -> feat-a (open) Add b.txt
     | Closing words.
 stack #3: #1 #2
 
+### a commit message reaches GitHub whatever encoding git is set to print
+$ git stack submit
+submitting stack rooted at feat-a
+pushed feat-a to origin (new branch)
+pushed feat-b to origin (new branch)
+opened #1 for feat-a onto main
+opened #2 for feat-b onto feat-a
+created GitHub stack #3: #1, #2
+done.
+[exit 0]
+PR #1 feat-a -> main (open) 機能を追加
+    | 理由の説明。
+PR #2 feat-b -> feat-a (open) feat-b
+    | - 修正1
+    | - 修正2
+stack #3: #1 #2
+$ git stack submit
+submitting stack rooted at feat-a
+pushed feat-a to origin (new branch)
+pushed feat-b to origin (new branch)
+opened #1 for feat-a onto main
+opened #2 for feat-b onto feat-a
+created GitHub stack #3: #1, #2
+done.
+[exit 0]
+PR #1 feat-a -> main (open) 機能を追加
+    | 理由の説明。
+PR #2 feat-b -> feat-a (open) feat-b
+    | - 修正1
+    | - 修正2
+stack #3: #1 #2
+
 ### submit leaves a GitHub stack that does not match, and says so
 $ git stack submit
 submitting stack rooted at feat-a

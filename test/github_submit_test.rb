@@ -65,6 +65,19 @@ gsq("mode github")
 run("submit")
 gh_state
 
+# git prints log messages in the encoding these name, which Ruby then cannot read.
+section "a commit message reaches GitHub whatever encoding git is set to print"
+%w[commitEncoding logOutputEncoding].each do |setting|
+  github_repo
+  gsq("create feat-a")
+  setup("echo a1 > a.txt && git add a.txt && git commit -q -m '機能を追加' -m '理由の説明。' -m 'Refs: 番号'")
+  gsq("create feat-b"); commit("b.txt", "修正1"); commit("b.txt", "修正2")
+  gsq("mode github")
+  setup("git config i18n.#{setting} EUC-JP")
+  run("submit")
+  gh_state
+end
+
 section "submit leaves a GitHub stack that does not match, and says so"
 github_stack
 fake("pr feat-a main")

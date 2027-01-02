@@ -5,6 +5,10 @@ module GitStack
     # Questions about commits. Each rev is a full ref or a SHA: git reads a bare branch
     # name as the tag when one shares it (see `Branches.ref`).
     class Commits
+      # For `log`, which otherwise prints a message in the encoding of the user's settings.
+      UTF8 = "--encoding=UTF-8"
+      private_constant :UTF8
+
       class << self
         # The commit `rev` is at, or "" when there is no such rev.
         def sha_of(rev)
@@ -20,16 +24,16 @@ module GitStack
 
         # The subjects of the commits `rev` has over `known`, oldest first.
         def subjects(rev, known)
-          Rows.unpack(Git.out("log --reverse --format=%s #{Git.sh("#{known}..#{rev}")}"))
+          Rows.unpack(Git.out("log #{UTF8} --reverse --format=%s #{Git.sh("#{known}..#{rev}")}"))
         end
 
         # The message of the commit at `rev` without its subject, trailers and all.
-        def body(rev) = Git.out("log -1 --format=%b #{Git.sh(rev)}")
+        def body(rev) = Git.out("log #{UTF8} -1 --format=%b #{Git.sh(rev)}")
 
         # The trailer lines of that message. Which lines are trailers is git's call, as it
         # counts only a last paragraph made of them.
         def trailers(rev)
-          Rows.unpack(Git.out("log -1 --format='%(trailers:only,unfold)' #{Git.sh(rev)}"))
+          Rows.unpack(Git.out("log #{UTF8} -1 --format='%(trailers:only,unfold)' #{Git.sh(rev)}"))
         end
 
         # Whether `commit` is `of` or one of its ancestors.
