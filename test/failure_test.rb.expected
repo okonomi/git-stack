@@ -118,7 +118,7 @@ error: git is not installed, or not on your PATH
 ### git failing to look up a branch changes no settings
 before: stack.trunk main stack.trunk develop stack.anchor standby branch.feat-a.stackparent main branch.feat-a.stackanchor standby
 $ git stack tree
-error: scan failed: git for-each-ref --format='%(refname)' 'refs/heads/standby'
+error: scan failed: git for-each-ref --format='%(refname)%09%(objectname)' 'refs/heads/standby'
 [exit 1]
 $ git stack tree
 error: scan failed: git for-each-ref --format='%(refname)' 'refs/heads/develop'
