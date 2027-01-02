@@ -211,10 +211,53 @@ submitted_stack
 setup("git clone -q #{origin} #{other}")
 setup("(cd #{other} && git config user.email gh@example.com && git config user.name GitHub && " \
       "echo m > m.txt && git add m.txt && git commit -qm m2 && git push -q origin main)")
-# Not what it should record, or an untouched base would pass.
-setup("git config branch.feat-a.stackBase $(git rev-parse feat-a)")
+# Not what it should record, or an untouched base would pass, and not on feat-a, or it
+# would be worth keeping.
+setup("git config branch.feat-a.stackBase $(git rev-parse feat-b)")
 run("sync")
 show("feat-a base == merge-base", 'test "$(git config --get branch.feat-a.stackBase)" = "$(git merge-base feat-a origin/main)" && echo yes || echo no')
+
+# Two commits on feat-a, the second over the first: replayed along with feat-b's, they
+# conflict.
+section "sync keeps a base that GitHub's rewrite of the parent left behind"
+new_repo
+ENV["FAKE_GH"] = new_dir
+add_pushed_origin
+gsq("create feat-a"); commit("a.txt", "a1"); commit("a.txt", "a2")
+gsq("create feat-b"); commit("b.txt", "b1")
+gsq("mode github")
+gsq("submit")
+setup("git clone -q #{origin} #{other}")
+setup("(cd #{other} && git config user.email gh@example.com && git config user.name GitHub && " \
+      "git checkout -q feat-a && echo a3 > a.txt && git commit -qa --amend -m a2-amended && git push -q -f origin feat-a)")
+run("sync")
+run("restack")
+show("feat-b's own commits", "git log --format=%s feat-a..feat-b")
+
+# GitHub retargets and rebases what is above a merged pull request only after the merge.
+section "sync between GitHub's merge and its rebase keeps the merged commits out"
+submitted_stack
+setup("git checkout -q feat-a"); commit("a.txt", "a2")
+gsq("restack")
+setup("git checkout -q feat-b")
+gsq("submit")
+setup("git clone -q #{origin} #{other}")
+setup("(cd #{other} && git config user.email gh@example.com && git config user.name GitHub && " \
+      "git merge -q --squash origin/feat-a && git commit -qm 'a (#1)' && git push -q origin main)")
+fake("merge 1")
+run("sync")
+run("restack")
+show("feat-b's own commits", "git log --format=%s origin/main..feat-b")
+
+section "sync records the trunk commit GitHub merged into a branch as its base"
+submitted_stack
+setup("git clone -q #{origin} #{other}")
+setup("(cd #{other} && git config user.email gh@example.com && git config user.name GitHub && " \
+      "echo m > m.txt && git add m.txt && git commit -qm m2 && git push -q origin main && " \
+      "git checkout -q feat-a && git merge -q --no-edit main && git push -q origin feat-a && " \
+      "git checkout -q main && echo n > n.txt && git add n.txt && git commit -qm m3 && git push -q origin main)")
+run("sync")
+show("feat-a base", "git log -1 --format=%s $(git config --get branch.feat-a.stackBase)")
 
 section "sync gives a github stack whose parent is gone to the trunk"
 submitted_stack

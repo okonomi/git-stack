@@ -323,6 +323,7 @@ class GitStack::Github::Intake
   private def follow_remote!: (String, String) -> String
   private def move_ref!: (String, String, String) -> String
   private def record_tip: (String, String?, String) -> nil
+  private def base_under: (String, String, String) -> String
 end
 
 module GitStack::Stack
