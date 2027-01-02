@@ -49,9 +49,7 @@ module GitStack
       def check_github_ready!(branches)
         Github.require_cli!
         @topology.refuse_github_base!(branches.first)
-        empty = branches.find do |name|
-          Git::Commits.count_beyond(Git::Branches.ref(name), [@trunk_refs.ref_of(@topology.parent_of(name))]) == 0
-        end
+        empty = branches.find { |name| Git::Commits.count_beyond(Git::Branches.ref(name), [parent_ref(name)]) == 0 }
         die("'#{empty}' has no commits of its own; GitHub cannot open a pull request for it") unless empty.nil?
         nil
       end
@@ -74,16 +72,12 @@ module GitStack
 
       def open_pull_requests!(branches)
         owner = Github.owner
-        numbers = branches.map { |name| Github.pr!(owner, name, @topology.parent_of(name), own_range(name)) }
+        numbers = branches.map { |name| Github.pr!(owner, name, @topology.parent_of(name), parent_ref(name)) }
         Github.stack!(numbers)
         nil
       end
 
-      # The commits `branch` adds over its parent, as "<parent>..<branch>" in quoted
-      # revs.
-      def own_range(branch)
-        "#{Git.sh(@trunk_refs.ref_of(@topology.parent_of(branch)))}..#{Git.sh(Git::Branches.ref(branch))}"
-      end
+      def parent_ref(branch) = @trunk_refs.ref_of(@topology.parent_of(branch))
     end
   end
 end
