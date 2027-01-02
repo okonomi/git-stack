@@ -46,6 +46,13 @@ module GitStack
           Git.out("merge-base #{Git.sh(one)} #{Git.sh(other)}")
         end
 
+        # How many commits back from `rev` the history of `line` itself begins, leaving out
+        # what merges brought into either, or -1 when it is never reached.
+        def steps_to_line(rev, line)
+          own = Set.new(first_parents(line))
+          first_parents(rev).index { own.include?(it) } || -1
+        end
+
         # The tree that merging `theirs` into `ours` gives, conflicts and all, or "".
         #
         # git fails before 2.38, which has no `--write-tree`, and for unrelated histories.
@@ -53,6 +60,11 @@ module GitStack
           rows = Rows.unpack(Git.out_or_empty("merge-tree --write-tree #{Git.sh(ours)} #{Git.sh(theirs)}"))
           rows.first || ""
         end
+
+        private
+
+        # `rev` and the commits before it, newest first, by the first parent of each.
+        def first_parents(rev) = Rows.unpack(Git.out("rev-list --first-parent #{Git.sh(rev)}"))
       end
     end
   end

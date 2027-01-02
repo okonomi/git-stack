@@ -321,3 +321,30 @@ no trunk registered, and none to detect; run 'git stack init <branch>' or 'git s
 $ git stack tree
 error: cannot determine trunk branch; run 'git stack init <branch>'
 [exit 1]
+
+### after develop was merged into main, its stacks still go onto develop
+$ git stack sync
+syncing stack rooted at feat-b
+'feat-b': parent 'feat-a' no longer exists; reparenting onto trunk 'develop'
+restacking feat-b onto develop
+done.
+[exit 0]
+$ git stack track
+tracking 'by-hand' on top of 'develop'
+[exit 0]
+
+### also when the deleted parent was squashed
+$ git stack sync
+syncing stack rooted at feat-b
+'feat-b': parent 'feat-a' no longer exists; reparenting onto trunk 'develop'
+restacking feat-b onto develop
+done.
+[exit 0]
+
+### main merged back into develop leaves the stacks of main there
+$ git stack sync
+syncing stack rooted at fix-b
+'fix-b': parent 'fix-a' no longer exists; reparenting onto trunk 'main'
+restacking fix-b onto main
+done.
+[exit 0]

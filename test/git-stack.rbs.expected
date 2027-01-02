@@ -96,7 +96,9 @@ class GitStack::Git::Commits
   def self.trailers: (String) -> Array[String]
   def self.ancestor?: (String, String) -> bool
   def self.merge_base: (String, String) -> String
+  def self.steps_to_line: (String, String) -> Integer
   def self.merged_tree: (String, String) -> String
+  private def self.first_parents: (String) -> Array[String]
 end
 
 class GitStack::Git::Branches
@@ -349,6 +351,7 @@ class GitStack::Stack::Trunks
   def initialize: (Array[String]) -> void
   def member?: (String?) -> bool
   def containing: (String?) -> String?
+  private def closer?: (String?, String, String?) -> bool
   def self.load: () -> GitStack::Stack::Trunks
   def self.configured: () -> Array[String]
   def self.register: (Array[String]?) -> nil
