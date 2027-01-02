@@ -17,20 +17,6 @@ module GitStack
         # For `Commands::Sync`, which fetches between `upstreams` and this.
         def from_upstreams(upstreams) = new(fetched_refs(upstreams))
 
-        # A value git cannot read as a boolean dies rather than reading as false, which
-        # would silently restack onto the stale local trunk.
-        #
-        # Unset, it follows `stack.defaultSync`: against a stale local trunk, GitHub's
-        # own merges would count as the stack's commits.
-        def upstream_enabled?
-          raw = Settings.value_of("stack.trunkUpstream")
-          return Settings.value_of("stack.defaultSync") == "github" if raw.empty?
-
-          value = Settings.boolean_of("stack.trunkUpstream")
-          Output.die("stack.trunkUpstream must be true or false, not '#{raw}'") if value.empty?
-          value == "true"
-        end
-
         # The upstreams in use: none while `stack.trunkUpstream` is off.
         def upstreams(trunks) = Git::Upstreams.load(upstream_enabled? ? trunks : [])
 
@@ -50,6 +36,20 @@ module GitStack
         end
 
         private
+
+        # A value git cannot read as a boolean dies rather than reading as false, which
+        # would silently restack onto the stale local trunk.
+        #
+        # Unset, it follows `stack.defaultSync`: against a stale local trunk, GitHub's
+        # own merges would count as the stack's commits.
+        def upstream_enabled?
+          raw = Settings.value_of("stack.trunkUpstream")
+          return Settings.value_of("stack.defaultSync") == "github" if raw.empty?
+
+          value = Settings.boolean_of("stack.trunkUpstream")
+          Output.die("stack.trunkUpstream must be true or false, not '#{raw}'") if value.empty?
+          value == "true"
+        end
 
         # trunk -> upstream ref. A trunk whose upstream was never fetched, or is gone,
         # keeps its local ref. Apart from `from_upstreams` because a `{}` filled and passed

@@ -8,21 +8,6 @@ module GitStack
     REPO = "repos/{owner}/{repo}"
 
     class << self
-      # `gh api <args>`'s trimmed stdout. Dies with gh's own reason when it fails.
-      def api(args)
-        Output.debug("#{command} api #{args}")
-        # stderr kept apart: gh prints hints there on success too, and the answer goes
-        # into the next command line.
-        out = `err=$(mktemp) || exit 1; #{Git.sh(command)} api #{args} 2>"$err"; rc=$?; [ $rc = 0 ] || cat "$err"; rm -f "$err"; exit $rc`
-        return out.strip if $? == 0
-
-        lines = Rows.unpack(out)
-        reasons = lines.select { it.start_with?("gh: ") }
-        reasons = lines if reasons.empty?
-        Output.die("gh api failed: #{reasons.empty? ? args : reasons.last.strip}")
-        ""
-      end
-
       def owner = api("#{REPO} --jq .owner.login")
 
       # The open pull request whose head is `branch`.
@@ -136,6 +121,21 @@ module GitStack
       end
 
       private
+
+      # `gh api <args>`'s trimmed stdout. Dies with gh's own reason when it fails.
+      def api(args)
+        Output.debug("#{command} api #{args}")
+        # stderr kept apart: gh prints hints there on success too, and the answer goes
+        # into the next command line.
+        out = `err=$(mktemp) || exit 1; #{Git.sh(command)} api #{args} 2>"$err"; rc=$?; [ $rc = 0 ] || cat "$err"; rm -f "$err"; exit $rc`
+        return out.strip if $? == 0
+
+        lines = Rows.unpack(out)
+        reasons = lines.select { it.start_with?("gh: ") }
+        reasons = lines if reasons.empty?
+        Output.die("gh api failed: #{reasons.empty? ? args : reasons.last.strip}")
+        ""
+      end
 
       def retarget!(number, branch, parent)
         api("-X PATCH #{REPO}/pulls/#{number} -f #{Git.sh("base=#{parent}")} --jq .number")
