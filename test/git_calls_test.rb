@@ -4,14 +4,14 @@
 # takes, but nothing it prints would show that it makes more of them.
 
 require_relative "support/helper"
+require_relative "support/fake_git"
 
 $log = "#{$tmp}/calls"
-$bin = "#{$tmp}/bin"
-git = `which git`.strip
-system("mkdir '#{$bin}' && printf '#!/bin/sh\\necho x >> \"%s\"\\nexec \"%s\" \"$@\"\\n' '#{$log}' '#{git}' > '#{$bin}/git' && chmod +x '#{$bin}/git'")
+fake_git("echo x >> '#{$log}'")
 
 def calls(args)
-  setup("rm -f '#{$log}'; PATH='#{$bin}':\"$PATH\" #{$gs} #{args}")
+  setup("rm -f '#{$log}'")
+  with_fake_git { gsq(args) }
   `cat '#{$log}' 2>/dev/null | wc -l`.to_i
 end
 
@@ -53,7 +53,8 @@ stack_of_three("c")
 setup("git checkout -q c0")
 commit("more.txt", "more")
 ["tree", "restack", "submit", "create d", "track c1", "down", "drop d --delete", "sync --prune"].each do |args|
-  setup("rm -f '#{$log}'; GIT_STACK_DEBUG= PATH='#{$bin}':\"$PATH\" #{$gs} #{args} 2>'#{$tmp}/err' | tee '#{$tmp}/out'")
+  setup("rm -f '#{$log}'")
+  with_fake_git { setup("GIT_STACK_DEBUG= #{$gs} #{args} 2>'#{$tmp}/err' | tee '#{$tmp}/out'") }
   seen = `cat '#{$log}' 2>/dev/null | wc -l`.to_i
   printed = `grep -c '^debug: git ' '#{$tmp}/err'`.to_i
   stray = `grep -c 'debug:' '#{$tmp}/out'`.to_i

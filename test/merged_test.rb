@@ -4,6 +4,7 @@
 # instead of replaying them, and `drop` keeps their children's bases.
 
 require_relative "support/helper"
+require_relative "support/fake_git"
 
 # main -> feat-a -> feat-b -> feat-c, each rewriting f.txt so that replaying a
 # merged one conflicts.
@@ -418,16 +419,11 @@ show("feat-a's parent", "git config --get branch.feat-a.stackParent || echo none
 # A git before 2.41 cannot answer for all the branches at once. Each is then asked about
 # alone, in code that no other test reaches.
 section "an older git finds the same branches merged"
-git = `which git`.strip
-setup("mkdir '#{$tmp}/old'")
-setup("(printf '#!/bin/sh\\ncase \"$*\" in *ahead-behind*|*--stdin*) exit 129;; esac\\nexec \"%s\" \"$@\"\\n' '#{git}' > '#{$tmp}/old/git' && chmod +x '#{$tmp}/old/git')")
-path = ENV.fetch("PATH", "")
+fake_git('case "$*" in *ahead-behind*|*--stdin*) exit 129;; esac')
 %w[squash rebase merge].each do |how|
   stack
   land(how, "feat-b")
   setup("git checkout -q feat-c")
-  ENV["PATH"] = "#{$tmp}/old:#{path}"
-  run("sync")
-  ENV["PATH"] = path
+  with_fake_git { run("sync") }
   parents
 end

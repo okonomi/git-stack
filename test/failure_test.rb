@@ -4,6 +4,7 @@
 # conflict, and does not start what it cannot finish.
 
 require_relative "support/helper"
+require_relative "support/fake_git"
 
 # main -> feat-a -> feat-b, with main one commit ahead and feat-b checked out.
 def stack_behind_main
@@ -127,15 +128,13 @@ run("restack")
 # and then for none at all.
 section "a git that is too old or missing is named as the problem"
 new_repo
-path = ENV.fetch("PATH", "")
-setup("mkdir '#{$tmp}/bin'")
-ENV["PATH"] = "#{$tmp}/bin:#{path}"
-system("printf '#!/bin/sh\\ncase $1 in --version) echo git version 2.25.1;; *) echo --path-format=absolute; echo .git;; esac\\n' > '#{$tmp}/bin/git' && chmod +x '#{$tmp}/bin/git'")
-run("tree")
-run("version | head -1")
-system("printf '#!/bin/sh\\nexit 127\\n' > '#{$tmp}/bin/git'")
-run("tree")
-ENV["PATH"] = path
+fake_git("case $1 in --version) echo git version 2.25.1;; *) echo --path-format=absolute; echo .git;; esac; exit")
+with_fake_git do
+  run("tree")
+  run("version | head -1")
+end
+fake_git("exit 127")
+with_fake_git { run("tree") }
 
 section "outside a repository, that is what is said"
 $repo = new_dir
