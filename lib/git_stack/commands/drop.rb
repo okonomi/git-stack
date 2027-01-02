@@ -38,7 +38,9 @@ module GitStack
         # Merged, its commits are the trunk's now; unmerged, they pass to the children.
         merged = !moved.empty? && Stack::MergedBranches.new(workspace).landed([@branch]).key?(@branch)
 
-        splice_out!(moved, parent, merged)
+        # Under a deleted parent the base is that one's tip, and its commits would go.
+        start = topology.parent_missing?(@branch) ? "" : Stack::Branch.new(@branch).base
+        splice_out!(moved, parent, start, merged)
         # Reloaded: the splice made the topology stale.
         skipped = restack(moved, workspace.reload(@original))
         delete_ref!(parent) if @delete
@@ -61,12 +63,13 @@ module GitStack
         topology.reconnect_target(@branch, trunk)
       end
 
-      def splice_out!(moved, parent, merged)
+      # `start` is where the commits of an unmerged branch begin.
+      def splice_out!(moved, parent, start, merged)
         moved.each do |child|
           if merged
             Stack::Branch.new(child).reparent_past!(@branch, parent)
           else
-            Stack::Branch.new(child).reparent!(parent)
+            Stack::Branch.new(child).take_over!(start, parent)
           end
         end
 

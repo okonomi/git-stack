@@ -68,6 +68,22 @@ module GitStack
         nil
       end
 
+      # Set a new parent because the old one leaves the stack unmerged, and its commits
+      # become this branch's. They begin at `start`, the base recorded for the old one, or
+      # "" when there is none to go by. The merge-base with `parent` may lie lower, when
+      # `parent` was amended since, and would bring its old commits along.
+      def take_over!(start, parent)
+        if start.empty? || !Git::Commits.ancestor?(start, Git::Branches.ref(@name))
+          reparent!(parent)
+          return
+        end
+        # In this order for the reason `reparent!` gives.
+        clear_base
+        set_parent(parent)
+        set_base(start)
+        nil
+      end
+
       # Set a new parent because the old one, `merged`, has landed. The base stays: moved
       # to the merge-base, it would replay the landed commits.
       def reparent_past!(merged, parent)

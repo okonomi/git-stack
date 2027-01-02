@@ -393,6 +393,7 @@ class GitStack::Stack::Branch
   def base_now: () -> String
   def set_base: (String) -> nil
   def reparent!: (String?) -> nil
+  def take_over!: (String, String?) -> nil
   def reparent_past!: (String, String?) -> nil
   def anchor: () -> String
   def set_anchor: (String) -> nil
@@ -758,7 +759,7 @@ class GitStack::Commands::Drop < GitStack::Commands::Command
   def accepts?: (String) -> bool
   def run: () -> nil
   private def new_parent: (GitStack::Stack::Topology, Array[String]) -> String?
-  private def splice_out!: (Array[String], String?, bool) -> nil
+  private def splice_out!: (Array[String], String?, String, bool) -> nil
   private def restack: (Array[String], GitStack::Stack::Workspace) -> Array[String]
   private def delete_ref!: (String?) -> nil
   private def return_to_original: () -> nil

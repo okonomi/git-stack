@@ -127,6 +127,18 @@ run("drop feat-a")
 show("feat-b above main", "git log --format=%s main..feat-b | tr '\\n' ' '")
 show("HEAD", "git branch --show-current")
 
+# Without a restack in between, feat-c still has feat-a's old commit.
+section "drop after the branch below was amended does not replay its old commits"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+gsq("create feat-c"); commit("c.txt", "c1")
+setup("git checkout -q feat-a && echo a2 > a.txt && git commit -qa --amend -m a2")
+setup("git checkout -q feat-c")
+run("drop feat-b")
+show("feat-c commits", "git log --reverse --format=%s feat-a..feat-c | tr '\\n' ' '")
+show("a.txt", "cat a.txt")
+
 section "drop with no argument needs a branch checked out"
 new_repo
 gsq("create feat-a"); commit("a.txt", "a1")
