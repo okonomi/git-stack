@@ -2,15 +2,15 @@
 
 module GitStack
   class Git
-    # A rebase of `branch`, run in the worktree `wt` that holds it, or here when that
-    # is "".
+    # A rebase of `branch`, run in the other worktree that holds it, or here when none
+    # does.
     class Rebase
-      def initialize(branch, wt)
+      def initialize(branch, worktree)
         @branch = branch
-        @at = Worktrees.at(wt)
+        @at = worktree.git_options
         # Bare, as git checks it out (see `Branches.ref`). In another worktree it is
         # already checked out, and naming it is what git refuses.
-        @target = wt.empty? ? " #{Git.sh(branch)}" : ""
+        @target = worktree.found? ? "" : " #{Git.sh(branch)}"
       end
 
       # Replay the commits above `base`, or those git finds missing when that is "", onto

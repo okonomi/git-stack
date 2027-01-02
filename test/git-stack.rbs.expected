@@ -141,23 +141,32 @@ class GitStack::Git::Push
   def self.run: (String, String?, String, set_upstream: bool) -> GitStack::Git::Push
 end
 
+class GitStack::Git::Worktree
+  @path: String
+  attr_reader path: String
+  def initialize: (String) -> void
+  def found?: () -> bool
+  def suffix: () -> String
+  def git_options: () -> String
+  def fast_forward: (String) -> String
+  def reset: (String) -> String
+  def uncommitted?: () -> bool
+  def rebasing?: () -> bool
+  def rebased_branch: () -> String
+  def busy_reason: () -> String
+  private def state_file?: (String) -> bool
+  private def read: (String) -> String
+  private def git_path: (String) -> String
+  def self.here: () -> GitStack::Git::Worktree
+end
+
 class GitStack::Git::Worktrees
   @held: Hash[String, String]
   def initialize: (Hash[String, String]) -> void
-  def holder_of: (String) -> String
+  def holder_of: (String) -> GitStack::Git::Worktree
   def self.load: (String) -> GitStack::Git::Worktrees
-  def self.suffix: (String) -> String
-  def self.at: (String) -> String
-  def self.path_exists?: (String, String) -> bool
-  def self.fast_forward: (String, String) -> String
-  def self.reset: (String, String) -> String
-  def self.here: () -> String
-  def self.uncommitted?: () -> bool
-  def self.busy_reason: (String) -> String
   private def self.other_checkouts: (String) -> Hash[String, String]
   private def self.line_branch: (String, String) -> String
-  private def self.file: (String, String) -> String
-  private def self.git_path: (String, String) -> String
 end
 
 class GitStack::Git::Distance
@@ -185,7 +194,7 @@ class GitStack::Git::Rebase
   @branch: String
   @at: String
   @target: String
-  def initialize: (String, String) -> void
+  def initialize: (String, GitStack::Git::Worktree) -> void
   def replay: (String, String, maintain: bool) -> String
   def conflicted?: () -> bool
   def abort!: () -> nil
@@ -482,7 +491,7 @@ class GitStack::Stack::Workspace
   attr_reader home: String
   def initialize: (GitStack::Stack::Topology, GitStack::Git::Worktrees, GitStack::Stack::TrunkRefs, String) -> void
   def reload: (String) -> GitStack::Stack::Workspace
-  def path_of: (String) -> String
+  def worktree_of: (String) -> GitStack::Git::Worktree
   def self.load: (GitStack::Stack::Topology, String) -> GitStack::Stack::Workspace
 end
 
@@ -516,9 +525,9 @@ class GitStack::Stack::Restacker
   private def behind?: (String, String) -> bool
   private def heal!: (String) -> String?
   private def catch_up!: (String, String) -> String
-  private def replay_onto!: (String, String, String, String, GitStack::Git::RebaseCheck) -> nil
+  private def replay_onto!: (String, String, GitStack::Git::Worktree, String, GitStack::Git::RebaseCheck) -> nil
   private def resolve_stack_base: (String, String, String, GitStack::Git::RebaseCheck) -> String
-  private def fast_forward!: (String, String, String) -> nil
+  private def fast_forward!: (String, String, GitStack::Git::Worktree) -> nil
   def self.report_skipped!: (Array[String], String) -> nil
 end
 

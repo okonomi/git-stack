@@ -29,11 +29,11 @@ module GitStack
         Workspace.new(Repository.load_topology(@topology.trunks), @worktrees, @trunk_refs, home)
       end
 
-      # The worktree `branch` is checked out in, this one included, or "". HEAD is
+      # The worktree `branch` is checked out in, this one included. HEAD is
       # asked, not `@home`: a replay leaves HEAD on the last branch it rebased, and a
       # `reset` meant for `@home` would then move that one.
-      def path_of(branch)
-        branch == Git::Head.branch_or_empty ? Git::Worktrees.here : @worktrees.holder_of(branch)
+      def worktree_of(branch)
+        branch == Git::Head.branch_or_empty ? Git::Worktree.here : @worktrees.holder_of(branch)
       end
     end
   end

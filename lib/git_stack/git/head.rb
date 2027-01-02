@@ -50,7 +50,7 @@ module GitStack
 
           # A rebase detaches HEAD, so a re-run before the conflict is dealt with lands
           # here.
-          if Worktrees.path_exists?(".", "rebase-merge") || Worktrees.path_exists?(".", "rebase-apply")
+          if Worktree.new("").rebasing?
             Output.die("a rebase is in progress; finish it with 'git rebase --continue' or drop it with 'git rebase --abort' first")
           end
           Output.die("you are in 'detached HEAD' state; check out a branch first")
