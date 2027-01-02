@@ -109,3 +109,83 @@ section "a renamed anchor: every branch ends up on the new name"
   stopped = stop_then_rerun(nth, "tree")
   puts "#{stopped}: #{gval("git config --get-regexp 'stack\\.?anchor$' | tr '\\n' ' '")}"
 end
+
+def names(key) = gval("git config --get-all #{key} | tr '\\n' ' '")
+
+# What is listed after the stop, as the rerun would put back what was lost for a moment.
+def lists_after_stop(key, args, writes)
+  writes.times do |i|
+    yield
+    stop_at(i + 1, args)
+    outcome = $? == 0 ? "ran through" : "stopped"
+    listed = names(key)
+    gsq(args)
+    puts "#{outcome} at write #{i + 1}: #{listed}-> #{names(key)}"
+  end
+end
+
+def three_trunks
+  new_repo
+  setup("git branch t1 && git branch t2 && git branch t3 && git branch t4")
+  gsq("init t1 t2 t3")
+end
+
+section "plant: the trunks there were stay listed"
+lists_after_stop("stack.trunk", "plant t4", 2) { three_trunks }
+
+section "fell: so do those that are not felled"
+lists_after_stop("stack.trunk", "fell t1 t2", 3) { three_trunks }
+
+section "init: there is always a trunk"
+lists_after_stop("stack.trunk", "init t3 t4", 3) { three_trunks }
+
+section "a deleted trunk takes no other with it"
+lists_after_stop("stack.trunk", "tree", 2) do
+  three_trunks
+  setup("git branch -D t2")
+end
+
+section "anchor: the anchors there were stay listed"
+lists_after_stop("stack.anchor", "anchor t3", 2) do
+  new_repo
+  setup("git branch t1 && git branch t2 && git branch t3")
+  gsq("anchor t1 t2")
+end
+
+def anchored_stack
+  new_repo
+  setup("git branch wt-x && git branch wt-y")
+  gsq("anchor wt-x wt-y")
+  setup("git checkout -q wt-x")
+  gsq("create feat-a"); commit("a.txt", "a1")
+  gsq("create feat-b"); commit("b.txt", "b1")
+  setup("git checkout -q main")
+end
+
+def anchor_records = gval("git config --get-regexp 'stack\\.?anchor$' | tr '\\n' ' '")
+
+section "unanchor: no branch is left on an anchor that is none"
+(1..4).each do |nth|
+  anchored_stack
+  puts "#{stop_then_rerun(nth, "unanchor wt-x")}: #{anchor_records}"
+end
+
+section "a deleted anchor: nor here"
+(1..4).each do |nth|
+  anchored_stack
+  setup("git branch -D wt-x")
+  puts "#{stop_then_rerun(nth, "tree")}: #{anchor_records}"
+end
+
+# wt-x is the parent of two stacks until it is made an anchor.
+section "anchor: a branch with stacks on it takes them all along"
+(1..11).each do |nth|
+  new_repo
+  gsq("create wt-x")
+  gsq("create feat-a"); commit("a.txt", "a1")
+  setup("git checkout -q wt-x")
+  gsq("create feat-c"); commit("c.txt", "c1")
+  setup("git checkout -q main")
+  puts "#{stop_then_rerun(nth, "anchor wt-x")}: #{anchor_records} " \
+       "parents #{gval("git config --get branch.feat-a.stackParent")} #{gval("git config --get branch.feat-c.stackParent")}"
+end

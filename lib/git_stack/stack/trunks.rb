@@ -15,12 +15,12 @@ module GitStack
           configured = Trunks.configured
           list = live(configured)
           unless list.empty?
-            save(list) if list.length != configured.length
+            unregister(configured.reject { list.include?(it) })
             return new(list)
           end
 
           trunk = detect
-          save([trunk])
+          replace([trunk])
           # A re-detect replaced a configured trunk, so say which one took over.
           Output.info "trunk set to #{trunk}" unless configured.empty?
           new([trunk])
@@ -28,11 +28,22 @@ module GitStack
 
         def configured = Settings.values_of("stack.trunk")
 
-        def save(trunks)
-          Settings.unset_all("stack.trunk")
-          trunks.each do |trunk|
-            Settings.add_value("stack.trunk", trunk)
-          end
+        def register(names)
+          names.each { Settings.add_value("stack.trunk", it) }
+          nil
+        end
+
+        def unregister(names)
+          names.each { Settings.unset_value("stack.trunk", it) }
+          nil
+        end
+
+        # Make `names` all the trunks there are. The first goes in place of the old ones,
+        # as without any the next command would detect one.
+        def replace(names)
+          Settings.replace_all("stack.trunk", names.first || "")
+          register(names.drop(1))
+          nil
         end
 
         # The remote's default branch, then main/master, or "". Only a local branch

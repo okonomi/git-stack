@@ -31,7 +31,7 @@ module GitStack
 
         # Order kept, so felling the primary promotes the next name.
         left = live.reject { @names.include?(it) }
-        Stack::Trunks.save(left)
+        Stack::Trunks.unregister(trunks.reject { left.include?(it) })
         if left.empty?
           # Detection reads refs only, never `stack.trunk`, so `detected` is still right
           # when it was asked.

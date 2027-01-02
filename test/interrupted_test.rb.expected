@@ -26,3 +26,50 @@ stopped at write 1: stack.anchor wt-z branch.feat-a.stackanchor wt-z branch.feat
 stopped at write 2: stack.anchor wt-z branch.feat-a.stackanchor wt-z branch.feat-b.stackanchor wt-z
 stopped at write 3: stack.anchor wt-z branch.feat-a.stackanchor wt-z branch.feat-b.stackanchor wt-z
 ran through at write 4: stack.anchor wt-z branch.feat-a.stackanchor wt-z branch.feat-b.stackanchor wt-z
+
+### plant: the trunks there were stay listed
+stopped at write 1: t1 t2 t3-> t1 t2 t3 t4
+ran through at write 2: t1 t2 t3 t4-> t1 t2 t3 t4
+
+### fell: so do those that are not felled
+stopped at write 1: t1 t2 t3-> t3
+stopped at write 2: t2 t3-> t2 t3
+ran through at write 3: t3-> t3
+
+### init: there is always a trunk
+stopped at write 1: t1 t2 t3-> t3 t4
+stopped at write 2: t3-> t3 t4
+ran through at write 3: t3 t4-> t3 t4
+
+### a deleted trunk takes no other with it
+stopped at write 1: t1 t2 t3-> t1 t3
+ran through at write 2: t1 t3-> t1 t3
+
+### anchor: the anchors there were stay listed
+stopped at write 1: t1 t2-> t1 t2 t3
+ran through at write 2: t1 t2 t3-> t1 t2 t3
+
+### unanchor: no branch is left on an anchor that is none
+stopped at write 1: stack.anchor wt-y
+stopped at write 2: stack.anchor wt-y
+stopped at write 3: stack.anchor wt-y
+ran through at write 4: stack.anchor wt-y
+
+### a deleted anchor: nor here
+stopped at write 1: stack.anchor wt-y
+stopped at write 2: stack.anchor wt-y
+stopped at write 3: stack.anchor wt-y
+ran through at write 4: stack.anchor wt-y
+
+### anchor: a branch with stacks on it takes them all along
+stopped at write 1: stack.anchor wt-x branch.feat-a.stackanchor wt-x branch.feat-c.stackanchor wt-x parents main main
+stopped at write 2: stack.anchor wt-x branch.feat-a.stackanchor wt-x branch.feat-c.stackanchor wt-x parents main main
+stopped at write 3: stack.anchor wt-x branch.feat-a.stackanchor wt-x branch.feat-c.stackanchor wt-x parents main main
+stopped at write 4: stack.anchor wt-x branch.feat-a.stackanchor wt-x branch.feat-c.stackanchor wt-x parents main main
+stopped at write 5: stack.anchor wt-x branch.feat-a.stackanchor wt-x branch.feat-c.stackanchor wt-x parents main main
+stopped at write 6: stack.anchor wt-x branch.feat-a.stackanchor wt-x branch.feat-c.stackanchor wt-x parents main main
+stopped at write 7: stack.anchor wt-x branch.feat-a.stackanchor wt-x branch.feat-c.stackanchor wt-x parents main main
+stopped at write 8: stack.anchor wt-x branch.feat-a.stackanchor wt-x branch.feat-c.stackanchor wt-x parents main main
+stopped at write 9: stack.anchor wt-x branch.feat-a.stackanchor wt-x branch.feat-c.stackanchor wt-x parents main main
+stopped at write 10: stack.anchor wt-x branch.feat-a.stackanchor wt-x branch.feat-c.stackanchor wt-x parents main main
+ran through at write 11: stack.anchor wt-x branch.feat-a.stackanchor wt-x branch.feat-c.stackanchor wt-x parents main main
