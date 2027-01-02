@@ -536,7 +536,7 @@ class GitStack::Stack::Restacker
   private def replay_onto!: (String, String, GitStack::Git::Worktree, String, GitStack::Git::RebaseCheck) -> nil
   private def resolve_stack_base: (String, String, String, GitStack::Git::RebaseCheck) -> String
   private def fast_forward!: (String, String, GitStack::Git::Worktree) -> nil
-  def self.report_skipped!: (Array[String], String) -> nil
+  def self.refuse_skipped!: (Array[String], String) -> nil
 end
 
 class GitStack::Stack::Scope

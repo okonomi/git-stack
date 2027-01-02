@@ -31,7 +31,7 @@ module GitStack
 
       private
 
-      # Dies if `trunk`, which the user did not name, would replace a parent that is
+      # Raises if `trunk`, which the user did not name, would replace a parent that is
       # still there: the commits of the branches between would pass to this one.
       def refuse_move!(branch, trunk, topology)
         parent = topology.parent_of(branch)

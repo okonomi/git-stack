@@ -26,7 +26,7 @@ module GitStack
 
       private
 
-      # The branches from the stack's root up to `branch`. Dies unless `branch` is in a
+      # The branches from the stack's root up to `branch`. Raises unless `branch` is in a
       # github stack.
       def github_path_to(branch)
         topology = Stack::Topology.load(Stack::Trunks.load)

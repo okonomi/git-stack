@@ -167,7 +167,7 @@ module GitStack
         nil
       end
 
-      # Dies if stacking a new branch on `parent` would fork a github stack, which
+      # Raises if stacking a new branch on `parent` would fork a github stack, which
       # GitHub keeps linear. `moving`, the branch being placed, may already sit on
       # `parent`.
       def refuse_github_fork!(parent, moving)
@@ -180,7 +180,7 @@ module GitStack
         raise Error, "'#{parent}' is in a github stack and already has '#{others.first}' on it; a github stack must stay linear"
       end
 
-      # Dies unless the stack at `root` rests on a trunk. GitHub has no other branch to
+      # Raises unless the stack at `root` rests on a trunk. GitHub has no other branch to
       # open the bottom pull request onto, and says so only after the push.
       def refuse_github_base!(root)
         parent = parent_of(root)

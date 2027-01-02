@@ -30,7 +30,7 @@ module GitStack
 
       private
 
-      # Dies unless every name can become an anchor, before any of them does. Returns
+      # Raises unless every name can become an anchor, before any of them does. Returns
       # the trunks it read.
       def check_names!(anchors)
         refs = Git::Branches.all
@@ -57,7 +57,7 @@ module GitStack
         topology.trunks.containing(name)
       end
 
-      # Dies unless `name` only marks where stacks start. Commits of its own would leave
+      # Raises unless `name` only marks where stacks start. Commits of its own would leave
       # the graph with it, while its children, moved to the trunk, still carried them.
       def refuse_adoption!(name, parent, trunks)
         return if parent.empty?

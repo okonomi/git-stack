@@ -7,7 +7,7 @@ module GitStack
     # auto-detects.
     #
     # Reads `Stack::Trunks.configured`, so a dead name can be felled too: when it is the
-    # only one and nothing is detectable, `Stack::Trunks.load` dies before it can prune
+    # only one and nothing is detectable, `Stack::Trunks.load` raises before it can prune
     # it.
     class Fell < Command
       def initialize(args)

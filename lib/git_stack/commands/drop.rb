@@ -44,7 +44,7 @@ module GitStack
         delete_ref!(parent) if @delete
         return_to_original
         # Last, so the splice, the delete and the return to `@original` still happen.
-        Stack::Restacker.report_skipped!(skipped, "restack")
+        Stack::Restacker.refuse_skipped!(skipped, "restack")
         nil
       end
 

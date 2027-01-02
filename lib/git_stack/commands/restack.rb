@@ -23,7 +23,7 @@ module GitStack
         end
 
         Git::Head.return_to!(original, "restack")
-        Stack::Restacker.report_skipped!(skipped, "restack")
+        Stack::Restacker.refuse_skipped!(skipped, "restack")
         info green("done.")
         nil
       end
