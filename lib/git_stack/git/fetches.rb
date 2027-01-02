@@ -14,7 +14,7 @@ module GitStack
       # A failed fetch only warns: offline, the last fetched upstream is still a better
       # base than giving up.
       def fetch_all(remotes)
-        remotes.each { |remote| fetch_from(remote, "; using what was fetched last") }
+        remotes.each { fetch_from(it, "; using what was fetched last") }
         nil
       end
 

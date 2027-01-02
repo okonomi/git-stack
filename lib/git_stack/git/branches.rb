@@ -22,7 +22,7 @@ module GitStack
           return name if exist?(name)
 
           folded = name.downcase
-          names.find { |branch| branch.downcase == folded } || ""
+          names.find { it.downcase == folded } || ""
         end
 
         # True when git would refuse to create `name`: on a case-insensitive filesystem
@@ -67,15 +67,15 @@ module GitStack
           return tips if refs.empty?
 
           rows = Git.out("for-each-ref --format='%(refname)%09%(objectname)' #{refs.map { Git.sh(it) }.join(" ")}")
-          Rows.unpack(rows).each { |row| tips[Rows.head(row)] = Rows.tail(row) }
+          Rows.unpack(rows).each { tips[Rows.head(it)] = Rows.tail(it) }
           tips
         end
 
         # The branches whose upstream was deleted.
         def upstream_gone
           rows = Rows.unpack(Git.out("for-each-ref --format='%(refname)%09%(upstream:track)' refs/heads/"))
-          gone = rows.select { |row| Rows.field(row, 1) == "[gone]" }
-          gone.map { |row| Rows.field(row, 0).delete_prefix("refs/heads/") }
+          gone = rows.select { Rows.field(it, 1) == "[gone]" }
+          gone.map { Rows.field(it, 0).delete_prefix("refs/heads/") }
         end
 
         # A full ref as the user would type it: `main`, `origin/main`.

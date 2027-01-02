@@ -173,7 +173,7 @@ module GitStack
       def refuse_github_fork!(parent, moving)
         return unless tracked?(parent)
 
-        others = children_of(parent).reject { |child| child == moving }
+        others = children_of(parent).reject { it == moving }
         return if others.empty?
         return unless Branch.new(parent).github?
 
