@@ -48,6 +48,7 @@ end
 
 class GitStack::Git::Config
   def self.read_now: (String) -> String
+  def self.read_boolean_now: (String) -> String
   def self.set: (String, String?) -> nil
   def self.add_value: (String, String) -> nil
   def self.unset: (String) -> nil
@@ -65,7 +66,7 @@ class GitStack::Git::ConfigSnapshot
   def read_value: (String) -> String
   def local?: (String, String?) -> bool
   def read_values: (String) -> Array[String]
-  def read_boolean: (String) -> String
+  def listed?: (String) -> bool
   def read_by_branch: (String) -> Hash[String, String]
   private def stored_key: (String) -> String
   def self.load: (String) -> GitStack::Git::ConfigSnapshot
@@ -302,8 +303,8 @@ class GitStack::Stack::Settings
   self.@snapshot: GitStack::Git::ConfigSnapshot
   def self.value_of: (String) -> String
   def self.values_of: (String) -> Array[String]
-  def self.boolean_of: (String) -> String
   def self.by_branch: (String) -> Hash[String, String]
+  def self.boolean_of: (String) -> String
   def self.value_now: (String) -> String
   def self.recorded?: (String, String) -> bool
   def self.set: (String, String?) -> nil

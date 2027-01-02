@@ -16,8 +16,16 @@ module GitStack
       class << self
         def value_of(key) = snapshot.read_value(key)
         def values_of(key) = snapshot.read_values(key)
-        def boolean_of(key) = snapshot.read_boolean(key)
         def by_branch(variable) = snapshot.read_by_branch(variable)
+
+        # "true", "false", or "" when `key` is unset or no boolean. Only git knows every
+        # spelling, such as `on` or a key without a value, so it is asked about those.
+        def boolean_of(key)
+          return "" unless snapshot.listed?(key)
+
+          value = value_of(key)
+          %w[true false].include?(value) ? value : Git::Config.read_boolean_now(key)
+        end
 
         # Past what is remembered, for a key another worktree may just have written.
         def value_now(key) = Git::Config.read_now(key)
