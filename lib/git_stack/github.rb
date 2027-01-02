@@ -25,12 +25,13 @@ module GitStack
 
       def owner = api("#{REPO} --jq .owner.login")
 
-      # The open pull request whose head is `branch`, as "<number>\t<base>", or "".
+      # The open pull request whose head is `branch`.
       def open_pr(owner, branch)
         out = api("-X GET #{REPO}/pulls -f #{Git.sh("head=#{owner}:#{branch}")} -f state=open " \
                   "--jq #{Git.sh(".[] | \"\\(.number)\\t\\(.base.ref)\"")}")
-        lines = Rows.unpack(out)
-        lines.first || ""
+        rows = Rows.unpack(out)
+        row = rows.first || ""
+        PullRequest.new(Rows.field(row, 0), Rows.field(row, 1))
       end
 
       # The number of `branch`'s open pull request, opened or retargeted onto `parent`
@@ -38,7 +39,7 @@ module GitStack
       # `parent_ref` is the ref its commits are counted from.
       def pr!(owner, branch, parent, parent_ref)
         found = open_pr(owner, branch)
-        if found.empty?
+        if found.missing?
           subjects = Git::Commits.subjects(Git::Branches.ref(branch), parent_ref)
           number = api("-X POST #{REPO}/pulls -f #{Git.sh("head=#{branch}")} -f #{Git.sh("base=#{parent}")} " \
                        "-f #{Git.sh("title=#{pr_fill_title(branch, subjects)}")} -f #{Git.sh("body=#{pr_fill_body(branch, subjects)}")} --jq .number")
@@ -46,9 +47,8 @@ module GitStack
           return number
         end
 
-        number = Rows.head(found)
-        retarget!(number, branch, parent) if Rows.tail(found) != parent
-        number
+        retarget!(found.number, branch, parent) if found.base != parent
+        found.number
       end
 
       # Make `numbers`, this stack's pull requests bottom first, one GitHub stack. If
@@ -82,26 +82,33 @@ module GitStack
         nil
       end
 
-      # `branch`'s newest pull request of any state, as "<number>\t<state>\t<merged_at>"
-      # (merged_at "" unless merged), or "".
-      def last_pr(owner, branch)
+      # The number of `branch`'s newest pull request, if that one was merged, or "".
+      def merged_pr(owner, branch)
         out = api("-X GET #{REPO}/pulls -f #{Git.sh("head=#{owner}:#{branch}")} -f state=all " \
                   "--jq #{Git.sh(".[] | \"\\(.number)\\t\\(.state)\\t\\(.merged_at // \"\")\"")}")
-        lines = Rows.unpack(out)
-        lines.first || ""
+        rows = Rows.unpack(out)
+        row = rows.first || ""
+        Rows.field(row, 2).empty? ? "" : Rows.field(row, 0)
       end
 
       # Gather the pull requests a stack already has into one GitHub stack. Only the run
       # from the bottom that has them counts: a GitHub stack cannot skip a layer.
       def register!(topology, members)
         login = owner
-        found = members.map { open_pr(login, it) }
+        # Two arrays of text, as one of `PullRequest` widens to untyped under Spinel.
+        found = []
+        bases = []
+        members.each do |name|
+          pr = open_pr(login, name)
+          found << pr.number
+          bases << pr.base
+        end
         count = found.index(&:empty?)
         count = found.length if count.nil?
-        numbers = found.first(count).map { |row| Rows.head(row) }
+        numbers = found.first(count)
         numbers.each_with_index do |number, i|
           parent = topology.parent_of(members[i])
-          next if Rows.tail(found[i]) == parent
+          next if bases[i] == parent
 
           retarget!(number, members[i], parent)
         end
@@ -109,6 +116,16 @@ module GitStack
         left = members.length - count
         Output.info "#{left} branch(es) have no pull request yet; '#{PROG} submit' opens them" if left > 0
         nil
+      end
+
+      # Ask for the pull request to be merged while its head is still `sha`, and return
+      # GitHub's word for how far that is. Dies when it refuses.
+      def merge!(number, sha)
+        out = api("-X PUT #{REPO}/pulls/#{number}/merge-async -f #{Git.sh("sha=#{sha}")} " \
+                  "--jq #{Git.sh(".status + \"\\t\" + (.details.message // \"\")")}")
+        status = Rows.field(out, 0)
+        Output.die("GitHub refused to merge ##{number}: #{Rows.field(out, 1)}") if status == "failed"
+        status
       end
 
       def require_cli!

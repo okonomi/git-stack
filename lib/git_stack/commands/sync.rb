@@ -23,10 +23,10 @@ module GitStack
         topology = Stack::Repository.load_topology(Stack::Trunks.load)
         scope = Stack::Scope.for_sync(topology, original, @all)
         worktrees = Git::Worktrees.load(original)
-        upstreams = Stack::TrunkRefs.rows(topology.trunks.names)
+        upstreams = Stack::TrunkRefs.upstreams(topology.trunks.names)
         fetches = Git::Fetches.new
-        fetches.fetch_all(Stack::TrunkRefs.remotes(upstreams))
-        @workspace = Stack::Workspace.new(topology, worktrees, Stack::TrunkRefs.from_rows(upstreams), original)
+        fetches.fetch_all(upstreams.remotes)
+        @workspace = Stack::Workspace.new(topology, worktrees, Stack::TrunkRefs.from_upstreams(upstreams), original)
 
         # A github stack is moved to its remote's tips, with a check of its own, and
         # learns from GitHub what has merged. The others are replayed here.

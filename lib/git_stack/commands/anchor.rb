@@ -67,10 +67,8 @@ module GitStack
         # Against the upstream too, whether or not restacks use it: a standby branch is
         # often moved to the remote's trunk while the local one lags behind.
         known = [Git::Branches.ref(parent)]
-        Git::Branches.upstream_rows([parent]).each do |row|
-          up = Rows.field(row, 1)
-          known << up unless Git::Commits.sha_of(up).empty?
-        end
+        up = Git::Upstreams.load([parent]).ref_of(parent)
+        known << up unless up.empty? || Git::Commits.sha_of(up).empty?
         own = Git::Commits.count_beyond(Git::Branches.ref(name), known)
         return if own == 0
 

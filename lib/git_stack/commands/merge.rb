@@ -14,12 +14,11 @@ module GitStack
         refuse_unpushed!(path)
 
         pr = Github.open_pr(Github.owner, branch)
-        die("'#{branch}' has no open pull request; run '#{PROG} submit' first") if pr.empty?
-        number = Rows.head(pr)
-        status = ask_to_merge!(number, branch)
+        die("'#{branch}' has no open pull request; run '#{PROG} submit' first") if pr.missing?
+        status = Github.merge!(pr.number, Stack::Branch.new(branch).pushed)
 
         below = path.length > 1 ? " with the #{path.length - 1} below it" : ""
-        info "asked GitHub to merge ##{number} (#{cyan(branch)})#{below}: #{status}"
+        info "asked GitHub to merge ##{pr.number} (#{cyan(branch)})#{below}: #{status}"
         info "it merges in the background; run '#{PROG} sync' to take in the result"
         nil
       end
@@ -47,14 +46,6 @@ module GitStack
           die("'#{name}' has commits git-stack has not pushed; run '#{PROG} submit' first") unless tip == Stack::Branch.new(name).pushed
         end
         nil
-      end
-
-      def ask_to_merge!(number, branch)
-        out = Github.api("-X PUT #{Github::REPO}/pulls/#{number}/merge-async -f #{Git.sh("sha=#{Stack::Branch.new(branch).pushed}")} " \
-                         "--jq #{Git.sh(".status + \"\\t\" + (.details.message // \"\")")}")
-        status = Rows.field(out, 0)
-        die("GitHub refused to merge ##{number}: #{Rows.field(out, 1)}") if status == "failed"
-        status
       end
     end
   end

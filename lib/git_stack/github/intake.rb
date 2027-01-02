@@ -48,8 +48,8 @@ module GitStack
 
         Stack::Branch.new(branch).set_parent(parent) if parent != @topology.parent_of(branch)
 
-        pr = Github.last_pr(@owner, branch)
-        return leave_stack!(branch, parent, Rows.head(pr)) unless Rows.field(pr, 2).empty?
+        merged = Github.merged_pr(@owner, branch)
+        return leave_stack!(branch, parent, merged) unless merged.empty?
 
         tip = Git::Commits.sha_of("refs/remotes/#{@remote}/#{branch}")
         if tip.empty?

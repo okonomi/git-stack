@@ -68,19 +68,6 @@ module GitStack
           tips
         end
 
-        # "<branch>\t<upstream ref>\t<remote>" for those of `branches` with an upstream.
-        # Not `<branch>@{upstream}`, which a tag named after the branch makes ambiguous
-        # (#96).
-        def upstream_rows(branches)
-          refs = branches.map { " #{Git.sh(ref(it))}" }.join
-          out = Git.out("for-each-ref --format='%(refname)%09%(upstream)%09%(upstream:remotename)'#{refs}")
-          # The pattern also matches a level down (`main` finds `main/x`), hence the
-          # exact-name test.
-          Rows.unpack(out).map { |row| row.delete_prefix("refs/heads/") }.select do |row|
-            branches.include?(Rows.field(row, 0)) && !Rows.field(row, 1).empty?
-          end
-        end
-
         # The branches whose upstream was deleted.
         def upstream_gone
           rows = Rows.unpack(Git.out("for-each-ref --format='%(refname)%09%(upstream:track)' refs/heads/"))
