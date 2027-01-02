@@ -34,7 +34,7 @@ module GitStack
         # filesystem's case folding (#101). The pattern also matches `feat/sub` for
         # `feat`, hence the exact-line test.
         def exist?(name)
-          rows = Git.out("for-each-ref --format='%(refname)' #{Git.sh(ref(name))}")
+          rows = Git.out!("for-each-ref --format='%(refname)' #{Git.sh(ref(name))}")
           Rows.unpack(rows).include?(ref(name))
         end
 
