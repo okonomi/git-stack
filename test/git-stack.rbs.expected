@@ -285,6 +285,8 @@ class GitStack::Github
   def self.merge!: (String, String) -> String
   def self.require_cli!: () -> nil
   private def self.api: (String) -> String
+  private def self.newest_pr: (String, String) -> String
+  private def self.refuse_merged!: (String, String) -> nil
   private def self.retarget!: (String, String?, String) -> nil
   private def self.pr_fill_title: (String, Array[String]) -> String?
   private def self.pr_fill_body: (String, Array[String]) -> String

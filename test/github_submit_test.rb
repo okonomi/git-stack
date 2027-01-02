@@ -48,6 +48,25 @@ gsq("create feat-c"); commit("c.txt", "c1")
 run("submit")
 gh_state
 
+# GitHub keeps the remote branches unless told otherwise, so the pushes go through.
+section "submit opens no second pull request for a merged branch"
+github_stack
+gsq("submit")
+fake("merge 1")
+fake("merge 2")
+run("submit")
+gh_state
+
+section "a merged branch with commits since then gets a new pull request"
+github_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("mode github")
+gsq("submit")
+fake("merge 1")
+commit("a2.txt", "a2")
+run("submit")
+gh_state
+
 section "submit retargets a pull request whose base is not its parent"
 github_stack
 fake("pr feat-b main")
