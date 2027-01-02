@@ -18,8 +18,7 @@ module GitStack
           recorded.map { it.empty? ? fallback : it }
         end
 
-        # Push `branch` to the same name on `remote`. Returns "" on success, else why
-        # not.
+        # Push `branch` to the same name on `remote`, and return the `Git::Push`.
         #
         # The lease expects the SHA git-stack last pushed, if it ever pushed it.
         def run(branch, remote)
@@ -31,16 +30,8 @@ module GitStack
             # `--set-upstream` wrote settings.
             Settings.forget
             recorded.set_pushed(Git::Branches.tip_of(branch))
-            if push.up_to_date?
-              Output.info Color.dim("#{branch} is up to date on #{remote}")
-            else
-              Output.info "pushed #{Color.cyan(branch)} to #{Color.cyan(remote)}#{" (new branch)" if push.new_branch?}"
-            end
-            return ""
           end
-          return push.reason unless push.stale?
-
-          "'#{remote}/#{branch}' has commits this branch does not include; fetch them and bring them in (or check they can go) first"
+          push
         end
 
         private

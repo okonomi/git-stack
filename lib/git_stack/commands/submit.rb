@@ -57,16 +57,28 @@ module GitStack
       def push_all!(branches, remotes)
         failed = []
         branches.each_with_index do |name, i|
-          why = Stack::Push.run(name, remotes[i])
-          next if why.empty?
-
-          warning "not pushing '#{name}': #{why}"
-          failed << name
+          push = Stack::Push.run(name, remotes[i])
+          tell_pushed(push, name, remotes[i])
+          failed << name unless push.pushed?
         end
         return if failed.empty?
 
         die("submit failed for #{failed.length} branch(es): #{failed.join(", ")}\n" \
             "Deal with the branches warned about above, then re-run '#{PROG} submit'.")
+        nil
+      end
+
+      def tell_pushed(push, branch, remote)
+        if push.stale? && !push.pushed?
+          warning "not pushing '#{branch}': '#{remote}/#{branch}' has commits this branch does not include; " \
+                  "fetch them and bring them in (or check they can go) first"
+        elsif !push.pushed?
+          warning "not pushing '#{branch}': #{push.reason}"
+        elsif push.up_to_date?
+          info dim("#{branch} is up to date on #{remote}")
+        else
+          info "pushed #{cyan(branch)} to #{cyan(remote)}#{" (new branch)" if push.new_branch?}"
+        end
         nil
       end
 

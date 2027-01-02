@@ -25,7 +25,9 @@ module GitStack
 
       def show(branch, trunks)
         puts Stack::Branch.new(branch).effective_parent(trunks)
-        Stack::ParentNote.show(branch, trunks)
+        # On stderr, clear of the answer a script reads.
+        note = Stack::ParentNote.look_up(branch, trunks)
+        info note unless note.empty?
         nil
       end
 
@@ -35,7 +37,8 @@ module GitStack
         Stack::Anchors.refuse_parent!(@new_parent)
         placement = Stack::Placement.new(branch, @new_parent, Stack::Repository.load_topology(trunks))
         placement.check!("setting it as parent")
-        placement.make!
+        joined = placement.make!
+        info "'#{branch}' is now in #{joined} mode, like the stack it joined" unless joined.empty?
         info "parent of '#{branch}' set to '#{@new_parent}'"
         nil
       end

@@ -20,13 +20,6 @@ module GitStack
           end
         end
 
-        # What `anchor` and `unanchor` print without arguments.
-        def report
-          anchors = configured
-          Output.info(anchors.empty? ? "no anchor registered; run '#{PROG} anchor <branch>'" : "anchor(s): #{anchors.join(", ")}")
-          nil
-        end
-
         # For when `anchor` stops being one. Its stacks stay, as ordinary stacks on the
         # trunk.
         def release(anchor)

@@ -21,21 +21,14 @@ module GitStack
         def upstreams(trunks) = Git::Upstreams.load(upstream_enabled? ? trunks : [])
 
         # Turn `stack.trunkUpstream` on for a stack just made github, so it follows the
-        # trunk GitHub merges into. Written, not implied, so it shows in `git config`. An
-        # explicit false is the user's choice.
-        def follow_upstream
-          if Settings.value_of("stack.trunkUpstream").empty?
-            Settings.set("stack.trunkUpstream", "true")
-            Output.info "set stack.trunkUpstream to true, so github stacks follow the trunk GitHub merges into " \
-                        "(this applies to every stack in the repository)"
-          elsif !upstream_enabled?
-            Output.warning "stack.trunkUpstream is false, so this stack restacks onto the local trunk, " \
-                           "not the one GitHub merges into; unset it to follow the remote"
-          end
-          nil
-        end
+        # trunk GitHub merges into, and return whether that wrote it. Written, not
+        # implied, so it shows in `git config`. An explicit false is the user's choice.
+        def follow_upstream!
+          return false unless Settings.value_of("stack.trunkUpstream").empty?
 
-        private
+          Settings.set("stack.trunkUpstream", "true")
+          true
+        end
 
         # A value git cannot read as a boolean dies rather than reading as false, which
         # would silently restack onto the stale local trunk.
@@ -51,6 +44,8 @@ module GitStack
 
           value == "true"
         end
+
+        private
 
         # trunk -> upstream ref. A trunk whose upstream was never fetched, or is gone,
         # keeps its local ref. Apart from `from_upstreams` because a `{}` filled and passed

@@ -332,7 +332,6 @@ class GitStack::Stack::Trunks
   def self.save: (Array[String]?) -> Array[String]
   def self.detect_or_empty: () -> String
   def self.live: (Array[String]) -> Array[String]
-  def self.report: () -> nil
   def self.check_repeats!: (Array[String]?) -> nil
   private def self.detect: () -> String
 end
@@ -345,15 +344,14 @@ class GitStack::Stack::TrunkRefs
   def self.load: (GitStack::Stack::Trunks) -> GitStack::Stack::TrunkRefs
   def self.from_upstreams: (GitStack::Git::Upstreams) -> GitStack::Stack::TrunkRefs
   def self.upstreams: (Array[String]) -> GitStack::Git::Upstreams
-  def self.follow_upstream: () -> nil
-  private def self.upstream_enabled?: () -> bool
+  def self.follow_upstream!: () -> bool
+  def self.upstream_enabled?: () -> bool
   private def self.fetched_refs: (GitStack::Git::Upstreams) -> Hash[String, String]
 end
 
 class GitStack::Stack::Anchors
   def self.configured: () -> Array[String]
   def self.save: (Array[String]) -> Array[String]
-  def self.report: () -> nil
   def self.release: (String) -> nil
   def self.prune_vanished: () -> nil
   def self.refuse_parent!: (String?) -> nil
@@ -373,7 +371,7 @@ end
 class GitStack::Stack::Push
   def self.remote_for: (String) -> String?
   def self.remotes_for: (Array[String]) -> Array[String]
-  def self.run: (String, String?) -> String
+  def self.run: (String, String?) -> GitStack::Git::Push
   private def self.recorded_remote: (String) -> String
   private def self.default_remote: () -> String?
 end
@@ -421,7 +419,7 @@ end
 
 class GitStack::Stack::ParentNote
   def self.of: (String, GitStack::Stack::Topology) -> String?
-  def self.show: (String, GitStack::Stack::Trunks) -> nil
+  def self.look_up: (String, GitStack::Stack::Trunks) -> String?
 end
 
 class GitStack::Stack::Topology
@@ -465,7 +463,7 @@ class GitStack::Stack::Placement
   @topology: GitStack::Stack::Topology
   def initialize: (String, String?, GitStack::Stack::Topology) -> void
   def check!: (String) -> nil
-  def make!: () -> nil
+  def make!: () -> String
   private def members: () -> Array[String]
 end
 
@@ -573,6 +571,11 @@ class GitStack::Commands::Command
   private def check_args!: () -> nil
 end
 
+class GitStack::Commands::Lists
+  def self.trunks: () -> nil
+  def self.anchors: () -> nil
+end
+
 class GitStack::Commands::Init < GitStack::Commands::Command
   @args: Array[String]
   @names: Array[String]
@@ -646,6 +649,7 @@ class GitStack::Commands::Mode < GitStack::Commands::Command
   def max_operands: () -> Integer
   def run: () -> nil
   private def change!: (String, GitStack::Stack::Topology) -> nil
+  private def follow_upstream!: () -> nil
   private def refuse_github!: (String, Array[String], GitStack::Stack::Topology) -> nil
 end
 
@@ -769,6 +773,7 @@ class GitStack::Commands::Submit < GitStack::Commands::Command
   private def remotes_of: (Array[String]) -> Array[String]
   private def check_github_ready!: (Array[String]) -> nil
   private def push_all!: (Array[String], Array[String]) -> nil
+  private def tell_pushed: (GitStack::Git::Push, String, String?) -> nil
   private def open_pull_requests!: (Array[String]) -> nil
   private def parent_ref: (String) -> String
 end

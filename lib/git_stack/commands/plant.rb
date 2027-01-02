@@ -19,7 +19,7 @@ module GitStack
       def max_operands = -1
 
       def run
-        return Stack::Trunks.report if @names.empty?
+        return Lists.trunks if @names.empty?
 
         refs = Git::Branches.all
         trunks = Stack::Trunks.configured

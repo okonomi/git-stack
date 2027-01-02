@@ -22,7 +22,8 @@ module GitStack
         refuse_move!(branch, parent, topology) if @named_parent.empty?
         placement = Stack::Placement.new(branch, parent, topology)
         placement.check!("tracking it")
-        placement.make!
+        joined = placement.make!
+        info "'#{branch}' is now in #{joined} mode, like the stack it joined" unless joined.empty?
         info "tracking '#{branch}' on top of '#{parent}'"
         nil
       end

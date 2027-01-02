@@ -14,14 +14,12 @@ module GitStack
           ""
         end
 
-        # On stderr, clear of `parent`'s scripted stdout. Looks for a recorded parent
-        # first, as most calls have none and the topology costs two repo-wide scans.
-        def show(branch, trunks)
-          return if Branch.new(branch).parent.empty?
+        # The same, for a caller with no topology. Looks for a recorded parent first, as
+        # most calls have none and the topology costs two repo-wide scans.
+        def look_up(branch, trunks)
+          return "" if Branch.new(branch).parent.empty?
 
-          note = of(branch, Repository.load_topology(trunks))
-          Output.info note unless note.empty?
-          nil
+          of(branch, Repository.load_topology(trunks))
         end
       end
     end

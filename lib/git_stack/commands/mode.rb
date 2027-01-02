@@ -37,8 +37,19 @@ module GitStack
         was = Stack::Branch.new(branch).sync_mode
         Stack::Members.new(members).record_mode(@want)
         info "stack rooted at #{cyan(root)} is now #{green(@want)}"
-        Stack::TrunkRefs.follow_upstream if @want == "github"
+        follow_upstream! if @want == "github"
         Github.register!(topology, members) if @want == "github" && was != "github"
+        nil
+      end
+
+      def follow_upstream!
+        if Stack::TrunkRefs.follow_upstream!
+          info "set stack.trunkUpstream to true, so github stacks follow the trunk GitHub merges into " \
+               "(this applies to every stack in the repository)"
+        elsif !Stack::TrunkRefs.upstream_enabled?
+          warning "stack.trunkUpstream is false, so this stack restacks onto the local trunk, " \
+                  "not the one GitHub merges into; unset it to follow the remote"
+        end
         nil
       end
 
