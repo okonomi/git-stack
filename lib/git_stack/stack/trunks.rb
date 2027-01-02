@@ -88,7 +88,7 @@ module GitStack
         def check_repeats!(names)
           seen = Set.new
           names.each do |name|
-            Output.die("duplicate trunk '#{name}'") unless seen.add?(name)
+            raise Error, "duplicate trunk '#{name}'" unless seen.add?(name)
           end
           nil
         end
@@ -97,7 +97,7 @@ module GitStack
 
         def detect
           name = detect_or_empty
-          Output.die("cannot determine trunk branch; run '#{PROG} init <branch>'") if name.empty?
+          raise Error, "cannot determine trunk branch; run '#{PROG} init <branch>'" if name.empty?
 
           name
         end

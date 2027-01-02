@@ -54,16 +54,14 @@ module GitStack
         def refuse_parent!(candidate)
           return unless configured.include?(candidate)
 
-          Output.die("'#{candidate}' is an anchor, not a stack branch; check it out and run '#{PROG} create <name>' on it instead")
-          nil
+          raise Error, "'#{candidate}' is an anchor, not a stack branch; check it out and run '#{PROG} create <name>' on it instead"
         end
 
         # As both, it would be drawn twice, and its stacks would rest on either.
         def refuse_trunk!(candidate)
           return unless configured.include?(candidate)
 
-          Output.die("anchor '#{candidate}' cannot be a trunk; run '#{PROG} unanchor #{candidate}' first")
-          nil
+          raise Error, "anchor '#{candidate}' cannot be a trunk; run '#{PROG} unanchor #{candidate}' first"
         end
 
         # Given a parent, an anchor would be listed twice, as an anchor and as a stack
@@ -71,8 +69,7 @@ module GitStack
         def refuse_child!(branch, action)
           return unless configured.include?(branch)
 
-          Output.die("cannot #{action} anchor '#{branch}'; to make it a stack branch, run '#{PROG} unanchor #{branch}' first")
-          nil
+          raise Error, "cannot #{action} anchor '#{branch}'; to make it a stack branch, run '#{PROG} unanchor #{branch}' first"
         end
       end
     end

@@ -39,7 +39,8 @@ module GitStack
       def out!(subcmd)
         Output.debug("git #{subcmd}")
         out = `git #{subcmd} 2>/dev/null`
-        Output.die("scan failed: git #{subcmd}") unless $? == 0
+        raise Error, "scan failed: git #{subcmd}" unless $? == 0
+
         out.strip
       end
 
@@ -49,7 +50,8 @@ module GitStack
       def records!(subcmd)
         Output.debug("git #{subcmd}")
         out = `git #{subcmd} 2>/dev/null; [ $? -le 1 ]`
-        Output.die("scan failed: git #{subcmd}") unless $? == 0
+        raise Error, "scan failed: git #{subcmd}" unless $? == 0
+
         out.split("\0")
       end
 
@@ -86,9 +88,10 @@ module GitStack
         return if dir.start_with?("/")
 
         version = out("--version").delete_prefix("git version ")
-        Output.die("git is not installed, or not on your PATH") if version.empty?
-        Output.die("git 2.31 or later is needed, but this is git #{version}") if dir.start_with?("--path-format")
-        Output.die("not a git repository")
+        raise Error, "git is not installed, or not on your PATH" if version.empty?
+        raise Error, "git 2.31 or later is needed, but this is git #{version}" if dir.start_with?("--path-format")
+
+        raise Error, "not a git repository"
       end
     end
   end

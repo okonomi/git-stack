@@ -109,7 +109,8 @@ module GitStack
         end
         return "local" if value.empty?
 
-        Output.die("#{key} must be local or github, not '#{value}'") unless SYNC_MODES.include?(value)
+        raise Error, "#{key} must be local or github, not '#{value}'" unless SYNC_MODES.include?(value)
+
         value
       end
 

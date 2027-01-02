@@ -44,8 +44,7 @@ module GitStack
       end
 
       def die(msg)
-        Output.die(msg)
-        nil
+        raise Error, msg
       end
 
       def bold(text) = Color.bold(text)

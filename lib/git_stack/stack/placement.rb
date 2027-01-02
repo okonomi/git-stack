@@ -22,8 +22,7 @@ module GitStack
         fork = members.find { |name| @topology.children_of(name).length > 1 }
         return if fork.nil?
 
-        Output.die("'#{fork}' has #{@topology.children_of(fork).join(", ")} on it, and '#{@parent}' is in a github stack, which must be linear")
-        nil
+        raise Error, "'#{fork}' has #{@topology.children_of(fork).join(", ")} on it, and '#{@parent}' is in a github stack, which must be linear"
       end
 
       def make!

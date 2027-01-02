@@ -53,9 +53,12 @@ module GitStack
         when "version"              then Commands::Version.new(rest)
         when "help"                 then Commands::Help.new(rest)
         else
-          Output.die("unknown command '#{cmd}' (try '#{PROG} help')")
+          raise Error, "unknown command '#{cmd}' (try '#{PROG} help')"
         end
       command.check_and_run
+    rescue Error => e
+      Output.error(e.message)
+      exit 1
     end
 
     private
@@ -72,10 +75,11 @@ module GitStack
       begin
         parser.parse!(argv)
       rescue OptionParser::ParseError => e
-        Output.die(e.message)
+        raise Error, e.message
       end
       leftover = argv.find { it.start_with?("-") }
-      Output.die("invalid option: #{leftover}") unless leftover.nil?
+      raise Error, "invalid option: #{leftover}" unless leftover.nil?
+
       cmd
     end
   end

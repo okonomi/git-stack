@@ -14,9 +14,8 @@ module GitStack
         def report_skipped!(skipped, verb)
           return if skipped.empty?
 
-          Output.die("#{verb} skipped #{skipped.length} branch(es): #{skipped.join(", ")}\n" \
-                     "Deal with the branches warned about above, then re-run '#{PROG} #{verb}'.")
-          nil
+          raise Error, "#{verb} skipped #{skipped.length} branch(es): #{skipped.join(", ")}\n" \
+                       "Deal with the branches warned about above, then re-run '#{PROG} #{verb}'."
         end
       end
 
@@ -98,8 +97,8 @@ module GitStack
             moving[branch] = true
             next if @worktrees.holder_of(branch).found?
 
-            Output.die("this worktree has uncommitted changes, and '#{@verb}' would rebase '#{branch}' in it.\n" \
-                       "Commit or stash them, then re-run '#{PROG} #{@verb}'. No branch has been rebased.")
+            raise Error, "this worktree has uncommitted changes, and '#{@verb}' would rebase '#{branch}' in it.\n" \
+                         "Commit or stash them, then re-run '#{PROG} #{@verb}'. No branch has been rebased."
           end
         end
         nil
@@ -181,27 +180,26 @@ module GitStack
           # Left stopped: the graph is worked out afresh on every run, so once the user
           # continues the rebase, the same command picks up from there.
           back = @home.empty? || @home == branch ? "" : "git checkout #{@home} && "
-          Output.die("conflict while rebasing '#{branch}' onto '#{parent}'; the rebase is stopped there.\n" \
-                     "Resolve the files 'git status' lists and 'git add' them, then:\n" \
-                     "    git rebase --continue\n" \
-                     "    #{back}#{PROG} #{@verb}\n" \
-                     "Or put '#{branch}' back with 'git rebase --abort'.")
+          raise Error, "conflict while rebasing '#{branch}' onto '#{parent}'; the rebase is stopped there.\n" \
+                       "Resolve the files 'git status' lists and 'git add' them, then:\n" \
+                       "    git rebase --continue\n" \
+                       "    #{back}#{PROG} #{@verb}\n" \
+                       "Or put '#{branch}' back with 'git rebase --abort'."
         end
 
         rebase.abort!
         # The walk, and the abort, leave HEAD on a branch the user did not ask for.
         Git::Head.move_to(@home) unless @home.empty?
         unless conflicted
-          Output.die("could not rebase '#{branch}' onto '#{parent}'#{worktree.suffix}; it is where it was. #{Git.says(err)}\n" \
-                     "Deal with that, then re-run '#{PROG} #{@verb}'.")
+          raise Error, "could not rebase '#{branch}' onto '#{parent}'#{worktree.suffix}; it is where it was. #{Git.says(err)}\n" \
+                       "Deal with that, then re-run '#{PROG} #{@verb}'."
         end
         # Not left stopped in another worktree: whoever works there did not ask for it.
         recover = base.empty? ? "git rebase #{parent}" : "git rebase --onto #{parent} #{base}"
-        Output.die("conflict while rebasing '#{branch}' onto '#{parent}'#{worktree.suffix}.\n" \
-                   "Resolve it manually with:\n" \
-                   "    cd #{Git.sh(worktree.path)} && #{recover}\n" \
-                   "then re-run '#{PROG} #{@verb}'.")
-        nil
+        raise Error, "conflict while rebasing '#{branch}' onto '#{parent}'#{worktree.suffix}.\n" \
+                     "Resolve it manually with:\n" \
+                     "    cd #{Git.sh(worktree.path)} && #{recover}\n" \
+                     "then re-run '#{PROG} #{@verb}'."
       end
 
       # The base for `git rebase --onto`, or "" for a plain rebase.
@@ -232,7 +230,8 @@ module GitStack
         Output.info "fast-forwarding #{Color.cyan(branch)} to #{Color.cyan(parent)}#{worktree.suffix}"
         err = worktree.found? ? "" : Git::Head.move_to(branch)
         err = worktree.fast_forward(onto) if err.empty?
-        Output.die("failed to fast-forward '#{branch}' to '#{parent}'#{worktree.suffix}. #{Git.says(err)}") unless err.empty?
+        raise Error, "failed to fast-forward '#{branch}' to '#{parent}'#{worktree.suffix}. #{Git.says(err)}" unless err.empty?
+
         nil
       end
     end
