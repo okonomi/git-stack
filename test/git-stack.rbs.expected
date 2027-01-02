@@ -465,6 +465,7 @@ class GitStack::Stack::Topology
   def children_of: (String?) -> Array[String]
   def tracked_branches: () -> Array[String]
   def order_branches: (String) -> Array[String]
+  def order_stacks: (Array[String]) -> Array[String]
   def each_preorder: (String) ?{ (String, Integer) -> untyped } -> nil
   def branch?: (String?) -> bool
   def detached_roots: () -> Array[String]
@@ -698,11 +699,11 @@ class GitStack::Commands::Up < GitStack::Commands::Command
   def initialize: (Array[String]?) -> void
   def max_operands: () -> Integer
   def run: () -> nil
-  private def step_up_to_named: () -> nil
-  private def step_up: () -> nil
-  private def anchor_roots: () -> Array[String]
-  private def menu_children: () -> Array[String]
-  private def named_children: () -> Array[String]
+  private def step_up_to_named: (GitStack::Stack::Topology) -> nil
+  private def step_up: (GitStack::Stack::Topology) -> nil
+  private def anchor_roots: (GitStack::Stack::Topology) -> Array[String]
+  private def menu_children: (GitStack::Stack::Topology) -> Array[String]
+  private def named_children: (GitStack::Stack::Topology) -> Array[String]
 end
 
 class GitStack::Commands::Down < GitStack::Commands::Command

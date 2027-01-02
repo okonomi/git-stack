@@ -52,22 +52,20 @@ module GitStack
         homes = {}
         # Built apart from `homes`, which prefers the anchor.
         above = {}
-        roots.each do |root|
-          @topology.order_branches(root).each do |branch|
-            next if !merged.key?(branch) || above.key?(branch)
+        @topology.order_stacks(roots).each do |branch|
+          next if !merged.key?(branch) || above.key?(branch)
 
-            trunk = landing_trunk(branch)
-            parent = @topology.parent_missing?(branch) ? trunk : @topology.parent_of(branch)
-            parent = trunk if parent.empty?
-            parent = above[parent] if above.key?(parent)
-            @topology.children_of(branch).each { Branch.new(it).reparent_past!(branch, parent) }
-            dropped = Branch.new(branch)
-            anchor = dropped.anchor
-            dropped.untrack!
-            above[branch] = parent
-            homes[branch] = anchor.empty? ? parent : anchor
-            Output.info "'#{branch}': already in '#{Git::Branches.label(@trunk_refs.ref_of(trunk))}'; dropped it from the stack"
-          end
+          trunk = landing_trunk(branch)
+          parent = @topology.parent_missing?(branch) ? trunk : @topology.parent_of(branch)
+          parent = trunk if parent.empty?
+          parent = above[parent] if above.key?(parent)
+          @topology.children_of(branch).each { Branch.new(it).reparent_past!(branch, parent) }
+          dropped = Branch.new(branch)
+          anchor = dropped.anchor
+          dropped.untrack!
+          above[branch] = parent
+          homes[branch] = anchor.empty? ? parent : anchor
+          Output.info "'#{branch}': already in '#{Git::Branches.label(@trunk_refs.ref_of(trunk))}'; dropped it from the stack"
         end
         homes
       end
@@ -77,14 +75,12 @@ module GitStack
         gone = Git::Branches.upstream_gone
         return if gone.empty?
 
-        roots.each do |root|
-          @topology.order_branches(root).each do |branch|
-            next if !gone.include?(branch) || @topology.trunk?(branch)
-            next unless Git::Distance.between(@trunk_refs.ref_of(landing_trunk(branch)), branch).ahead == 0
+        @topology.order_stacks(roots).each do |branch|
+          next if !gone.include?(branch) || @topology.trunk?(branch)
+          next unless Git::Distance.between(@trunk_refs.ref_of(landing_trunk(branch)), branch).ahead == 0
 
-            Output.info "note: '#{branch}' has no commits of its own and its upstream is gone; " \
-                        "if it is finished, run '#{PROG} drop #{branch} --delete'"
-          end
+          Output.info "note: '#{branch}' has no commits of its own and its upstream is gone; " \
+                      "if it is finished, run '#{PROG} drop #{branch} --delete'"
         end
         nil
       end
@@ -101,12 +97,10 @@ module GitStack
       # branch -> the trunk ref it lands in, for every branch in `roots`' subtrees.
       def landing_refs(roots)
         refs = {}
-        roots.each do |root|
-          @topology.order_branches(root).each do |branch|
-            next if @topology.trunk?(branch) || !@topology.branch?(branch)
+        @topology.order_stacks(roots).each do |branch|
+          next if @topology.trunk?(branch) || !@topology.branch?(branch)
 
-            refs[branch] = @trunk_refs.ref_of(landing_trunk(branch))
-          end
+          refs[branch] = @trunk_refs.ref_of(landing_trunk(branch))
         end
         refs
       end

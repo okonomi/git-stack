@@ -63,6 +63,13 @@ module GitStack
         branches
       end
 
+      # `order_branches` of each of `roots`, one after the other.
+      def order_stacks(roots)
+        branches = []
+        roots.each { branches.concat(order_branches(it)) }
+        branches
+      end
+
       # Yields (branch, depth) in the same order, `root` at depth 0.
       def each_preorder(root)
         branches = []

@@ -17,21 +17,22 @@ module GitStack
       def run
         @branch = Git::Head.branch
         @trunks = Stack::Trunks.load
+        topology = Stack::Topology.load(@trunks)
         # An anchor has no children in the graph; its stacks stand in for them.
         @anchored = Stack::Anchors.registered?(@branch)
 
         if @want.empty?
-          step_up
+          step_up(topology)
         else
-          step_up_to_named
+          step_up_to_named(topology)
         end
         nil
       end
 
       private
 
-      def step_up_to_named
-        children = @anchored ? anchor_roots : named_children
+      def step_up_to_named(topology)
+        children = @anchored ? anchor_roots(topology) : named_children(topology)
         raise Error, "no branch stacked on top of '#{@branch}'" if children.empty?
         raise Error, "'#{@want}' is not stacked directly on '#{@branch}'" unless children.include?(@want)
 
@@ -39,8 +40,8 @@ module GitStack
         nil
       end
 
-      def step_up
-        children = @anchored ? anchor_roots : menu_children
+      def step_up(topology)
+        children = @anchored ? anchor_roots(topology) : menu_children(topology)
         raise Error, "no branch stacked on top of '#{@branch}'" if children.empty?
 
         if children.length == 1
@@ -55,8 +56,7 @@ module GitStack
         exit 1
       end
 
-      def anchor_roots
-        topology = Stack::Topology.load(@trunks)
+      def anchor_roots(topology)
         Stack::AnchorMemberships.load.stacks_on(@branch, topology)
       end
 
@@ -66,8 +66,7 @@ module GitStack
       #
       # `select`/`concat` need a receiver typed `Array[String]`. On anything wider they
       # pass `spin test` and die in the shipped binary.
-      def menu_children
-        topology = Stack::Topology.load(@trunks)
+      def menu_children(topology)
         children = topology.children_of(@branch)
         return children unless @trunks.member?(@branch)
 
@@ -77,8 +76,7 @@ module GitStack
 
       # The detached roots of every trunk: naming one is no silent jump, and refusing a
       # row `tree` drew would leave the two disagreeing (#85).
-      def named_children
-        topology = Stack::Topology.load(@trunks)
+      def named_children(topology)
         children = topology.children_of(@branch)
         return children unless @trunks.member?(@branch)
 
