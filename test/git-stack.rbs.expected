@@ -94,6 +94,7 @@ class GitStack::Git::Commits
   def self.trailers: (String) -> Array[String]
   def self.ancestor?: (String, String) -> bool
   def self.merge_base: (String, String) -> String
+  def self.merged_tree: (String, String) -> String
 end
 
 class GitStack::Git::Branches
@@ -253,6 +254,11 @@ class GitStack::Git::MergeCheck
   private def picked?: (String, String, String, Hash[String, String]) -> bool
   private def picked_alone?: (String, String, String) -> bool
   private def remerged_tree: (String) -> String
+end
+
+class GitStack::Git::LandedHistory
+  def self.newest: (String, String) -> String
+  private def self.last_picked: (String, String) -> String
 end
 
 class GitStack::Github
@@ -515,6 +521,14 @@ class GitStack::Stack::MergedBranches
   private def landing_trunk: (String) -> String?
   private def landing_refs: (Array[String]) -> Hash[String, String]
   private def recorded_bases: (Array[String]) -> Hash[String, String]
+end
+
+class GitStack::Stack::DeletedParents
+  @topology: GitStack::Stack::Topology
+  @trunk_refs: GitStack::Stack::TrunkRefs
+  def initialize: (GitStack::Stack::Workspace?) -> void
+  def keep_commits!: (Array[String]) -> nil
+  private def keep!: (String) -> nil
 end
 
 class GitStack::Stack::Restacker

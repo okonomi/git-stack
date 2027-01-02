@@ -130,3 +130,65 @@ feat-b commits above feat-a: 1
 feat-b contains b1: 1
 feat-b contains s3: 1
 feat-b stackBase == feat-a tip (re-anchored): yes
+
+### sync keeps the commits of a parent deleted without being merged
+$ git stack sync
+'feat-b': its deleted parent 'feat-a' has commits that 'main' does not; keeping them
+syncing stack rooted at feat-b
+'feat-b': parent 'feat-a' no longer exists; reparenting onto trunk 'main'
+restacking feat-b onto main
+done.
+[exit 0]
+feat-b: a1 a2 b1
+a.txt: a2
+
+### sync leaves them out when main has them as a squash merge
+$ git stack sync
+syncing stack rooted at feat-b
+'feat-b': parent 'feat-a' no longer exists; reparenting onto trunk 'main'
+restacking feat-b onto main
+done.
+[exit 0]
+feat-b: b1
+a.txt: a2
+
+### sync leaves out those of them main has, and keeps the rest
+$ git stack sync
+'feat-b': its deleted parent 'feat-a' has commits that 'main' does not; keeping them
+syncing stack rooted at feat-b
+'feat-b': parent 'feat-a' no longer exists; reparenting onto trunk 'main'
+restacking feat-b onto main
+done.
+[exit 0]
+feat-b: a2 b1
+a.txt: a2
+
+### sync keeps them also when main has not moved yet
+$ git stack sync
+'feat-b': its deleted parent 'feat-a' has commits that 'main' does not; keeping them
+syncing stack rooted at feat-b
+'feat-b': parent 'feat-a' no longer exists; reparenting onto trunk 'main'
+done.
+[exit 0]
+feat-b: a1 b1
+
+### sync keeps the commits of the one of two deleted parents that was not merged
+$ git stack sync
+'feat-c': its deleted parent 'feat-b' has commits that 'main' does not; keeping them
+syncing stack rooted at feat-c
+'feat-c': parent 'feat-b' no longer exists; reparenting onto trunk 'main'
+restacking feat-c onto main
+done.
+[exit 0]
+feat-c: b1 c1
+
+### sync keeps them when the branch above the deleted one was merged
+$ git stack sync --prune
+'feat-b': its deleted parent 'feat-a' has commits that 'main' does not; keeping them
+syncing stack rooted at feat-b
+'feat-b': parent 'feat-a' no longer exists; reparenting onto trunk 'main'
+restacking feat-b onto main
+restacking feat-c onto feat-b
+done.
+[exit 0]
+feat-c: a1 c1

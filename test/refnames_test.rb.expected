@@ -48,6 +48,7 @@ Switched to branch 'feat-b'
 [exit 0]
 HEAD: feat-b
 $ git stack sync
+'feat-b': its deleted parent 'feat-a' has commits that 'develop' does not; keeping them
 syncing stack rooted at develop
 syncing stack rooted at feat-b
 'feat-b': parent 'feat-a' no longer exists; reparenting onto trunk 'develop'

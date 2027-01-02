@@ -173,3 +173,65 @@ puts "feat-b contains b1: #{`cd #{$repo} && git log --oneline feat-b | grep -c '
 puts "feat-b contains s3: #{`cd #{$repo} && git log --oneline feat-b | grep -c ' s3$' || true`.strip}"
 show("feat-b stackBase == feat-a tip (re-anchored)",
      'test "$(git config --get branch.feat-b.stackBase)" = "$(git rev-parse feat-a)" && echo yes || echo no')
+
+# main -> feat-a (two commits over the same line) -> feat-b, then feat-a is gone. The
+# block says what main has of it.
+def parent_gone
+  new_repo
+  gsq("create feat-a"); commit("a.txt", "a1"); commit("a.txt", "a2")
+  gsq("create feat-b"); commit("b.txt", "b1")
+  setup("git checkout -q main"); commit("m.txt", "m1")
+  yield
+  setup("git checkout -q feat-b && git branch -D feat-a")
+  run("sync")
+  show("feat-b", "git log --reverse --format=%s main..feat-b | tr '\\n' ' '")
+  show("a.txt", "cat a.txt")
+end
+
+section "sync keeps the commits of a parent deleted without being merged"
+parent_gone { nil }
+
+section "sync leaves them out when main has them as a squash merge"
+parent_gone do
+  setup("git merge -q --squash feat-a")
+  setup("git commit -qm squashed")
+end
+
+section "sync leaves out those of them main has, and keeps the rest"
+parent_gone { setup("git cherry-pick feat-a~1") }
+
+# Nothing is replayed here, so the base has to be right for the next time.
+section "sync keeps them also when main has not moved yet"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+setup("git branch -D feat-a")
+run("sync")
+setup("git checkout -q main"); commit("m.txt", "m1")
+setup("git checkout -q feat-b")
+gsq("sync")
+show("feat-b", "git log --reverse --format=%s main..feat-b | tr '\\n' ' '")
+
+# feat-a landed and feat-b did not: of what feat-c was on, only feat-b's is missing.
+section "sync keeps the commits of the one of two deleted parents that was not merged"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1"); commit("a.txt", "a2")
+gsq("create feat-b"); commit("b.txt", "b1")
+gsq("create feat-c"); commit("c.txt", "c1")
+setup("git checkout -q main && git merge -q --squash feat-a")
+setup("git commit -qm squashed")
+setup("git checkout -q feat-c && git branch -D feat-a feat-b")
+run("sync")
+show("feat-c", "git log --reverse --format=%s main..feat-c | tr '\\n' ' '")
+
+# feat-b's own commit is in main, so it would leave the stack, and feat-a's with it.
+section "sync keeps them when the branch above the deleted one was merged"
+new_repo
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+gsq("create feat-c"); commit("c.txt", "c1")
+setup("git checkout -q main"); commit("m.txt", "m1")
+setup("git cherry-pick feat-b")
+setup("git checkout -q feat-c && git branch -D feat-a")
+run("sync --prune")
+show("feat-c", "git log --reverse --format=%s main..feat-c | tr '\\n' ' '")

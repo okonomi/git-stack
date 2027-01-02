@@ -204,9 +204,7 @@ module GitStack
         known = @remerged[branch] || ""
         return known unless known.empty?
 
-        # Fails on git < 2.38, which has no `--write-tree`, and for unrelated histories.
-        rows = Rows.unpack(Git.out_or_empty("merge-tree --write-tree #{Git.sh(trunk_of(branch))} #{Git.sh(Branches.ref(branch))}"))
-        rows.first || ""
+        Commits.merged_tree(trunk_of(branch), Branches.ref(branch))
       end
     end
   end

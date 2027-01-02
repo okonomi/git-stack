@@ -38,7 +38,7 @@ print `cd '#{$root}' && grep -rnE '(Stack::|Github|Commands::|Cli)' lib/git_stac
 # `Git.sh` and `Git.says` are for messages and for gh, and run nothing. The last
 # pattern is for a backtick or a `system`, and leaves out plain strings.
 section "git is run only in git/"
-print `cd '#{$root}' && grep -rnE '(Git\\.(out!?|fed|records!|ok[?]|error|run|command)\\(|[.]git_options|(= *[^\" ]|system\\(.)([A-Z_]+=[^ ]* )*git )' lib bin | grep -vE '^lib/git_stack/git(/[a-z_]+)?[.]rb:'`
+print `cd '#{$root}' && grep -rnE '(Git\\.(out(_or_empty)?|fed|records!|ok[?]|error|run|command)\\(|[.]git_options|(= *[^\" ]|system\\(.)([A-Z_]+=[^ ]* )*git )' lib bin | grep -vE '^lib/git_stack/git(/[a-z_]+)?[.]rb:'`
 
 section "an error is raised as GitStack::Error, and only Cli prints it"
 print `cd '#{$root}' && grep -rn 'Output[.]error' lib bin | grep -v '^lib/git_stack/cli[.]rb:'`

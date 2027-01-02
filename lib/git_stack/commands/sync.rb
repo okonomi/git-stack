@@ -33,6 +33,7 @@ module GitStack
         # learns from GitHub what has merged. The others are replayed here.
         @roots = scope.roots
         @replayed = @roots.reject { Stack::Branch.new(it).github? }
+        Stack::DeletedParents.new(@workspace).keep_commits!(@replayed)
         drop_merged!
         skipped = update_stacks!(fetches)
 

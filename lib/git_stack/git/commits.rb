@@ -45,6 +45,14 @@ module GitStack
         def merge_base(one, other)
           Git.out("merge-base #{Git.sh(one)} #{Git.sh(other)}")
         end
+
+        # The tree that merging `theirs` into `ours` gives, conflicts and all, or "".
+        #
+        # git fails before 2.38, which has no `--write-tree`, and for unrelated histories.
+        def merged_tree(ours, theirs)
+          rows = Rows.unpack(Git.out_or_empty("merge-tree --write-tree #{Git.sh(ours)} #{Git.sh(theirs)}"))
+          rows.first || ""
+        end
       end
     end
   end

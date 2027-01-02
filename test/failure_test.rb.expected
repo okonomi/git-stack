@@ -24,6 +24,7 @@ HEAD: feat-b
 
 ### sync refuses them too, before healing an orphan
 $ git stack sync
+'feat-b': its deleted parent 'feat-a' has commits that 'main' does not; keeping them
 error: this worktree has uncommitted changes, and 'sync' would rebase 'feat-b' in it.
 Commit or stash them, then re-run 'git stack sync'. No branch has been rebased.
 [exit 1]
@@ -150,8 +151,6 @@ feat-a parent: main
 
 ### sync does not replay a branch whose recorded base it cannot read
 $ git stack sync
-syncing stack rooted at feat-b
-'feat-b': parent 'feat-a' no longer exists; reparenting onto trunk 'main'
 error: scan failed: git config --get 'branch.feat-b.stackBase'
 [exit 1]
 HEAD: feat-b

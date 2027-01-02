@@ -200,6 +200,9 @@ git branch -d feature-a         # merged and deleted first
 git stack sync                  # reparents the orphaned feature-b onto main
 ```
 
+If the trunk does not have all of the deleted branch's commits, because it was
+never merged, the orphan keeps the missing ones.
+
 It heals every orphan in the repository, not just those in the current stack,
 so when `git stack tree` recommends `sync` beside an orphaned branch, you can
 run it from wherever you are. Only [in an anchor](#sync-in-an-anchor) is it
