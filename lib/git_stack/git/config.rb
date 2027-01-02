@@ -6,7 +6,7 @@ module GitStack
     # for a lock. Called by `Stack::Settings` alone, which after a write drops what it had
     # read.
     #
-    # One that fails dies here, so that no caller has to check. Unsetting an absent key
+    # One that fails raises here, so that no caller has to check. Unsetting an absent key
     # is no failure.
     class Config
       # git fails at once on a held config lock, with no timeout setting like refs'

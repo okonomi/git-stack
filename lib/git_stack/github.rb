@@ -104,7 +104,7 @@ module GitStack
       end
 
       # Ask for the pull request to be merged while its head is still `sha`, and return
-      # GitHub's word for how far that is. Dies when it refuses.
+      # GitHub's word for how far that is. Raises when it refuses.
       def merge!(number, sha)
         out = api("-X PUT #{REPO}/pulls/#{number}/merge-async -f #{Git.sh("sha=#{sha}")} " \
                   "--jq #{Git.sh(".status + \"\\t\" + (.details.message // \"\")")}")
@@ -122,7 +122,7 @@ module GitStack
 
       private
 
-      # `gh api <args>`'s trimmed stdout. Dies with gh's own reason when it fails.
+      # `gh api <args>`'s trimmed stdout. Raises gh's own reason when it fails.
       def api(args)
         # stderr kept apart: gh prints hints there on success too, and the answer goes
         # into the next command line.

@@ -9,9 +9,9 @@ module GitStack
     # `drop` heals nothing but must send the user to `restack`.
     class Restacker
       class << self
-        # Dies if `restack` skipped anything: a partial restack must not read as success
+        # Raises if `restack` skipped anything: a partial restack must not read as success
         # to a script.
-        def report_skipped!(skipped, verb)
+        def refuse_skipped!(skipped, verb)
           return if skipped.empty?
 
           raise Error, "#{verb} skipped #{skipped.length} branch(es): #{skipped.join(", ")}\n" \
@@ -75,7 +75,7 @@ module GitStack
         skipped.keys
       end
 
-      # Dies, before anything has moved, if replaying `roots` would rebase a branch in
+      # Raises, before anything has moved, if replaying `roots` would rebase a branch in
       # this worktree while it has uncommitted changes. git would refuse too, but only
       # once earlier branches had moved; and `rebase.autoStash` pops the changes on
       # whichever branch is replayed first.

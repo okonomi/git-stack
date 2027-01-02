@@ -98,7 +98,7 @@ module GitStack
         Settings.boolean_of("branch.#{@name}.stackAnchorUsed") == "true"
       end
 
-      # A value that is neither mode dies rather than reading as local, which would
+      # A value that is neither mode raises rather than reading as local, which would
       # quietly stop syncing a stack meant for GitHub.
       def sync_mode
         key = "branch.#{@name}.stackSync"

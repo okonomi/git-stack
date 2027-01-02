@@ -13,7 +13,7 @@ module GitStack
         @topology = topology
       end
 
-      # Dies unless the branch can go there. `verb` words the cycle error.
+      # Raises unless the branch can go there. `verb` words the cycle error.
       def check!(verb)
         @topology.refuse_github_fork!(@parent, @branch)
         @topology.validate_new_parent!(@branch, @parent, verb)

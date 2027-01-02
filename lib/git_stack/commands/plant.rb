@@ -4,7 +4,7 @@ module GitStack
   module Commands
     # Register trunks alongside the existing ones.
     #
-    # Reads `Stack::Trunks.configured`, which never auto-detects: detection dies in a
+    # Reads `Stack::Trunks.configured`, which never auto-detects: detection raises in a
     # repo with no main/master -- exactly where `plant my-base` is needed -- and
     # elsewhere would plant `main` beside the name asked for.
     #

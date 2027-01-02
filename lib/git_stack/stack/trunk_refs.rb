@@ -30,7 +30,7 @@ module GitStack
           true
         end
 
-        # A value git cannot read as a boolean dies rather than reading as false, which
+        # A value git cannot read as a boolean raises rather than reading as false, which
         # would silently restack onto the stale local trunk.
         #
         # Unset, it follows `stack.defaultSync`: against a stale local trunk, GitHub's

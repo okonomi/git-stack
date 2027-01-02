@@ -22,7 +22,7 @@ module GitStack
         @moved_to = {}
       end
 
-      # Returns the skipped branches, for `Stack::Restacker.report_skipped!`.
+      # Returns the skipped branches, for `Stack::Restacker.refuse_skipped!`.
       def take_in!(fetches)
         return skip_all("it has no remote to fetch from") if @remote.empty?
         return skip_all("fetching its remote failed") unless fetches.fetch_once(@remote)

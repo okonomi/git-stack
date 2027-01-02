@@ -38,7 +38,7 @@ module GitStack
 
         Git::Head.return_to!(@workspace.home, "sync")
         advance_anchor(scope)
-        Stack::Restacker.report_skipped!(skipped, "sync")
+        Stack::Restacker.refuse_skipped!(skipped, "sync")
         info green("done.")
         nil
       end

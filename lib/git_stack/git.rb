@@ -38,7 +38,7 @@ module GitStack
         `2>/dev/null #{command("#{subcmd} <<'EOF'\n#{lines.join("\n")}\nEOF")}\n`
       end
 
-      # `out`, but dying when git fails. For the branch list: a branch missing from it
+      # `out`, but raising when git fails. For the branch list: a branch missing from it
       # reads as deleted, and `sync` would reparent healthy branches onto trunk.
       def out!(subcmd)
         out = `#{command(subcmd)} 2>/dev/null`
@@ -48,7 +48,7 @@ module GitStack
       end
 
       # The NUL-terminated records a `git config` read prints, unstripped: one may end in
-      # a blank value. Dies like `out!`, except on status 1, by which git says that
+      # a blank value. Raises like `out!`, except on status 1, by which git says that
       # nothing matched.
       def records!(subcmd)
         out = `#{command(subcmd)} 2>/dev/null; [ $? -le 1 ]`
@@ -80,7 +80,7 @@ module GitStack
         $? == 0
       end
 
-      # Also dies on a git before 2.31, with which a worktree in the middle of a rebase
+      # Also raises on a git before 2.31, with which a worktree in the middle of a rebase
       # would pass for a free one. Such a git prints the option it does not know instead
       # of failing, so the version needs no call of its own.
       def require_repo
