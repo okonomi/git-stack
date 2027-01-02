@@ -29,8 +29,8 @@ module GitStack
             Output.info "set stack.trunkUpstream to true, so github stacks follow the trunk GitHub merges into " \
                         "(this applies to every stack in the repository)"
           elsif !upstream_enabled?
-            Output.info "warning: stack.trunkUpstream is false, so this stack restacks onto the local trunk, " \
-                        "not the one GitHub merges into; unset it to follow the remote"
+            Output.warning "stack.trunkUpstream is false, so this stack restacks onto the local trunk, " \
+                           "not the one GitHub merges into; unset it to follow the remote"
           end
           nil
         end
@@ -59,7 +59,7 @@ module GitStack
           upstreams.branches.each do |trunk|
             up = upstreams.ref_of(trunk)
             if Git::Commits.sha_of(up).empty?
-              Output.info "warning: trunk '#{trunk}' has no '#{Git::Branches.label(up)}' yet; using the local branch"
+              Output.warning "trunk '#{trunk}' has no '#{Git::Branches.label(up)}' yet; using the local branch"
             else
               refs[trunk] = up
             end

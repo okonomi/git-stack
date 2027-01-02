@@ -51,7 +51,7 @@ module GitStack
 
           # Pre-order, so a parent's verdict is in before its children are reached.
           if skipped.key?(parent)
-            Output.info "warning: skipping '#{branch}': its parent '#{parent}' was skipped"
+            Output.warning "skipping '#{branch}': its parent '#{parent}' was skipped"
             skipped[branch] = true
             next
           end
@@ -150,7 +150,7 @@ module GitStack
         worktree = @worktrees.holder_of(branch)
         busy = worktree.found? ? worktree.busy_reason : ""
         unless busy.empty?
-          Output.info "warning: skipping '#{branch}': its worktree '#{worktree.path}' #{busy}"
+          Output.warning "skipping '#{branch}': its worktree '#{worktree.path}' #{busy}"
           return ""
         end
 

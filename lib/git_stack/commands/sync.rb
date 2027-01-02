@@ -72,7 +72,7 @@ module GitStack
         homes.each_key do |branch|
           worktree = @workspace.worktrees.holder_of(branch)
           if worktree.found?
-            info "warning: kept '#{branch}': worktree '#{worktree.path}' has it checked out"
+            warning "kept '#{branch}': worktree '#{worktree.path}' has it checked out"
             next
           end
           err = Git::Head.branch_or_empty == branch ? Git::Head.move_to(homes[branch] || "") : ""
@@ -80,7 +80,7 @@ module GitStack
           if err.empty?
             info "deleted branch #{green(branch)}"
           else
-            info "warning: kept '#{branch}'. #{Git.says(err)}"
+            warning "kept '#{branch}'. #{Git.says(err)}"
           end
         end
         nil
@@ -134,7 +134,7 @@ module GitStack
 
         target = Git::Branches.label(ref)
         if distance.ahead > 0
-          info "warning: leaving anchor '#{anchor}' where it is: it has #{distance.ahead} commit(s) of its own, so it cannot fast-forward to '#{target}'"
+          warning "leaving anchor '#{anchor}' where it is: it has #{distance.ahead} commit(s) of its own, so it cannot fast-forward to '#{target}'"
           return
         end
 
@@ -142,7 +142,7 @@ module GitStack
         if worktree.found?
           busy = worktree.busy_reason
           unless busy.empty?
-            info "warning: leaving anchor '#{anchor}' where it is: its worktree '#{worktree.path}' #{busy}"
+            warning "leaving anchor '#{anchor}' where it is: its worktree '#{worktree.path}' #{busy}"
             return
           end
           shown = anchor == @workspace.home ? "" : worktree.suffix
@@ -153,7 +153,7 @@ module GitStack
           old = Git::Branches.tip_of(anchor)
           err = Git::Branches.move(anchor, Git::Commits.sha_of(ref), old)
         end
-        info "warning: failed to fast-forward anchor '#{anchor}' to '#{target}'. #{Git.says(err)}" unless err.empty?
+        warning "failed to fast-forward anchor '#{anchor}' to '#{target}'. #{Git.says(err)}" unless err.empty?
         nil
       end
     end

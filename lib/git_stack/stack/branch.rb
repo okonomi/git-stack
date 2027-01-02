@@ -181,7 +181,7 @@ module GitStack
       def record_reparent_base(parent)
         base = Git::Commits.merge_base(Git::Branches.ref(@name), Git::Branches.ref(parent))
         if base.empty?
-          Output.info "warning: no common ancestor of '#{@name}' and '#{parent}'; stack base not recorded"
+          Output.warning "no common ancestor of '#{@name}' and '#{parent}'; stack base not recorded"
           return
         end
         set_base(base)

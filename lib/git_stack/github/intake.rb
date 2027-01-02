@@ -37,7 +37,7 @@ module GitStack
       private
 
       def skip_all(why)
-        Output.info "warning: skipping github stack '#{@root}': #{why}"
+        Output.warning "skipping github stack '#{@root}': #{why}"
         @topology.order_branches(@root)
       end
 
@@ -53,7 +53,7 @@ module GitStack
 
         tip = Git::Remotes.tip_of(@remote, branch)
         if tip.empty?
-          Output.info "warning: '#{@remote}/#{branch}' does not exist; leaving '#{branch}' as it is"
+          Output.warning "'#{@remote}/#{branch}' does not exist; leaving '#{branch}' as it is"
           return
         end
         why = follow_remote!(branch, tip)
@@ -73,7 +73,7 @@ module GitStack
       end
 
       def skip!(branch, why)
-        Output.info "warning: skipping '#{branch}': #{why}"
+        Output.warning "skipping '#{branch}': #{why}"
         @blocked[branch] = why
         @skipped << branch
         nil

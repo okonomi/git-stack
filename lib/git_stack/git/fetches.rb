@@ -30,7 +30,7 @@ module GitStack
         Output.info "fetching #{Color.cyan(remote)}"
         err = Git.error("fetch --quiet #{Git.sh(remote)}")
         @results[remote] = err.empty? ? "ok" : "failed"
-        Output.info "warning: fetching '#{remote}' failed#{instead}. #{Git.says(err)}" unless err.empty?
+        Output.warning "fetching '#{remote}' failed#{instead}. #{Git.says(err)}" unless err.empty?
         nil
       end
     end
