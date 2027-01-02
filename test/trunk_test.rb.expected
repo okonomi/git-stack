@@ -128,10 +128,10 @@ $ git stack tree
   develop (trunk)
 [exit 0]
 
-### a trunk whose history cannot be read is not taken for the nearest
+### a trunk whose history cannot be read leaves the nearest one unknown
 $ git stack track
-tracking 'feat-a' on top of 'main'
-[exit 0]
+error: cannot tell which trunk 'feat-a' rests on: git failed to compare it with 'develop'
+[exit 1]
 
 ### a trunk's recorded parent is ignored by tree and restack
 develop before: 9c14d11533ceeff640ccce21d69b461cac6386cc

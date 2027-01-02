@@ -28,7 +28,7 @@ module GitStack
         def ask_at_once(branch, onto, base)
           start = base.empty? ? onto : base
           format = "%(refname)%09%(objectname)%09%(ahead-behind:#{onto})%09%(ahead-behind:#{start})"
-          Rows.unpack(Git.out("for-each-ref --format=#{Git.sh(format)} #{Git.sh(Branches.ref(branch))} #{Git.sh(onto)}"))
+          Rows.unpack(Git.out_or_empty("for-each-ref --format=#{Git.sh(format)} #{Git.sh(Branches.ref(branch))} #{Git.sh(onto)}"))
         end
 
         # Whether the ref `row` is about has the base in its history: it lacks nothing of

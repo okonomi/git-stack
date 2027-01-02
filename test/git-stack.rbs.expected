@@ -42,8 +42,8 @@ class GitStack::Git
   def self.command: (String) -> String
   def self.ok?: (String) -> bool
   def self.out: (String) -> String
+  def self.out_or_empty: (String) -> String
   def self.fed: (String, Array[String]) -> String
-  def self.out!: (String) -> String
   def self.records!: (String) -> Array[String]
   def self.error: (String) -> String
   def self.says: (String) -> String
@@ -162,6 +162,7 @@ class GitStack::Git::Worktree
   def rebasing?: () -> bool
   def rebased_branch: () -> String
   def busy_reason: () -> String
+  private def reachable?: () -> bool
   private def state_file?: (String) -> bool
   private def read: (String) -> String
   private def git_path: (String) -> String

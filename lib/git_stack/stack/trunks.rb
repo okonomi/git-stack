@@ -111,20 +111,31 @@ module GitStack
       #
       # The nearest wins, by commits since the branch left it: a branch on `develop`
       # also carries develop's commits over `main`.
+      #
+      # Raises when only some trunks can be compared with it, as the nearest may be among
+      # the others. With none, `branch` itself is gone.
       def containing(branch)
         return @names.first if @names.length < 2
 
         best = @names.first
         best_count = -1
+        unread = ""
         @names.each do |trunk|
           count = Git::Commits.count_beyond(Git::Branches.ref(branch), [Git::Branches.ref(trunk)])
-          next if count < 0
+          if count < 0
+            unread = trunk
+            next
+          end
 
           if best_count < 0 || count < best_count
             best = trunk
             best_count = count
           end
         end
+        unless unread.empty? || best_count < 0
+          raise Error, "cannot tell which trunk '#{branch}' rests on: git failed to compare it with '#{unread}'"
+        end
+
         best
       end
     end

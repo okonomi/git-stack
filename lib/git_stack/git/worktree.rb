@@ -46,14 +46,19 @@ module GitStack
 
       # Whether it has uncommitted changes that would stop a rebase. Submodules are
       # ignored, as `git rebase` ignores them.
+      #
+      # None in a bare repository, where `status` fails. Its worktrees can be restacked
+      # from there.
       def uncommitted?
-        !Git.out("--no-optional-locks #{git_options}status --porcelain --untracked-files=no --ignore-submodules").empty?
+        !Git.out_or_empty("--no-optional-locks #{git_options}status --porcelain --untracked-files=no --ignore-submodules").empty?
       end
 
       def rebasing? = state_file?("rebase-merge") || state_file?("rebase-apply")
 
       # The branch a rebase stopped in it is moving, or "".
       def rebased_branch
+        return "" unless reachable?
+
         head = read("rebase-merge/head-name")
         head = read("rebase-apply/head-name") if head.empty?
         head.start_with?("refs/heads/") ? head.delete_prefix("refs/heads/") : ""
@@ -65,7 +70,7 @@ module GitStack
       # `--no-optional-locks`: a plain `status` refreshes the worktree's index, and would
       # race whatever the user is running there.
       def busy_reason
-        return "is missing (see 'git worktree prune')" unless Git.ok?("#{git_options}rev-parse --git-dir")
+        return "is missing (see 'git worktree prune')" unless reachable?
 
         file = IN_PROGRESS_MARKERS.keys.find { state_file?(it) }
         return "has #{IN_PROGRESS_MARKERS[file]} in progress" unless file.nil?
@@ -77,6 +82,9 @@ module GitStack
       end
 
       private
+
+      # git goes on listing a worktree whose directory was deleted.
+      def reachable? = Git.ok?("#{git_options}rev-parse --git-dir")
 
       def state_file?(name)
         file = git_path(name)

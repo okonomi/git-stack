@@ -119,7 +119,7 @@ module GitStack
       # row costs no `git` call.
       def progress(branch)
         parent = @snapshot.topology.parent_of(branch)
-        return "" if parent.empty? || !@snapshot.topology.branch?(parent)
+        return "" if parent.empty? || !@snapshot.topology.branch?(parent) || !@snapshot.topology.branch?(branch)
 
         distance = @snapshot.distance_of(branch)
         return yellow("(needs restack: #{distance.behind} behind)") if distance.behind > 0

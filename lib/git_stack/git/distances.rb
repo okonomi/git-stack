@@ -42,7 +42,8 @@ module GitStack
           atoms = refs.map { "\t%(ahead-behind:#{it})" }
           format = "%(refname)#{atoms.join}"
           branches = group.map { " #{Git.sh(Branches.ref(it))}" }
-          Rows.unpack(Git.out("for-each-ref --format=#{Git.sh(format)}#{branches.join}"))
+          # Fails on git < 2.41, which has no `ahead-behind`, and when a ref is gone.
+          Rows.unpack(Git.out_or_empty("for-each-ref --format=#{Git.sh(format)}#{branches.join}"))
         end
       end
 

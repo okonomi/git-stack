@@ -28,7 +28,7 @@ module GitStack
       # Whether it stopped at a conflict. Read from the index, not from git's message,
       # which is translated; an abort clears it.
       def conflicted?
-        !Git.out("#{@at}diff --name-only --diff-filter=U").empty?
+        !Git.out_or_empty("#{@at}diff --name-only --diff-filter=U").empty?
       end
 
       def abort!

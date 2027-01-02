@@ -162,6 +162,57 @@ with_fake_git { run("sync") }
 behind("feat-a")
 show("feat-b parent", "git config --get branch.feat-b.stackParent")
 
+# Fails the `nth` git command that matches `pattern`, and only that one: what follows
+# would otherwise stop the run by itself.
+def run_failing(pattern, nth, args)
+  seen = "#{$repo}-seen"
+  fake_git("case \"$*\" in #{pattern}) echo x >> '#{seen}'; [ $(wc -l < '#{seen}') = #{nth} ] && exit 128;; esac")
+  with_fake_git { run(args) }
+end
+
+# Unaware of the worktree, sync would move the anchor and leave its files behind, and the
+# next commit there would take main's change back out.
+section "sync does not move a branch when it cannot tell which worktree has it"
+new_repo
+setup("git branch standby")
+gsq("anchor standby")
+setup("git checkout -q standby")
+gsq("create feat-a"); commit("a.txt", "a1")
+setup("git checkout -q main"); commit("m.txt", "m1")
+setup("git checkout -q feat-a && git worktree add -q #{wt} standby")
+run_failing("'worktree list'*", 1, "sync")
+show("standby behind main", "git rev-list --count standby..main")
+show("changes in its worktree", "git -C #{wt} status --porcelain")
+
+# feat-a has no commits and was moved up to main by hand.
+section "sync --prune does not take a branch for merged when it cannot tell"
+new_repo
+gsq("create feat-a")
+setup("git checkout -q main"); commit("m.txt", "m1")
+setup("git branch -f feat-a main"); commit("m2.txt", "m2")
+setup("git checkout -q feat-a")
+run_failing("'rev-list --first-parent'*", 1, "sync --prune")
+show("branches", "git branch --format='%(refname:short)' | tr '\\n' ' '")
+show("feat-a parent", "git config --get branch.feat-a.stackParent")
+
+section "sync does not replay a branch whose recorded base it cannot read"
+stack_behind_main
+setup("git branch -D feat-a")
+run_failing("'config --get branch.feat-b.stackBase'", 1, "sync")
+gsq("sync")
+show("feat-b commits once it can", "git log --reverse --format=%s main..feat-b | tr '\\n' ' '")
+
+# The first count is the check for uncommitted changes, the second decides.
+section "sync does not guess the trunk of an orphan"
+new_repo
+setup("git checkout -q -b develop"); commit("d.txt", "d1")
+gsq("init main develop")
+gsq("create feat-a"); commit("a.txt", "a1")
+gsq("create feat-b"); commit("b.txt", "b1")
+setup("git branch -D feat-a")
+run_failing("'rev-list --count refs/heads/feat-b --not refs/heads/develop'", 1, "sync")
+show("feat-b parent", "git config --get branch.feat-b.stackParent")
+
 section "outside a repository, that is what is said"
 $repo = new_dir
 $real = gval("pwd -P")
